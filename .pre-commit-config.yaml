@@ -38,6 +38,12 @@ repos:
         additional_dependencies: [markdownlint-cli2@0.24.1]
         types: [markdown]
         exclude: ^game/addons/
+      - id: build-map
+        name: схема писателей
+        entry: python scripts/build_map.py
+        language: python
+        files: ^(docs/RELATIONS\.md|docs/relations-map\.svg|scripts/build_map\.py)$
+        pass_filenames: false
       - id: check-docs
         name: ссылки и карточки писателей
         entry: python scripts/check_docs.py
