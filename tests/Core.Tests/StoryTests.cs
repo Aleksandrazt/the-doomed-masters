@@ -1,0 +1,232 @@
+using DoomedMasters.Core.State;
+using DoomedMasters.Core.Story;
+
+namespace DoomedMasters.Core.Tests;
+
+[Collection(TestData.Ink)]
+public class StoryTests
+{
+    private const int MaxLineLength = 260;
+    private const int MaxOptionLength = 48;
+    private static readonly string[] Commands =
+        ["scene", "title", "black", "phase"];
+
+    public static TheoryData<string, string> Routes()
+    {
+        var routes = new TheoryData<string, string>();
+        foreach (var quest in TestData.Game.Quests)
+        {
+            foreach (var result in new[] { "lost", "won", "talked", "spared", "killed" })
+            {
+                routes.Add(quest.Id, result);
+            }
+        }
+
+        return routes;
+    }
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public void Любой_квест_при_любых_выборах_доходит_до_конца(string id, string battleResult)
+    {
+        var quest = TestData.Game.Quests.Single(q => q.Id == id);
+        var ultimates = new HashSet<string>();
+        for (var seed = 0; seed < 60; seed++)
+        {
+            var skills = Walk(quest.Start, new Random(seed), battleResult, "ending");
+            Assert.Equal(quest.Phases, skills.Take(quest.Phases.Count));
+            Assert.Equal(quest.Phases.Count + 1, skills.Count);
+            Assert.Contains(skills[^1], new[] { quest.Light, quest.Dark });
+            ultimates.Add(skills[^1]);
+        }
+
+        // У «Преступления» исход решает бой, у остальных — выборы в сценах
+        Assert.Equal(id == "crime" && battleResult != "talked" ? 1 : 2, ultimates.Count);
+    }
+
+    [Fact]
+    public void Пролог_выводит_во_двор() => Assert.Empty(Walk("prologue", new Random(1), "won", "yard"));
+
+    [Fact]
+    public void Дальняя_дверь_открыта_без_книг_и_возвращает_во_двор() =>
+        Assert.Empty(Walk("far_door", new Random(1), "won", "yard"));
+
+    [Fact]
+    public void Сцену_без_отметки_тоже_можно_перечитать()
+    {
+        var story = TestData.Story();
+        story.CheckpointReached += (_, _) => Assert.Fail("Дальняя дверь не сохраняется");
+        story.Start("far_door");
+        var first = story.Next();
+        story.Next();
+        story.Reload(TestData.Read, TestData.MainInk);
+        Assert.Equal(first, story.Next());
+    }
+
+    [Theory]
+    [InlineData("first_fight")]
+    [InlineData("boss_fight")]
+    [InlineData("br_devil")]
+    [InlineData("de_boss")]
+    public void Проиграть_можно_сколько_угодно_раз(string knot)
+    {
+        var story = TestData.Story();
+        story.Start(knot);
+        for (var losses = 0; losses < 5;)
+        {
+            switch (story.Next())
+            {
+                case StoryCommand { Name: "battle" }:
+                    story.Set("battle_result", "lost");
+                    losses++;
+                    break;
+                case StoryChoices:
+                    story.Choose(0);
+                    break;
+                case StoryEnd:
+                    Assert.Fail("После поражения сцена оборвалась");
+                    break;
+            }
+        }
+    }
+
+    [Fact]
+    public void Награда_выдаётся_один_раз()
+    {
+        var progress = new RouteProgress();
+        Assert.True(progress.Unlock("right"));
+        Assert.False(progress.Unlock("right"));
+        Assert.Single(progress.Skills);
+    }
+
+    [Fact]
+    public void Перечитывание_возвращает_к_началу_сцены_с_прежними_выборами()
+    {
+        var story = TestData.Story();
+        story.Start("search");
+        story.Set("compassion", 3);
+        var first = story.Next();
+        story.Next();
+        story.Set("compassion", 9);
+        story.Reload(TestData.Read, TestData.MainInk);
+        Assert.Equal(first, story.Next());
+        Assert.Equal(3, story.Get<int>("compassion"));
+    }
+
+    [Fact]
+    public void Ошибка_в_тексте_не_ломает_текущую_сцену()
+    {
+        var story = TestData.Story();
+        story.Start("search");
+        story.Next();
+        Assert.Throws<InvalidDataException>(
+            () => story.Reload(_ => "=== search ===\n-> nowhere", TestData.MainInk));
+        Assert.IsType<StoryLine>(story.Next());
+    }
+
+    [Fact]
+    public void Данные_ссылаются_только_на_существующее()
+    {
+        var game = TestData.Game;
+        Assert.All(game.Fighters.Values, f => Assert.All(f.Skills, s => Assert.Contains(s, game.Skills)));
+        Assert.All(game.Fighters.Values, f => Assert.All(
+            f.DisputesWith, id => Assert.Contains(id, game.Fighters)));
+        Assert.All(game.Quests, quest =>
+        {
+            TestData.Story().Start(quest.Start);
+            Assert.All(quest.Skills, s => Assert.Contains(s, game.Skills));
+            Assert.True(quest.Enemy is null || game.Fighters.ContainsKey(quest.Enemy));
+            // Двор и бой показывают приёмы по книгам
+            Assert.All(quest.Skills, s => Assert.Equal(quest.Name, game.Skills[s].Book));
+        });
+        Assert.All(game.Jumps, jump =>
+        {
+            TestData.Story().Start(jump.Knot);
+            Assert.All(jump.Skills, s => Assert.Contains(s, game.Skills));
+        });
+    }
+
+    [Fact]
+    public void Ошибка_в_данных_называет_файл_и_строку()
+    {
+        var error = Assert.Throws<InvalidDataException>(() => GameData.Load(
+            path => path == "texts.json" ? "{\n  \"a\": \"б\"\n  \"в\": \"г\"\n}" : TestData.Read(path)));
+        Assert.StartsWith("texts.json, строка 3", error.Message);
+    }
+
+    [Fact]
+    public void Противнику_есть_что_сказать_там_где_этого_ждёт_бой() =>
+        Assert.All(TestData.Game.Fighters.Values.Where(f => f.Habits.Count > 0), f =>
+        {
+            Assert.True(f.Hint.Length > 0 != f.GuardHint.Length > 0, $"{f.Id}: нужна одна подсказка");
+            Assert.Equal(f.PleadsAt > 0, f.Plead.Length > 0);
+        });
+
+    [Fact]
+    public void У_каждого_приёма_есть_своё_зрелище()
+    {
+        var game = TestData.Game;
+        Assert.Equal(game.Skills.Keys.Order(), game.Shows.Keys.Order());
+        Assert.All(game.Shows.Values, show =>
+        {
+            Assert.InRange(show.Pause, 0.1, 1.5);
+            Assert.NotEmpty(show.Layers);
+            Assert.All(show.Layers, layer =>
+            {
+                Assert.Matches("^[0-9a-f]{6}$", layer.Color);
+                Assert.InRange(layer.Count, 1, 50);
+                Assert.InRange(layer.Delay + layer.Seconds, 0.1, 3);
+            });
+        });
+    }
+
+    private static List<string> Walk(string start, Random random, string battleResult, string end)
+    {
+        var story = TestData.Story();
+        var skills = new List<string>();
+        story.Start(start);
+        for (var i = 0; i < 1000; i++)
+        {
+            switch (story.Next())
+            {
+                case StoryLine line:
+                    Assert.True(line.Text.Length <= MaxLineLength, $"Не влезет в окно: {line.Text}");
+                    Assert.DoesNotContain(">>>", line.Text);
+                    // «Имя: слова» без имени в characters.json показалось бы словами рассказчика
+                    Assert.False(
+                        line.Speaker is null && line.Text.IndexOf(':') is > 0 and < 24
+                            && char.IsUpper(line.Text[0]) && !line.Text[..line.Text.IndexOf(':')].Contains(' '),
+                        $"Неизвестный говорящий: {line.Text}");
+                    break;
+                case StoryChoices choices:
+                    Assert.True(choices.Options.Count <= 6);
+                    Assert.All(choices.Options, o => Assert.True(o.Length <= MaxOptionLength, o));
+                    story.Choose(random.Next(choices.Options.Count));
+                    break;
+                case StoryCommand { Name: "unlock" } unlock:
+                    Assert.Contains(unlock.Argument, TestData.Game.Skills);
+                    skills.Add(unlock.Argument);
+                    break;
+                case StoryCommand { Name: "battle" } battle:
+                    var request = BattleRequest.Parse(battle.Argument);
+                    Assert.Contains(request.Enemy, TestData.Game.Fighters);
+                    Assert.InRange(request.Resource, 0, 3);
+                    Assert.InRange(request.LostHands, 0, 2);
+                    story.Set("battle_result", battleResult);
+                    // После поражения игрок пробует снова и на этот раз щадит
+                    battleResult = battleResult == "lost" ? "spared" : battleResult;
+                    break;
+                case StoryCommand command when command.Name == end:
+                    return skills;
+                case StoryCommand command:
+                    Assert.Contains(command.Name, Commands);
+                    break;
+                case StoryEnd:
+                    Assert.Fail($"Сцена оборвалась: {start}");
+                    break;
+            }
+        }
+
+        throw new InvalidOperationException("Сцены зациклились");
+    }
+}

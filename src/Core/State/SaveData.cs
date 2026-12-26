@@ -1,0 +1,98 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Unicode;
+
+namespace DoomedMasters.Core.State;
+
+/// <summary>Содержимое файла сохранения. При смене формата повышай версию и добавляй перенос.</summary>
+public sealed record SaveData
+{
+    public const int CurrentVersion = 1;
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
+        Converters = { new PlainValue() },
+    };
+
+    public int Version { get; init; } = CurrentVersion;
+    public DateTime SavedAt { get; init; }
+    public string Current { get; init; } = "";
+    public IReadOnlyList<string> Skills { get; init; } = [];
+    public IReadOnlyList<string> Finished { get; init; } = [];
+
+    public IReadOnlyDictionary<string, string> Checkpoints { get; init; } =
+        new Dictionary<string, string>();
+
+    public IReadOnlyDictionary<string, object> Variables { get; init; } =
+        new Dictionary<string, object>();
+
+    public string ToJson() => JsonSerializer.Serialize(this, Options);
+
+    /// <summary>Читает сохранение; испорченное или слишком новое объясняет исключением.</summary>
+    public static SaveData Parse(string json)
+    {
+        SaveData? save;
+        try
+        {
+            save = JsonSerializer.Deserialize<SaveData>(json, Options);
+        }
+        catch (JsonException error)
+        {
+            throw new InvalidDataException("Файл сохранения испорчен", error);
+        }
+
+        return save?.Version switch
+        {
+            CurrentVersion when save.IsComplete => save,
+            > CurrentVersion => throw new InvalidDataException(
+                "Сохранение сделано в более новой версии игры"),
+            _ => throw new InvalidDataException("Файл сохранения испорчен"),
+        };
+    }
+
+    /// <summary>Явное null в файле обходит значения по умолчанию.</summary>
+    private bool IsComplete => Current is not null && Skills is not null
+        && Finished is not null && Checkpoints is not null && Variables is not null;
+
+    /// <summary>Переменные сцен бывают числом, строкой и «да/нет», тип нужно сохранить.</summary>
+    private sealed class PlainValue : JsonConverter<object>
+    {
+        public override object Read(
+            ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            reader.TokenType switch
+            {
+                JsonTokenType.True => true,
+                JsonTokenType.False => false,
+                JsonTokenType.String => reader.GetString()!,
+                // Без приведения C# превратил бы целое в дробное
+                JsonTokenType.Number => reader.TryGetInt32(out var whole)
+                    ? (object)whole
+                    : reader.GetSingle(),
+                _ => throw new JsonException("Неизвестный вид переменной"),
+            };
+
+        public override void Write(
+            Utf8JsonWriter writer, object value, JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case bool flag:
+                    writer.WriteBooleanValue(flag);
+                    break;
+                case int whole:
+                    writer.WriteNumberValue(whole);
+                    break;
+                case float number:
+                    writer.WriteNumberValue(number);
+                    break;
+                default:
+                    writer.WriteStringValue(value.ToString());
+                    break;
+            }
+        }
+    }
+}

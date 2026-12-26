@@ -1,0 +1,138 @@
+{
+  "right": {
+    "sound": "axe", "pause": 0.5,
+    "layers": [
+      { "kind": "slash", "color": "f0d9b0", "seconds": 0.7 },
+      { "kind": "shards", "color": "b5483f", "count": 16, "delay": 0.2, "seconds": 0.8 }
+    ]
+  },
+  "trembling": {
+    "sound": "axe", "pause": 0.7,
+    "layers": [
+      { "kind": "slash", "color": "f0d9b0", "count": 2, "seconds": 0.9 },
+      { "kind": "shards", "color": "b5483f", "count": 22, "delay": 0.35, "seconds": 0.8 },
+      { "kind": "ring", "color": "8c6cc0", "onSelf": true, "delay": 0.3, "seconds": 1.1 }
+    ]
+  },
+  "lazarus": {
+    "sound": "bell", "pause": 1.4,
+    "layers": [
+      { "kind": "wash", "color": "2a1c10", "seconds": 2.2 },
+      { "kind": "rays", "color": "e8c06a", "onSelf": true, "count": 14, "delay": 0.4, "seconds": 1.8 },
+      { "kind": "stone", "color": "5d5866", "onSelf": true, "seconds": 1.6 },
+      { "kind": "slash", "color": "ffe6a8", "count": 2, "delay": 1.0, "seconds": 0.9 },
+      { "kind": "shards", "color": "e8c06a", "count": 30, "delay": 1.3, "seconds": 1.0 },
+      { "kind": "ring", "color": "e8c06a", "onSelf": true, "delay": 1.3, "seconds": 1.0 }
+    ]
+  },
+  "spider": {
+    "sound": "tick", "pause": 1.5,
+    "layers": [
+      { "kind": "wash", "color": "050308", "seconds": 2.4 },
+      { "kind": "web", "color": "b9b2c8", "seconds": 2.1 },
+      { "kind": "slash", "color": "d8d0e8", "count": 3, "delay": 1.1, "seconds": 0.9 },
+      { "kind": "shards", "color": "5c4a80", "count": 34, "delay": 1.4, "seconds": 1.0 },
+      { "kind": "ring", "color": "5c4a80", "onSelf": true, "delay": 1.4, "seconds": 1.0 }
+    ]
+  },
+  "devil": {
+    "sound": "weakness", "pause": 0.9,
+    "layers": [
+      { "kind": "shadow", "color": "d8c24a", "seconds": 1.5 },
+      { "kind": "shards", "color": "7d8a3c", "count": 12, "delay": 0.7, "seconds": 0.8 }
+    ]
+  },
+  "sins": {
+    "sound": "weakness", "pause": 1.0,
+    "layers": [
+      { "kind": "shadow", "color": "c8503f", "count": 3, "seconds": 1.7 },
+      { "kind": "swarm", "color": "c8503f", "count": 12, "seconds": 1.4 },
+      { "kind": "shards", "color": "8c3a30", "count": 18, "delay": 0.9, "seconds": 0.8 }
+    ]
+  },
+  "inquisitor": {
+    "sound": "bell", "pause": 1.5,
+    "layers": [
+      { "kind": "wash", "color": "3a1206", "seconds": 2.5 },
+      { "kind": "flames", "color": "e0662a", "count": 11, "seconds": 2.4 },
+      { "kind": "rise", "color": "ffc46a", "count": 34, "delay": 0.4, "seconds": 2.0 }
+    ]
+  },
+  "ticket": {
+    "sound": "bell", "pause": 1.3,
+    "layers": [
+      { "kind": "ticket", "color": "e6dcc8", "seconds": 1.8 },
+      { "kind": "shards", "color": "e6dcc8", "count": 16, "delay": 1.0, "seconds": 1.0 },
+      { "kind": "ring", "color": "8c6cc0", "onSelf": true, "count": 2, "delay": 1.0, "seconds": 1.2 }
+    ]
+  },
+  "temptation": {
+    "sound": "choice", "pause": 0.8,
+    "layers": [
+      { "kind": "snare", "color": "9fc4dc", "count": 3, "seconds": 1.5 },
+      { "kind": "shards", "color": "9fc4dc", "count": 10, "delay": 0.8, "seconds": 0.7 }
+    ]
+  },
+  "demons": {
+    "sound": "weakness", "pause": 1.0,
+    "layers": [
+      { "kind": "swarm", "color": "e0b04a", "count": 14, "seconds": 1.8 },
+      { "kind": "snare", "color": "6a5a8c", "count": 2, "delay": 0.6, "seconds": 1.2 }
+    ]
+  },
+  "go": {
+    "sound": "heal", "pause": 1.4,
+    "layers": [
+      { "kind": "rays", "color": "a8cbd8", "onSelf": true, "count": 12, "delay": 0.3, "seconds": 2.0 },
+      { "kind": "swarm", "color": "e0b04a", "count": 24, "seconds": 2.0 },
+      { "kind": "rise", "color": "d8ecf0", "onSelf": true, "count": 26, "delay": 0.7, "seconds": 1.7 }
+    ]
+  },
+  "my_name": {
+    "sound": "weakness", "pause": 1.5,
+    "layers": [
+      { "kind": "wash", "color": "0a0410", "seconds": 2.6 },
+      { "kind": "shadow", "color": "e05a3a", "onSelf": true, "count": 3, "seconds": 2.3 },
+      { "kind": "swarm", "color": "e05a3a", "count": 44, "seconds": 2.4 },
+      { "kind": "shards", "color": "7a2c34", "count": 30, "delay": 1.4, "seconds": 1.0 }
+    ]
+  },
+  "brother": {
+    "sound": "heal", "pause": 1.1,
+    "layers": [
+      { "kind": "crosses", "color": "d0a656", "seconds": 1.5 },
+      { "kind": "rise", "color": "e8c98a", "onSelf": true, "count": 18, "delay": 0.8, "seconds": 1.2 },
+      { "kind": "rise", "color": "e8c98a", "count": 9, "delay": 0.8, "seconds": 1.2 }
+    ]
+  },
+  "beauty": {
+    "sound": "heal", "pause": 1.0,
+    "layers": [
+      { "kind": "rays", "color": "f0c878", "onSelf": true, "count": 16, "seconds": 2.0 },
+      { "kind": "fall", "color": "c8a83c", "onSelf": true, "count": 20, "seconds": 2.2 }
+    ]
+  },
+  "resurrection": {
+    "sound": "bell", "pause": 1.5,
+    "layers": [
+      { "kind": "wash", "color": "5a4a2a", "seconds": 2.6 },
+      { "kind": "rays", "color": "fff0c0", "onSelf": true, "count": 22, "delay": 0.2, "seconds": 2.4 },
+      { "kind": "rise", "color": "fff0c0", "onSelf": true, "count": 44, "delay": 0.3, "seconds": 2.2 },
+      { "kind": "ring", "color": "e8c06a", "onSelf": true, "count": 2, "delay": 1.0, "seconds": 1.4 }
+    ]
+  },
+  "idiot": {
+    "sound": "heal", "pause": 1.4,
+    "layers": [
+      { "kind": "wash", "color": "10182a", "seconds": 3.0 },
+      { "kind": "fall", "color": "c4d4ea", "onSelf": true, "count": 40, "seconds": 3.0 },
+      { "kind": "ring", "color": "7f9cc8", "onSelf": true, "delay": 0.8, "seconds": 1.8 }
+    ]
+  },
+  "legion": {
+    "sound": "strike", "pause": 0.8,
+    "layers": [
+      { "kind": "hands", "color": "4a4258", "count": 9, "seconds": 1.8 }
+    ]
+  }
+}

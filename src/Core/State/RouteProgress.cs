@@ -1,0 +1,98 @@
+namespace DoomedMasters.Core.State;
+
+/// <summary>Прогресс рута: приёмы, начатые и законченные квесты, выборы в сценах.</summary>
+public sealed class RouteProgress
+{
+    /// <summary>Вступление: стоит вне книг, но сохраняется наравне с ними.</summary>
+    public const string Prologue = "prologue";
+
+    private readonly List<string> _skills = [];
+    private readonly Dictionary<string, string> _checkpoints = [];
+    private readonly HashSet<string> _finished = [];
+
+    /// <summary>Открытые приёмы в порядке получения.</summary>
+    public IReadOnlyList<string> Skills => _skills;
+
+    /// <summary>Где игрок сейчас: идентификатор квеста или пусто, если во дворе.</summary>
+    public string Current { get; private set; } = "";
+
+    /// <summary>Переменные сцен на последней отметке.</summary>
+    public IReadOnlyDictionary<string, object> Variables { get; private set; } =
+        new Dictionary<string, object>();
+
+    /// <summary>Открывает приём. Возвращает false, если он уже был: награда выдаётся один раз.</summary>
+    public bool Unlock(string skillId)
+    {
+        if (_skills.Contains(skillId))
+        {
+            return false;
+        }
+
+        _skills.Add(skillId);
+        return true;
+    }
+
+    /// <summary>Запоминает начало сцены: отсюда игра продолжится.</summary>
+    public void Reach(string quest, string knot, IReadOnlyDictionary<string, object> variables)
+    {
+        Current = quest;
+        _checkpoints[quest] = knot;
+        Variables = variables;
+    }
+
+    /// <summary>Сцена, на которой брошен квест, или null.</summary>
+    public string? CheckpointOf(string quest) => _checkpoints.GetValueOrDefault(quest);
+
+    /// <summary>Игрок вышел во двор, не закончив квест.</summary>
+    public void LeaveToYard() => Current = "";
+
+    /// <summary>Квест пройден до конца.</summary>
+    public void Finish(string quest)
+    {
+        _checkpoints.Remove(quest);
+        _finished.Add(quest);
+        Current = "";
+    }
+
+    /// <summary>Пройден ли квест до конца.</summary>
+    public bool IsFinished(string quest) => _finished.Contains(quest);
+
+    /// <summary>Чем кончился квест; незаконченный исхода не имеет.</summary>
+    public QuestOutcome OutcomeOf(Quest quest) =>
+        !IsFinished(quest.Id) ? QuestOutcome.None
+        : quest.Dark is { } dark && _skills.Contains(dark) ? QuestOutcome.Dark
+        : QuestOutcome.Light;
+
+    /// <summary>Данные для файла сохранения.</summary>
+    public SaveData ToSave(DateTime now) => new()
+    {
+        SavedAt = now,
+        Current = Current,
+        Skills = [.. _skills],
+        Checkpoints = new Dictionary<string, string>(_checkpoints),
+        Finished = [.. _finished],
+        Variables = new Dictionary<string, object>(Variables),
+    };
+
+    /// <summary>
+    /// Восстанавливает прогресс из файла. Книги и приёмы, которых в игре больше нет, пропускает:
+    /// если игрок остановился в такой книге, он окажется во дворе.
+    /// </summary>
+    public static RouteProgress From(SaveData save, GameData game)
+    {
+        var places = game.Quests.Select(q => q.Id).Append(Prologue).ToHashSet();
+        var progress = new RouteProgress
+        {
+            Current = places.Contains(save.Current) ? save.Current : "",
+            Variables = save.Variables,
+        };
+        progress._skills.AddRange(save.Skills.Where(game.Skills.ContainsKey));
+        progress._finished.UnionWith(save.Finished.Where(places.Contains));
+        foreach (var (quest, knot) in save.Checkpoints.Where(c => places.Contains(c.Key)))
+        {
+            progress._checkpoints[quest] = knot;
+        }
+
+        return progress;
+    }
+}
