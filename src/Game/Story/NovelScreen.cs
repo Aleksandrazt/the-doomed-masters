@@ -1,0 +1,390 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using DoomedMasters.Core.State;
+using DoomedMasters.Core.Story;
+using DoomedMasters.Game.Ui;
+using Godot;
+
+namespace DoomedMasters.Game.Story;
+
+/// <summary>Экран новеллы: печатает реплики, показывает портреты и варианты ответа.</summary>
+public partial class NovelScreen : Control
+{
+    private const float PanelLeft = 150;
+    private const float PanelWidth = 1620;
+    private const float PanelBottom = 1030;
+    private const float OptionHeight = 62;
+    private const float OptionGap = 12;
+    private const double SkipPause = 0.07;
+    private const string Hero = "dostoevsky";
+
+    private readonly GameData _data;
+    private readonly StoryRunner _story;
+    private readonly Backdrop _backdrop;
+    private readonly Dictionary<string, string> _pictures;
+
+    private Portrait _hero = null!;
+    private Portrait _other = null!;
+    private Label _speaker = null!;
+    private Label _text = null!;
+    private Label _title = null!;
+    private Control _plate = null!;
+    private Control _choices = null!;
+    private Control _card = null!;
+    private Label _notice = null!;
+    private double _typed;
+    private bool _waiting;
+    private double _untilSkip;
+    private readonly List<string> _history = [];
+
+    public NovelScreen(GameData data, StoryRunner story, Backdrop backdrop)
+    {
+        (_data, _story, _backdrop) = (data, story, backdrop);
+        _pictures = data.Characters.ToDictionary(c => c.Name, c => c.Id);
+    }
+
+    [Signal]
+    public delegate void BattleRequestedEventHandler(string request);
+
+    [Signal]
+    public delegate void LeftForYardEventHandler();
+
+    [Signal]
+    public delegate void YardReachedEventHandler();
+
+    [Signal]
+    public delegate void EndingReachedEventHandler();
+
+    [Signal]
+    public delegate void SkillFoundEventHandler(string skill);
+
+    /// <summary>Всё, что уже сказано, по порядку.</summary>
+    public IReadOnlyList<string> History => _history;
+
+    public override void _Ready()
+    {
+        this.At(0, 0, Kit.Screen.X, Kit.Screen.Y);
+        // Щелчок в любом месте должен дойти до _UnhandledInput
+        MouseFilter = MouseFilterEnum.Ignore;
+        _hero = new Portrait().At(20, 130, 690, 920).In(this);
+        _other = new Portrait().At(1210, 130, 690, 920).In(this);
+        _plate = Kit.Plate(0.9f).In(this);
+        _speaker = Kit.Text("", 34, Kit.Gold, Kit.Bold).In(this);
+        _text = Kit.Text("", 34).In(this);
+        PlaceText(250);
+        _text.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
+        Kit.Text(_data.Text("novel.hint"), 20, Kit.Faded, null, HorizontalAlignment.Center)
+            .At(110, 1038, 1700, 30).In(this);
+        _choices = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
+        _title = Kit.Text("", 60, Kit.Paper, Kit.Bold, HorizontalAlignment.Center)
+            .At(0, 90, Kit.Screen.X, 90).In(this);
+        _title.Modulate = Colors.Transparent;
+        _notice = Kit.Text("", 26, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
+            .At(260, 20, 1400, 160).In(this);
+        _card = new Control().At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(this);
+        _card.MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    /// <summary>Начинает сцену с указанного узла.</summary>
+    public void Play(string knot)
+    {
+        _story.Start(knot);
+        Advance();
+    }
+
+    /// <summary>Возвращает бой в сюжет.</summary>
+    public void Resume(string battleResult)
+    {
+        _story.Set("battle_result", battleResult);
+        Advance();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (Input.IsKeyPressed(Key.Ctrl) && !_waiting && IsVisibleInTree()
+            && (_untilSkip -= delta) < 0)
+        {
+            _untilSkip = SkipPause;
+            Continue();
+        }
+
+        if (_text.VisibleCharacters < 0)
+        {
+            return;
+        }
+
+        var before = (int)_typed;
+        _typed += delta * Settings.TextSpeed;
+        _text.VisibleCharacters = (int)_typed;
+        if ((int)_typed / 4 > before / 4)
+        {
+            SoundBank.Play("tick", (float)GD.RandRange(0.85, 1.15));
+        }
+
+        if (_typed >= _text.Text.Length)
+        {
+            _text.VisibleCharacters = -1;
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent input)
+    {
+        if (!IsVisibleInTree())
+        {
+            return;
+        }
+
+        if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F5 })
+        {
+            Reload();
+            return;
+        }
+
+        var next = input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }
+            or InputEventKey { Pressed: true, Echo: false, Keycode: Key.Space or Key.Enter };
+        if (next)
+        {
+            Continue();
+        }
+        else if (input is InputEventKey { Pressed: true, Echo: false } key)
+        {
+            ChooseByNumber((int)(key.Keycode - Key.Key1));
+        }
+    }
+
+    /// <summary>Дописывает реплику сразу, а если она уже дописана, переходит дальше.</summary>
+    public void Continue()
+    {
+        if (_text.VisibleCharacters >= 0)
+        {
+            _text.VisibleCharacters = -1;
+            return;
+        }
+
+        if (!_waiting)
+        {
+            Kit.Clear(_card);
+            Advance();
+        }
+    }
+
+    private void Advance()
+    {
+        _waiting = false;
+        while (true)
+        {
+            switch (_story.Next())
+            {
+                case StoryLine line:
+                    Say(line);
+                    return;
+                case StoryChoices choices:
+                    Offer(choices.Options, index =>
+                    {
+                        _history.Add($"—  {choices.Options[index]}");
+                        _story.Choose(index);
+                        Advance();
+                    });
+                    return;
+                case StoryCommand command:
+                    if (Execute(command))
+                    {
+                        return;
+                    }
+
+                    break;
+                case StoryEnd:
+                    _waiting = true;
+                    return;
+            }
+        }
+    }
+
+    /// <summary>Выполняет указание сцены. Возвращает true, если дальше пойдём не сразу.</summary>
+    private bool Execute(StoryCommand command)
+    {
+        switch (command.Name)
+        {
+            case "scene":
+                _backdrop.ShowScene(command.Argument);
+                _backdrop.Dim(1);
+                _other.Show("");
+                return false;
+            case "black":
+                _backdrop.Dim(0);
+                _hero.Show("");
+                _other.Show("");
+                return false;
+            case "title":
+                ShowTitle(command.Argument);
+                return false;
+            case "unlock":
+                EmitSignal(SignalName.SkillFound, command.Argument);
+                ShowCard(command.Argument);
+                return true;
+            case "phase":
+                return OfferBreak();
+            case "battle":
+                _waiting = true;
+                EmitSignal(SignalName.BattleRequested, command.Argument);
+                return true;
+            case "yard":
+                _waiting = true;
+                EmitSignal(SignalName.YardReached);
+                return true;
+            case "ending":
+                _waiting = true;
+                EmitSignal(SignalName.EndingReached);
+                return true;
+            default:
+                throw new InvalidOperationException($"Неизвестная команда сцены: {command.Name}");
+        }
+    }
+
+    private void Say(StoryLine line)
+    {
+        var picture = line.Speaker is null ? "" : _pictures[line.Speaker];
+        if (picture == Hero)
+        {
+            _hero.Show(Hero);
+        }
+        else if (picture.Length > 0)
+        {
+            _other.Show(picture);
+        }
+
+        _history.Add(line.Speaker is null ? line.Text : $"{line.Speaker}: {line.Text}");
+        _hero.Speak(picture == Hero);
+        _other.Speak(picture.Length > 0 && picture != Hero);
+        ShowText(line.Speaker, line.Text);
+    }
+
+    private void ShowText(string? speaker, string text)
+    {
+        PlaceText(250);
+        _speaker.Text = speaker ?? "";
+        _text.AddThemeFontOverride("font", speaker is null ? Kit.Italic : Kit.Regular);
+        _text.AddThemeColorOverride("font_color", speaker is null ? Kit.Faded : Kit.Paper);
+        _text.Text = text;
+        _text.VisibleCharacters = 0;
+        _typed = 0;
+    }
+
+    /// <summary>Между фазами предлагает выйти во двор. Вернувшихся не спрашивает снова.</summary>
+    private bool OfferBreak()
+    {
+        if (_history.Count == 0)
+        {
+            return false;
+        }
+
+        ShowText(null, _data.Text("phase.text"));
+        Offer([_data.Text("phase.next"), _data.Text("phase.yard")], index =>
+        {
+            if (index == 0)
+            {
+                Advance();
+            }
+            else
+            {
+                EmitSignal(SignalName.LeftForYard);
+            }
+        });
+        return true;
+    }
+
+    private void Offer(IReadOnlyList<string> options, Action<int> chosen)
+    {
+        _waiting = true;
+        _text.VisibleCharacters = -1;
+        // Варианты стоят внутри нижней панели и не закрывают героев
+        var columns = options.Count > 1 ? 2 : 1;
+        var rows = (options.Count + columns - 1) / columns;
+        var textHeight = 76 + _text.GetLineCount() * _text.GetLineHeight();
+        PlaceText(textHeight + rows * (OptionHeight + OptionGap) + 12);
+        var width = (PanelWidth - 80 - (columns - 1) * OptionGap) / columns;
+        foreach (var (index, option) in options.Index())
+        {
+            Kit.Button($"{index + 1}.  {option}", () =>
+            {
+                Kit.Clear(_choices);
+                chosen(index);
+            }, 29).At(
+                PanelLeft + 40 + index % columns * (width + OptionGap),
+                _plate.Position.Y + textHeight + index / columns * (OptionHeight + OptionGap),
+                width, OptionHeight).In(_choices);
+        }
+    }
+
+    /// <summary>Ставит нижнюю панель нужной высоты и текст в ней.</summary>
+    private void PlaceText(float height)
+    {
+        var top = PanelBottom - height;
+        _plate.At(PanelLeft, top, PanelWidth, height);
+        _speaker.At(PanelLeft + 40, top + 12, 900, 46);
+        _text.At(PanelLeft + 40, top + 62, PanelWidth - 80, 170);
+    }
+
+    private void ChooseByNumber(int index)
+    {
+        if (index >= 0 && index < _choices.GetChildCount())
+        {
+            _choices.GetChild<Button>(index).EmitSignal(BaseButton.SignalName.Pressed);
+        }
+    }
+
+    private void Reload()
+    {
+        try
+        {
+            _story.Reload(GameFiles.ReadData, GameFiles.MainStory);
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException)
+        {
+            Notify($"{_data.Text("novel.reload_failed")}\n{error.Message}", 12);
+            return;
+        }
+
+        Kit.Clear(_choices);
+        Kit.Clear(_card);
+        Notify(_data.Text("novel.reloaded"), 2);
+        Advance();
+    }
+
+    /// <summary>Показывает короткое сообщение вверху экрана.</summary>
+    public void Notify(string text, double seconds)
+    {
+        _notice.Text = text;
+        _notice.Modulate = Colors.White;
+        var fade = CreateTween();
+        fade.TweenInterval(seconds);
+        fade.TweenProperty(_notice, "modulate", Colors.Transparent, 0.6);
+    }
+
+    private void ShowTitle(string text)
+    {
+        SoundBank.Play("bell");
+        _title.Text = text;
+        var fade = CreateTween();
+        fade.TweenProperty(_title, "modulate", Colors.White, 0.8);
+        fade.TweenInterval(3.2);
+        fade.TweenProperty(_title, "modulate", Colors.Transparent, 1.2);
+    }
+
+    private void ShowCard(string skillId)
+    {
+        SoundBank.Play("weakness");
+        var skill = _data.Skills[skillId];
+        Kit.Plate(0.95f, Kit.Gold).At(560, 250, 800, 420).In(_card);
+        Line(_data.Text("novel.unlocked"), 28, Kit.Faded, Kit.Italic, 280);
+        Line(skill.Name, 58, Kit.Gold, Kit.Bold, 326);
+        Line($"«{skill.Book}»", 26, Kit.Faded, Kit.Regular, 412);
+        Line(skill.Description, 30, Kit.Paper, Kit.Regular, 470);
+
+        void Line(string text, int size, Color color, Font font, float y) =>
+            Kit.Text(text, size, color, font, HorizontalAlignment.Center)
+                .At(610, y, 700, size * 1.4f).In(_card);
+    }
+}

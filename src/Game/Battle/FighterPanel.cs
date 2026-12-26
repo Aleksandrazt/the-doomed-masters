@@ -1,0 +1,90 @@
+using System.Linq;
+using DoomedMasters.Core.Battle;
+using DoomedMasters.Core.State;
+using DoomedMasters.Game.Ui;
+using Godot;
+
+namespace DoomedMasters.Game.Battle;
+
+/// <summary>Показатели бойца: воля, ресурс, убеждённость и состояние.</summary>
+public partial class FighterPanel : Control
+{
+    private const float Wide = 600;
+    private const float BarWidth = 552;
+
+    private readonly GameData _data;
+    private readonly FighterProfile _profile;
+    private readonly bool _isEnemy;
+    private ColorRect _will = null!;
+    private ColorRect _lost = null!;
+    private Label _numbers = null!;
+    private Label _resource = null!;
+    private Label _conviction = null!;
+    private Label _state = null!;
+
+    public FighterPanel(GameData data, FighterProfile profile, bool isEnemy) =>
+        (_data, _profile, _isEnemy) = (data, profile, isEnemy);
+
+    public override void _Ready()
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        Kit.Plate(0.86f).At(0, 0, Wide, _isEnemy ? 196 : 158).In(this);
+        Kit.Text(_profile.Name, 34, Kit.Gold, Kit.Bold).At(24, 8, 360, 46).In(this);
+        _numbers = Kit.Text("", 26, null, null, HorizontalAlignment.Right)
+            .At(320, 14, 256, 36).In(this);
+        Bar(new Color("2a2433"), BarWidth);
+        _lost = Bar(new Color("5b2a3a"), 0);
+        _will = Bar(_isEnemy ? Kit.Blood : Kit.Amethyst, BarWidth);
+        _resource = Kit.Text("", 26).At(24, 80, 340, 36).In(this);
+        _conviction = Kit.Text("", 26, null, null, HorizontalAlignment.Right)
+            .At(270, 80, 306, 36).In(this);
+        _conviction.Visible = _isEnemy;
+        _state = Kit.Text("", 22, Kit.Gold, Kit.Italic).At(24, 116, 552, 34).In(this);
+    }
+
+    public void Render(FighterSnapshot fighter)
+    {
+        _numbers.Text = $"{_data.Text("battle.will")} {fighter.Will} / {fighter.MaxWill}";
+        var full = (float)_profile.Will;
+        var tween = CreateTween().SetParallel();
+        tween.TweenProperty(_will, "size:x", BarWidth * fighter.Will / full, 0.3);
+
+        // Навсегда потерянная часть воли видна тёмным куском справа
+        var toll = BarWidth * (full - fighter.MaxWill) / full;
+        _lost.Position = new Vector2(24 + BarWidth - toll, _lost.Position.Y);
+        _lost.Size = new Vector2(toll, _lost.Size.Y);
+
+        _resource.Text = $"{_profile.ResourceName} "
+            + Pips(fighter.Resource, Fighter.MaxResource);
+        _conviction.Text = $"{_data.Text("battle.conviction")} "
+            + Pips(fighter.Conviction, _profile.Conviction);
+        _state.Text = string.Join(" · ", new[]
+        {
+            fighter.Guarding ? _data.Text("battle.guarding") : "",
+            fighter.Effects.ReflectPercent > 0 ? _data.Text("battle.reflecting") : "",
+            fighter.Daze switch
+            {
+                Daze.NoAttack => _data.Text("battle.state.no_attack"),
+                Daze.WholeTurn => _data.Text("battle.state.lost"),
+                _ => "",
+            },
+            Turns("battle.state.guard_only", fighter.Effects.GuardOnlyTurns),
+            Turns("battle.state.regen", fighter.Effects.RegenTurns),
+            Turns("battle.state.swarm", fighter.Effects.SwarmTurns),
+            fighter.Effects.ReviveWill > 0 ? _data.Text("battle.state.revive") : "",
+            fighter.Effects.HealingWounds ? _data.Text("battle.state.wounds") : "",
+        }.Where(s => s.Length > 0));
+
+        string Turns(string key, int turns) =>
+            turns > 0 ? string.Format(_data.Text(key), turns) : "";
+    }
+
+    private static string Pips(int filled, int total) =>
+        new string('●', filled) + new string('○', total - filled);
+
+    private ColorRect Bar(Color color, float width) => new ColorRect
+    {
+        Color = color,
+        MouseFilter = MouseFilterEnum.Ignore,
+    }.At(24, 58, width, 16).In(this);
+}
