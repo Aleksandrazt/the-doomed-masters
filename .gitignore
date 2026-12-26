@@ -1,0 +1,14 @@
+# Godot
+.godot/
+.import/
+export.cfg
+export_credentials.cfg
+/build/
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Secrets and local settings
+.env
+.claude/settings.local.json
