@@ -11,5 +11,12 @@ indent_size = 2
 [*.py]
 indent_size = 4
 
-[*.gd]
-indent_style = tab
+[*.cs]
+indent_size = 4
+max_line_length = 100
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = true:warning
+dotnet_sort_system_directives_first = true
+
+[*.{csproj,props,slnx}]
+indent_size = 2

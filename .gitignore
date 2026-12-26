@@ -5,6 +5,12 @@ export_credentials.cfg
 /build/
 /dist/
 
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+
 # Python (скрипты и прекоммиты)
 .venv/
 __pycache__/

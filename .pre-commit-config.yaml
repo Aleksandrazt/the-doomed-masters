@@ -6,27 +6,16 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^game/addons/
+        exclude: ^src/Game/addons/
       - id: end-of-file-fixer
-        exclude: ^game/addons/
+        exclude: ^src/Game/addons/
       - id: check-yaml
-        exclude: ^gdlintrc$
       - id: check-json
       - id: check-merge-conflict
       - id: check-case-conflict
       - id: check-added-large-files
         args: [--maxkb=1024]
       - id: detect-private-key
-
-  # Сработает, когда в проекте появятся файлы .gd
-  - repo: https://github.com/Scony/godot-gdscript-toolkit
-    rev: 4.8.0
-    hooks:
-      - id: gdlint
-        exclude: ^game/addons/
-      - id: gdformat
-        args: [--line-length=100]
-        exclude: ^game/addons/
 
   - repo: local
     hooks:
@@ -37,7 +26,14 @@ repos:
         language: node
         additional_dependencies: [markdownlint-cli2@0.24.1]
         types: [markdown]
-        exclude: ^game/addons/
+        exclude: ^src/Game/addons/
+      # Сработает, когда в проекте появятся файлы .cs; нужен .NET SDK
+      - id: dotnet-format
+        name: оформление кода C#
+        entry: dotnet format --verbosity minimal
+        language: system
+        files: \.cs$
+        pass_filenames: false
       - id: build-map
         name: схема писателей
         entry: python scripts/build_map.py
