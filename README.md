@@ -19,6 +19,7 @@
 | [Черновые реплики](docs/DRAFTS.md) | Заглушки: где какой текст нужен |
 | [Шаблон рута](docs/routes/_TEMPLATE.md) | Сцены, встречи и финалы одного прохождения |
 | [Рут Достоевского](docs/routes/dostoevsky.md) | Квесты четырёх романов: [«Преступление и наказание»](docs/routes/dostoevsky/crime-and-punishment.md), [«Братья Карамазовы»](docs/routes/dostoevsky/brothers-karamazov.md), [«Бесы»](docs/routes/dostoevsky/demons.md) и [«Идиот»](docs/routes/dostoevsky/idiot.md) |
+| [Рут Гоголя](docs/routes/gogol.md) | Четыре книги: [«Вий»](docs/routes/gogol/viy.md), [«Ночь перед Рождеством»](docs/routes/gogol/christmas-eve.md), [«Мёртвые души»](docs/routes/gogol/dead-souls.md) и [петербургские рассказы](docs/routes/gogol/petersburg-tales.md) |
 | [Бой](docs/BATTLE.md) | Ход, темы, личные споры, первые два бойца |
 | [Демка](docs/DEMO.md) | Что есть в игре сейчас, как запустить и править |
 | [План](docs/ROADMAP.md) | Этапы и порядок добавления писателей |
