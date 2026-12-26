@@ -4,6 +4,20 @@
 
 Инструменты для картинок и звука ещё не выбраны.
 
+## Стиль
+
+**Решено.** Мозаика из первой демки: картинка собрана из граней, как у Врубеля, а глаза и брови прорисованы чётко. Вариант с крупными мазками и анимешной рисовкой пробовали и отменили.
+
+| Часть картинки | Как рисуем |
+|---|---|
+| Лицо | Мелкие грани, чёткие глаза и брови |
+| Волосы и одежда | Крупные угловатые грани |
+| Фон | Грани и мягкий свет от окон и свечей: сирень, ультрамарин, изумруд, старое золото |
+
+**Решено.** Визуал и анимации шлифуем поэтапно, когда игра станет играемой. Порядок в [плане](ROADMAP.md#визуал-и-анимации).
+
+Сейчас в игре временные картинки, их рисует `scripts/draw_art.py`. Готовую картинку достаточно положить в `src/Game/assets/art` с тем же именем, например `sonya.webp`.
+
 ## Что нужно на одного писателя
 
 | Картинка | Количество | Размер |
@@ -19,7 +33,7 @@
 
 - Дыхание: лёгкое покачивание и растяжение.
 - Удар: рывок вперёд, вспышка, возврат.
-- Урон: тряска, на миг проступают трещины, как у мозаики.
+- Урон: тряска, короткая цветная вспышка.
 - Приём: крупный план портрета и название, затем эффект.
 - Поражение: изображение раскалывается на грани.
 
@@ -36,20 +50,19 @@
 Постоянная часть, не меняется:
 
 ```text
-Painterly game character portrait, faceted crystalline brushwork like broken
-mosaic and smalt, elongated expressive face, large intense eyes, decorative
-flowing contours, clothing merging with the background, deep ultramarine and
-amethyst shadows, mother-of-pearl highlights, muted old gold accents,
-late 19th century Russian symbolist mood, melancholic, dramatic side light,
-clear readable silhouette, plain dark background, no text, no frame
+Game character portrait, bust, three-quarter view, faceted mosaic of angular
+color planes in the spirit of Mikhail Vrubel, clearly drawn expressive eyes,
+lilac and ultramarine shadows, emerald and old gold accents, late 19th century
+Russia, warm side light, clear readable silhouette, plain background, no text,
+no frame
 ```
 
 Меняется для каждого писателя, пример Достоевского:
 
 ```text
 Gaunt man with a long sparse beard and deep-set eyes, long dark frock coat,
-restrained tension, faint gold cracks like a damaged icon, shadows of other
-faces hidden in the folds of the coat, palette of graphite, amethyst, dull gold
+restrained tension, kind tired eyes, a few thin gold cracks on the coat like
+a damaged icon, palette of deep violet, amethyst, old gold
 ```
 
 Персонаж должен напоминать писателя, но оставаться игровым образом. Не берём за образец чужой игровой или аниме-дизайн.
