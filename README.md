@@ -20,6 +20,7 @@
 | [Шаблон рута](docs/routes/_TEMPLATE.md) | Сцены, встречи и финалы одного прохождения |
 | [Рут Достоевского](docs/routes/dostoevsky.md) | Квесты четырёх романов: [«Преступление и наказание»](docs/routes/dostoevsky/crime-and-punishment.md), [«Братья Карамазовы»](docs/routes/dostoevsky/brothers-karamazov.md), [«Бесы»](docs/routes/dostoevsky/demons.md) и [«Идиот»](docs/routes/dostoevsky/idiot.md) |
 | [Бой](docs/BATTLE.md) | Ход, темы, личные споры, первые два бойца |
+| [Демка](docs/DEMO.md) | Что войдёт в первую играбельную версию |
 | [План](docs/ROADMAP.md) | Этапы и порядок добавления писателей |
 | [Решения и вопросы](docs/DECISIONS.md) | Что решено и на что ещё нужен ответ |
 | [Графика и звук](docs/ART.md) | Список картинок, единый стиль, запросы для генерации |
