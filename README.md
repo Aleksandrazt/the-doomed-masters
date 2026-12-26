@@ -18,7 +18,7 @@
 | [Писатели и их споры](docs/RELATIONS.md) | Все 11 идей рядом, описания для экрана выбора, союзы и личные споры |
 | [Черновые реплики](docs/DRAFTS.md) | Заглушки: где какой текст нужен |
 | [Шаблон рута](docs/routes/_TEMPLATE.md) | Сцены, встречи и финалы одного прохождения |
-| [Рут Достоевского](docs/routes/dostoevsky.md) | Четыре романа, разобраны [«Преступление и наказание»](docs/routes/dostoevsky/crime-and-punishment.md) и [«Братья Карамазовы»](docs/routes/dostoevsky/brothers-karamazov.md) |
+| [Рут Достоевского](docs/routes/dostoevsky.md) | Четыре романа, разобраны [«Преступление и наказание»](docs/routes/dostoevsky/crime-and-punishment.md), [«Братья Карамазовы»](docs/routes/dostoevsky/brothers-karamazov.md) и [«Бесы»](docs/routes/dostoevsky/demons.md) |
 | [Бой](docs/BATTLE.md) | Ход, темы, личные споры, первые два бойца |
 | [План](docs/ROADMAP.md) | Этапы и порядок добавления писателей |
 | [Решения и вопросы](docs/DECISIONS.md) | Что решено и на что ещё нужен ответ |
