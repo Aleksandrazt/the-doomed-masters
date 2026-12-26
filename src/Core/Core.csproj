@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>DoomedMasters.Core</RootNamespace>
+    <AssemblyName>DoomedMasters.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="ink-engine-runtime">
+      <HintPath>../../lib/ink/ink-engine-runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="ink_compiler">
+      <HintPath>../../lib/ink/ink_compiler.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

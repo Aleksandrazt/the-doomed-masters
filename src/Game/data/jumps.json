@@ -1,0 +1,137 @@
+[
+  {
+    "group": "Преступление и наказание",
+    "name": "Пролог: двор-колодец",
+    "knot": "prologue",
+    "skills": []
+  },
+  {
+    "group": "Преступление и наказание",
+    "name": "Часть 1: лестница",
+    "knot": "stairs",
+    "skills": []
+  },
+  {
+    "group": "Преступление и наказание",
+    "name": "Часть 1: учебный бой",
+    "knot": "first_fight",
+    "skills": []
+  },
+  {
+    "group": "Преступление и наказание",
+    "name": "Часть 1: кому стыдно лгать",
+    "knot": "search",
+    "skills": ["right"]
+  },
+  {
+    "group": "Преступление и наказание",
+    "name": "Часть 2: площадь",
+    "knot": "crossroads",
+    "skills": ["right"]
+  },
+  {
+    "group": "Преступление и наказание",
+    "name": "Часть 2: чужой способ",
+    "knot": "remedy",
+    "skills": ["right"]
+  },
+  {
+    "group": "Преступление и наказание",
+    "name": "Часть 3: комната",
+    "knot": "shadow",
+    "skills": ["right", "trembling"]
+  },
+  {
+    "group": "Преступление и наказание",
+    "name": "Часть 3: бой со Свидригайловым",
+    "knot": "boss_fight",
+    "skills": ["right", "trembling"]
+  },
+  {
+    "group": "Преступление и наказание",
+    "name": "Исход: Лазарь",
+    "knot": "spared",
+    "skills": ["right", "trembling"]
+  },
+  {
+    "group": "Преступление и наказание",
+    "name": "Исход: Паук",
+    "knot": "killed",
+    "skills": ["right", "trembling"]
+  },
+  { "group": "Братья Карамазовы", "name": "Часть 1: пустой стул", "knot": "br_start", "skills": [] },
+  { "group": "Братья Карамазовы", "name": "Часть 1: Митя", "knot": "br_mitya", "skills": [] },
+  {
+    "group": "Братья Карамазовы",
+    "name": "Часть 2: три брата",
+    "knot": "br_table",
+    "skills": ["devil"]
+  },
+  {
+    "group": "Братья Карамазовы",
+    "name": "Часть 2: бой с чёртом",
+    "knot": "br_devil",
+    "skills": ["devil"]
+  },
+  {
+    "group": "Братья Карамазовы",
+    "name": "Часть 3: изба",
+    "knot": "br_izba",
+    "skills": ["devil", "sins"]
+  },
+  {
+    "group": "Братья Карамазовы",
+    "name": "Исход: остался",
+    "knot": "br_stay",
+    "skills": ["devil", "sins"]
+  },
+  {
+    "group": "Братья Карамазовы",
+    "name": "Исход: ушёл",
+    "knot": "br_leave",
+    "skills": ["devil", "sins"]
+  },
+  { "group": "Бесы", "name": "Часть 1: перед рассветом", "knot": "de_start", "skills": [] },
+  { "group": "Бесы", "name": "Часть 1: Лиза", "knot": "de_liza", "skills": [] },
+  { "group": "Бесы", "name": "Часть 2: идол", "knot": "de_idol", "skills": [ "temptation" ] },
+  {
+    "group": "Бесы",
+    "name": "Часть 2: бой с Верховенским",
+    "knot": "de_boss",
+    "skills": ["temptation"]
+  },
+  {
+    "group": "Бесы",
+    "name": "Часть 3: у Тихона",
+    "knot": "de_tikhon",
+    "skills": ["temptation", "demons"]
+  },
+  {
+    "group": "Бесы",
+    "name": "Исход: остался жить",
+    "knot": "de_saved",
+    "skills": ["temptation", "demons"]
+  },
+  {
+    "group": "Бесы",
+    "name": "Исход: провал",
+    "knot": "de_gone",
+    "skills": ["temptation", "demons"]
+  },
+  { "group": "Идиот", "name": "Часть 1: тёмная комната", "knot": "id_start", "skills": [] },
+  { "group": "Идиот", "name": "Часть 1: Рогожин", "knot": "id_rogozhin", "skills": [] },
+  { "group": "Идиот", "name": "Часть 2: дачи", "knot": "id_search", "skills": [ "brother" ] },
+  {
+    "group": "Идиот",
+    "name": "Часть 3: Аглая",
+    "knot": "id_aglaya",
+    "skills": ["brother", "beauty"]
+  },
+  { "group": "Идиот", "name": "Исход: ушёл", "knot": "id_leave", "skills": [ "brother", "beauty" ] },
+  {
+    "group": "Идиот",
+    "name": "Исход: увёз",
+    "knot": "id_carriage",
+    "skills": ["brother", "beauty"]
+  }
+]

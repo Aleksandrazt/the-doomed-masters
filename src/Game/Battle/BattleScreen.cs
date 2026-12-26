@@ -1,0 +1,550 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using DoomedMasters.Core.Battle;
+using DoomedMasters.Core.State;
+using DoomedMasters.Game.Ui;
+using Godot;
+using Side = DoomedMasters.Core.Battle.Side;
+using Theme = DoomedMasters.Core.Battle.Theme;
+
+namespace DoomedMasters.Game.Battle;
+
+/// <summary>Экран боя: показывает события дуэли по порядку и передаёт ей действия игрока.</summary>
+public partial class BattleScreen : Control
+{
+    private const double ShortPause = 0.28;
+    private const double SpeechPause = 1.1;
+    private const float LungeDistance = 90;
+
+    // Вокруг этих точек на портретах разыгрываются приёмы
+    private static readonly Vector2 PlayerHeart = new(330, 520);
+    private static readonly Vector2 EnemyHeart = new(1590, 520);
+
+    private static readonly Dictionary<BattleEventKind, (string Text, Color Color)> Popups = new()
+    {
+        [BattleEventKind.Weakness] = ("battle.pop.weakness", Kit.Gold),
+        [BattleEventKind.Resisted] = ("battle.pop.resisted", Kit.Faded),
+        [BattleEventKind.Dispute] = ("battle.pop.dispute", Kit.Gold),
+        [BattleEventKind.GuardRaised] = ("battle.pop.guard", Kit.Faded),
+        [BattleEventKind.GuardHeld] = ("battle.pop.guard_held", Kit.Gold),
+        [BattleEventKind.ReflectRaised] = ("battle.pop.reflect", Kit.Amethyst),
+        [BattleEventKind.Reflected] = ("battle.pop.reflected", Kit.Amethyst),
+        [BattleEventKind.ExtraAction] = ("battle.pop.extra", Kit.Gold),
+        [BattleEventKind.TurnLost] = ("battle.pop.turn_lost", Kit.Faded),
+        [BattleEventKind.ConvictionLost] = ("battle.pop.conviction", Kit.Paper),
+        [BattleEventKind.Dazed] = ("battle.pop.dazed", Kit.Amethyst),
+        [BattleEventKind.Unshaken] = ("battle.pop.unshaken", Kit.Faded),
+        [BattleEventKind.EffectsPassed] = ("battle.pop.passed", Kit.Amethyst),
+        [BattleEventKind.SwarmCalled] = ("battle.pop.swarm", Kit.Amethyst),
+        [BattleEventKind.Swarmed] = ("battle.pop.swarm", Kit.Amethyst),
+        [BattleEventKind.Revived] = ("battle.pop.revived", Kit.Gold),
+        [BattleEventKind.HealingHurt] = ("battle.pop.healing_hurt", Kit.Blood),
+    };
+
+    private static readonly Dictionary<BattleEventKind, string> Sounds = new()
+    {
+        [BattleEventKind.Struck] = "strike",
+        [BattleEventKind.Argued] = "axe",
+        [BattleEventKind.GuardRaised] = "guard",
+        [BattleEventKind.GuardHeld] = "guard",
+        [BattleEventKind.Reflected] = "strike",
+        [BattleEventKind.Weakness] = "weakness",
+        [BattleEventKind.Healed] = "heal",
+        [BattleEventKind.Swarmed] = "strike",
+        [BattleEventKind.HealingHurt] = "strike",
+        [BattleEventKind.Revived] = "bell",
+        [BattleEventKind.LastWord] = "bell",
+        [BattleEventKind.Pleaded] = "bell",
+    };
+
+    // Какая реплика противника отвечает на событие
+    private static readonly Dictionary<(BattleEventKind, Side), string> EnemyLines = new()
+    {
+        [(BattleEventKind.Struck, Side.Enemy)] = "strike",
+        [(BattleEventKind.GuardRaised, Side.Enemy)] = "guard",
+        [(BattleEventKind.GuardHeld, Side.Player)] = "guardHeld",
+        [(BattleEventKind.Dispute, Side.Enemy)] = "dispute",
+        [(BattleEventKind.Weakness, Side.Enemy)] = "weakness",
+        [(BattleEventKind.Reflected, Side.Enemy)] = "reflected",
+        [(BattleEventKind.Argued, Side.Enemy)] = "argued",
+        [(BattleEventKind.Spoke, Side.Enemy)] = "spoke",
+    };
+
+    private readonly GameData _data;
+    private readonly Duel _duel;
+    private readonly bool _isMemory;
+    private readonly bool _isTutorial;
+    private readonly Dictionary<string, int> _linesSaid = [];
+    private readonly HashSet<string> _hintsShown = [];
+    private readonly List<Button> _buttons = [];
+
+    private readonly List<Quest> _books;
+    private readonly List<Button> _tabs = [];
+    private int _book;
+    private int _pops;
+    private FighterPanel _playerPanel = null!;
+    private FighterPanel _enemyPanel = null!;
+    private Portrait _player = null!;
+    private Portrait _enemy = null!;
+    private Label _knowledge = null!;
+    private Label _intent = null!;
+    private Label _speaker = null!;
+    private Label _speech = null!;
+    private Label _about = null!;
+    private Label _hint = null!;
+    private Control _showsBehind = null!;
+    private Control _shows = null!;
+    private Control _actions = null!;
+    private Control _modal = null!;
+
+    public BattleScreen(GameData data, Duel duel, bool isMemory)
+    {
+        (_data, _duel, _isMemory) = (data, duel, isMemory);
+        _isTutorial = duel.Enemy.Profile.GuardHint.Length > 0;
+        _books = [.. data.Quests.Where(q => q.Phases.Count > 0)];
+        _book = Math.Max(0, _books.FindLastIndex(Knows));
+    }
+
+    [Signal]
+    public delegate void FinishedEventHandler(string result);
+
+    public override void _Ready()
+    {
+        this.At(0, 0, Kit.Screen.X, Kit.Screen.Y);
+        _showsBehind = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
+        _player = new Portrait().At(20, 190, 620, 826).In(this);
+        _enemy = new Portrait().At(1280, 190, 620, 826).In(this);
+        _player.Show(_duel.Player.Profile.Id);
+        _enemy.Show(_duel.Enemy.Profile.Id);
+        _player.Speak(true);
+        _enemy.Speak(true);
+
+        _shows = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
+
+        _playerPanel = new FighterPanel(_data, _duel.Player.Profile, false)
+            .At(30, 24, 600, 160).In(this);
+        _enemyPanel = new FighterPanel(_data, _duel.Enemy.Profile, true)
+            .At(1290, 24, 600, 200).In(this);
+        _knowledge = Kit.Text("", 24, Kit.Faded).At(1314, 172, 552, 34).In(this);
+        Kit.Plate(0.7f, new Color(Kit.Gold, 0.2f)).At(1290, 224, 600, 46).In(this);
+        _intent = Kit.Text("", 28, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
+            .At(1290, 226, 600, 40).In(this);
+
+        Kit.Plate(0.62f, new Color(Kit.Gold, 0.18f)).At(650, 300, 620, 300).In(this);
+        Kit.Plate(0.8f, new Color(Kit.Gold, 0.25f)).At(650, 24, 620, 190).In(this);
+        _speaker = Kit.Text("", 28, Kit.Gold, Kit.Bold, HorizontalAlignment.Center)
+            .At(670, 318, 580, 40).In(this);
+        _speech = Kit.Text("", 33, null, Kit.Italic, HorizontalAlignment.Center)
+            .At(675, 364, 570, 226).In(this);
+        _hint = Kit.Text("", 25, Kit.Paper, null, HorizontalAlignment.Center)
+            .At(670, 38, 580, 170).In(this);
+        _hint.Text = _isMemory ? _data.Text("battle.memory.about") : "";
+
+        Kit.Plate(0.92f).At(30, 800, 1860, 268).In(this);
+        _about = Kit.Text("", 24, Kit.Faded, null, HorizontalAlignment.Center)
+            .At(390, 990, 1480, 72).In(this);
+        _actions = new Control().At(0, 0, 0, 0).In(this);
+        _modal = new Control { Visible = false }.At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(this);
+        if (_isMemory)
+        {
+            Kit.Button(_data.Text("battle.leave"), () => Leave(BattleOutcome.Lost), 22)
+                .At(850, 130, 220, 50).In(this);
+        }
+
+        Render(_duel.Player, _duel.Enemy);
+        SayLine("start");
+        ShowTurn();
+    }
+
+    public override void _UnhandledKeyInput(InputEvent input)
+    {
+        if (input is not InputEventKey { Pressed: true, Echo: false } key)
+        {
+            return;
+        }
+
+        if (key.Keycode == Key.Tab && _tabs.Count > 0)
+        {
+            TurnPage();
+            return;
+        }
+
+        var index = (int)(key.Keycode - Key.Key1);
+        if (index >= 0 && index < _buttons.Count && !_buttons[index].Disabled)
+        {
+            _buttons[index].EmitSignal(BaseButton.SignalName.Pressed);
+        }
+    }
+
+    private void Render(Fighter player, Fighter enemy)
+    {
+        _playerPanel.Render(player.Snapshot());
+        _enemyPanel.Render(enemy.Snapshot());
+    }
+
+    private void ShowTurn()
+    {
+        _knowledge.Text = string.Format(
+                _data.Text("battle.weakness"), Known(_duel.WeaknessKnown, p => p.Weakness))
+            + "     "
+            + string.Format(
+                _data.Text("battle.resistance"), Known(_duel.ResistanceKnown, p => p.Resistance));
+
+        switch (_duel.Phase)
+        {
+            case BattlePhase.PlayerTurn:
+                _intent.Text = string.Format(_data.Text("battle.intent"), IntentName());
+                ShowActions();
+                break;
+            case BattlePhase.LastWord:
+                ShowHint("hint.lastword");
+                ShowModal("battle.lastword", _data.Text("battle.lastword.about"),
+                    ("battle.argue", ActionKind.Argue), ("battle.speak", ActionKind.Speak));
+                break;
+            case BattlePhase.FinalChoice:
+                ShowModal("battle.lastword", _duel.Enemy.Profile.Plead,
+                    ("battle.spare", ActionKind.Spare), ("battle.finish", ActionKind.Finish));
+                break;
+            default:
+                ShowEnd();
+                break;
+        }
+    }
+
+    private string Known(bool known, Func<FighterProfile, Theme> theme) => known
+        ? _data.Text($"theme.{theme(_duel.Enemy.Profile).ToString().ToLowerInvariant()}")
+        : _data.Text("battle.unknown");
+
+    private string IntentName() => _duel.EnemyIntent switch
+    {
+        Duel.StrikeHabit => _data.Text("battle.strike"),
+        Duel.GuardHabit => _data.Text("battle.guard"),
+        Duel.LostHabit => _data.Text("battle.lost_turn"),
+        var skill => $"«{_data.Skills[skill].Name}»",
+    };
+
+    private void ShowActions()
+    {
+        ShowTurnHint();
+        DrawActions();
+    }
+
+    /// <summary>Слева простые действия, справа приёмы выбранной книги.</summary>
+    private void DrawActions()
+    {
+        ClearActions();
+        var y = 814f;
+        Add("battle.strike", ActionKind.Strike);
+        Add("battle.guard", ActionKind.Guard);
+        Add("battle.read", ActionKind.Read);
+        DrawTabs();
+
+        var skills = _books[_book].Skills.Where(Owned).Select(id => _data.Skills[id]).ToArray();
+        const float left = 390;
+        const float width = 484;
+        foreach (var (index, skill) in skills.Index())
+        {
+            var title = $"{_buttons.Count + 1}. {skill.Name}. {SkillPrice(skill)}\n{skill.Short}";
+            AddButton(title, SkillAbout(skill), new PlayerAction(ActionKind.Skill, skill.Id), 25)
+                .At(left + index * (width + 14), 876, width, 104);
+        }
+
+        if (skills.Length == 0)
+        {
+            Kit.Text(_data.Text("battle.skill.none"), 27, Kit.Faded, Kit.Italic,
+                HorizontalAlignment.Center).At(left, 910, 1480, 40).In(_actions);
+        }
+
+        void Add(string key, ActionKind kind)
+        {
+            AddButton($"{_buttons.Count + 1}. {_data.Text(key)}", _data.Text($"{key}.about"),
+                new PlayerAction(kind), 28).At(50, y, 316, 74);
+            y += 82;
+        }
+    }
+
+    private void DrawTabs()
+    {
+        const float width = 362;
+        foreach (var (index, book) in _books.Index())
+        {
+            var tab = Kit.Button(book.Name, () => ShowBook(index), 22)
+                .At(390 + index * (width + 10), 814, width, 50).In(_actions);
+            tab.Disabled = !Knows(book);
+            if (index == _book && Knows(book))
+            {
+                tab.AddThemeColorOverride("font_color", Kit.Gold);
+                tab.AddThemeStyleboxOverride(
+                    "normal", Kit.Box(new Color("33264a"), Kit.Gold, 3, 8));
+            }
+
+            _tabs.Add(tab);
+        }
+    }
+
+    private Button AddButton(string title, string about, PlayerAction action, int size)
+    {
+        var button = Kit.Button(title, () => Act(action), size).In(_actions);
+        button.Disabled = !_duel.CanAct(action);
+        button.MouseEntered += () => _about.Text = about;
+        button.MouseExited += () => _about.Text = "";
+        _buttons.Add(button);
+        return button;
+    }
+
+    private bool Owned(string skill) => _duel.Player.Profile.Skills.Contains(skill);
+
+    private bool Knows(Quest book) => book.Skills.Any(Owned);
+
+    private void ShowBook(int index)
+    {
+        _book = index;
+        DrawActions();
+    }
+
+    /// <summary>Открывает следующую книгу, в которой есть приёмы.</summary>
+    private void TurnPage()
+    {
+        var next = Enumerable.Range(1, _books.Count)
+            .Select(step => (_book + step) % _books.Count)
+            .FirstOrDefault(index => Knows(_books[index]), _book);
+        ShowBook(next);
+    }
+
+    private string SkillPrice(Skill skill) => _duel.Player.HasSpent(skill)
+        ? _data.Text("battle.skill.spent")
+        : string.Format(_data.Text("battle.skill.cost"), _duel.Player.CostOf(skill));
+
+    private string SkillAbout(Skill skill)
+    {
+        var theme = _data.Text($"theme.{skill.Theme.ToString().ToLowerInvariant()}");
+        return $"{string.Format(_data.Text("battle.theme"), theme)}. "
+            + skill.Description;
+    }
+
+    private void ShowTurnHint()
+    {
+        if (!_isTutorial)
+        {
+            if (!_isMemory)
+            {
+                _hint.Text = _duel.Enemy.Profile.Hint;
+            }
+
+            return;
+        }
+
+        var axe = _data.Skills.ContainsKey(_duel.EnemyIntent);
+        if (axe && _hintsShown.Contains("hint.start"))
+        {
+            _hint.Text = _duel.Enemy.Profile.GuardHint;
+            return;
+        }
+
+        ShowHint(_hintsShown.Contains("hint.start") ? "hint.resource" : "hint.start");
+    }
+
+    private void ShowHint(string key)
+    {
+        if (_isMemory)
+        {
+            return;
+        }
+
+        _hintsShown.Add(key);
+        _hint.Text = _data.Text(key);
+    }
+
+    private void ShowModal(
+        string title, string about, params (string Key, ActionKind Kind)[] options)
+    {
+        ClearActions();
+        Kit.Clear(_modal);
+        _modal.Visible = true;
+        new ColorRect { Color = new Color(Kit.Ink, 0.55f) }
+            .At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(_modal);
+        Kit.Plate(0.96f, Kit.Gold).At(560, 280, 800, 500).In(_modal);
+        Kit.Text(_data.Text(title), 50, Kit.Gold, Kit.Bold, HorizontalAlignment.Center)
+            .At(600, 304, 720, 70).In(_modal);
+        Kit.Text(about, 30, null, Kit.Italic, HorizontalAlignment.Center)
+            .At(610, 384, 700, 130).In(_modal);
+        foreach (var (index, option) in options.Index())
+        {
+            var text = $"{index + 1}. {_data.Text(option.Key)}\n{_data.Text($"{option.Key}.about")}";
+            var button = Kit.Button(text, () => Act(new PlayerAction(option.Kind)), 26)
+                .At(610, 530 + index * 122, 700, 110).In(_modal);
+            _buttons.Add(button);
+        }
+    }
+
+    private void ShowEnd()
+    {
+        if (_duel.Outcome is BattleOutcome.Spared or BattleOutcome.Killed or BattleOutcome.Talked)
+        {
+            Leave(_duel.Outcome);
+            return;
+        }
+
+        ClearActions();
+        _intent.Text = "";
+        _speaker.Text = "";
+        _speech.Text = _data.Text(
+            _duel.Outcome == BattleOutcome.Lost ? "battle.lost" : "battle.won");
+        var button = Kit.Button(_data.Text("battle.continue"), () => Leave(_duel.Outcome), 32)
+            .At(760, 870, 400, 90).In(_actions);
+        _buttons.Add(button);
+    }
+
+    private void Leave(BattleOutcome outcome) =>
+        EmitSignal(SignalName.Finished, outcome.ToString().ToLowerInvariant());
+
+    private void ClearActions()
+    {
+        Kit.Clear(_actions);
+        _buttons.Clear();
+        _tabs.Clear();
+        _about.Text = "";
+    }
+
+    private async void Act(PlayerAction action)
+    {
+        ClearActions();
+        _modal.Visible = false;
+        _intent.Text = "";
+        foreach (var happened in _duel.Act(action))
+        {
+            await Show(happened);
+            // Пока шла пауза, игрок мог выйти в меню
+            if (!IsInsideTree())
+            {
+                return;
+            }
+        }
+
+        ShowTurn();
+    }
+
+    private async Task Show(BattleEvent happened)
+    {
+        _playerPanel.Render(happened.Player);
+        _enemyPanel.Render(happened.Enemy);
+        if (Sounds.TryGetValue(happened.Kind, out var sound))
+        {
+            SoundBank.Play(sound, (float)GD.RandRange(0.92, 1.08));
+        }
+
+        Move(happened);
+        if (Popups.TryGetValue(happened.Kind, out var popup))
+        {
+            Pop(happened.Subject, _data.Text(popup.Text), popup.Color, 38);
+        }
+
+        var spoke = Speak(happened);
+        var quiet = happened.Kind is BattleEventKind.TurnStarted or BattleEventKind.Finished;
+        var pause = spoke ? SpeechPause : quiet ? 0.05 : ShortPause;
+        if (happened is { Kind: BattleEventKind.SkillUsed, SkillId: { } skill })
+        {
+            pause = Math.Max(pause, Perform(_data.Shows[skill], happened.Subject));
+        }
+
+        await Pause(pause);
+    }
+
+    /// <summary>Разыгрывает приём и отвечает, сколько ждать до урона.</summary>
+    private double Perform(SkillShow show, Side side)
+    {
+        var (own, foe) = side == Side.Player ? (PlayerHeart, EnemyHeart) : (EnemyHeart, PlayerHeart);
+        SoundBank.Play(show.Sound);
+        foreach (var layer in show.Layers)
+        {
+            new ShowLayerView(layer, own, foe)
+                .In(ShowLayerView.IsBehind(layer.Kind) ? _showsBehind : _shows);
+        }
+
+        return show.Pause;
+    }
+
+    private void Move(BattleEvent happened)
+    {
+        var isPlayer = happened.Subject == Side.Player;
+        var portrait = isPlayer ? _player : _enemy;
+        switch (happened.Kind)
+        {
+            // Лечащий приём ни на кого не бросается
+            case BattleEventKind.SkillUsed when !_data.Skills[happened.SkillId!].IsAttack:
+                break;
+            case BattleEventKind.Struck or BattleEventKind.SkillUsed:
+                portrait.Lunge(isPlayer ? LungeDistance : -LungeDistance);
+                break;
+            case BattleEventKind.Damaged or BattleEventKind.Reflected or BattleEventKind.Argued
+                or BattleEventKind.TollPaid or BattleEventKind.Swarmed or BattleEventKind.HealingHurt:
+                portrait.Shake(new Color(1.8f, 0.5f, 0.5f));
+                Pop(happened.Subject, $"-{happened.Amount}", Kit.Blood.Lightened(0.25f), 72);
+                break;
+            case BattleEventKind.Healed or BattleEventKind.Revived:
+                portrait.Shake(new Color(1.7f, 1.5f, 0.8f));
+                Pop(happened.Subject, $"+{happened.Amount}", Kit.Gold, 72);
+                break;
+        }
+    }
+
+    private bool Speak(BattleEvent happened)
+    {
+        if (happened is { Kind: BattleEventKind.SkillUsed, SkillId: { } id })
+        {
+            return happened.Subject == Side.Enemy
+                ? SayLine(id)
+                : SayOnce(_duel.Player.Profile.Name, id, [_data.Skills[id].Quote]);
+        }
+
+        if (EnemyLines.TryGetValue((happened.Kind, happened.Subject), out var key) && SayLine(key))
+        {
+            return true;
+        }
+
+        return happened is { Kind: BattleEventKind.Damaged, Subject: Side.Enemy }
+            && happened.Enemy.Will * 2 < _duel.Enemy.Profile.Will
+            && SayLine("half");
+    }
+
+    private bool SayLine(string key) =>
+        _duel.Enemy.Profile.Lines.TryGetValue(key, out var lines)
+        && SayOnce(_duel.Enemy.Profile.Name, key, lines);
+
+    /// <summary>Каждая реплика звучит один раз за бой, чтобы противник не повторялся.</summary>
+    private bool SayOnce(string speaker, string key, IReadOnlyList<string> lines)
+    {
+        var id = $"{speaker}:{key}";
+        var said = _linesSaid.GetValueOrDefault(id);
+        if (said >= lines.Count || lines[said].Length == 0)
+        {
+            return false;
+        }
+
+        _linesSaid[id] = said + 1;
+        _speaker.Text = speaker;
+        _speech.Text = lines[said];
+        return true;
+    }
+
+    private void Pop(Side side, string text, Color color, int size)
+    {
+        var x = side == Side.Player ? 80 : 1340;
+        // Соседние надписи встают лесенкой ниже лица и не закрывают друг друга
+        var y = 560 + (_pops++ % 4 * 62);
+        var label = Kit.Text(text, size, color, Kit.Bold, HorizontalAlignment.Center)
+            .At(x, y, 500, size * 1.4f).In(this);
+        var rise = CreateTween().SetParallel();
+        rise.TweenProperty(label, "position:y", y - 130, 1.3)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        rise.TweenProperty(label, "modulate:a", 0f, 0.5).SetDelay(0.8);
+        rise.Chain().TweenCallback(Callable.From(label.QueueFree));
+    }
+
+    private async Task Pause(double seconds)
+    {
+        await ToSignal(GetTree().CreateTimer(seconds, processAlways: false), SceneTreeTimer.SignalName.Timeout);
+    }
+}

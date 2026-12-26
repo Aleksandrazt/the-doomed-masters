@@ -1,0 +1,42 @@
+[
+  {
+    "id": "crime",
+    "name": "Преступление и наказание",
+    "start": "stairs",
+    "phases": ["right", "trembling"],
+    "light": "lazarus",
+    "dark": "spider",
+    "enemy": "svidrigailov",
+    "scene": "room"
+  },
+  {
+    "id": "brothers",
+    "name": "Братья Карамазовы",
+    "start": "br_start",
+    "phases": ["devil", "sins"],
+    "light": "inquisitor",
+    "dark": "ticket",
+    "enemy": "devil",
+    "scene": "house"
+  },
+  {
+    "id": "demons",
+    "name": "Бесы",
+    "start": "de_start",
+    "phases": ["temptation", "demons"],
+    "light": "go",
+    "dark": "my_name",
+    "enemy": "verkhovensky",
+    "scene": "manor"
+  },
+  {
+    "id": "idiot",
+    "name": "Идиот",
+    "start": "id_start",
+    "phases": ["brother", "beauty"],
+    "light": "resurrection",
+    "dark": "idiot",
+    "enemy": null,
+    "scene": "dacha"
+  }
+]

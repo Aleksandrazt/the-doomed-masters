@@ -1,0 +1,143 @@
+using System.Collections.Generic;
+using Godot;
+
+namespace DoomedMasters.Game.Ui;
+
+/// <summary>Фон сцены: медленно плывёт, а поверх него идёт дождь и сгущается тень по краям.</summary>
+public partial class Backdrop : Control
+{
+    private const float DriftScale = 1.06f;
+
+    private const string WeatherCode = """
+        shader_type canvas_item;
+        uniform float rain = 1.0;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void fragment() {
+            vec2 uv = UV * vec2(1.78, 1.0);
+            float drops = 0.0;
+            for (int i = 0; i < 2; i++) {
+                float depth = float(i);
+                vec2 p = uv * (70.0 + depth * 50.0);
+                p.x += p.y * 0.12;
+                float column = floor(p.x);
+                float fall = TIME * (24.0 + depth * 9.0 + hash(vec2(column, 1.0)) * 14.0);
+                vec2 cell = vec2(column, floor((p.y - fall) / 9.0));
+                float inside = fract((p.y - fall) / 9.0);
+                float seen = step(0.93, hash(cell)) * smoothstep(0.0, 0.7, inside);
+                drops += seen * smoothstep(0.5, 0.0, abs(fract(p.x) - 0.5) * 3.0) * 0.20;
+            }
+            float edge = smoothstep(0.35, 0.95, distance(UV, vec2(0.5, 0.45)) * 1.25);
+            float light = drops * rain;
+            COLOR = vec4(vec3(0.72, 0.74, 0.9) * light, max(light, edge * 0.72));
+        }
+        """;
+
+    private static readonly HashSet<string> Outdoors =
+        ["yard", "yard_lazarus", "yard_spider", "square", "stairs", "dacha"];
+
+    private static readonly GradientTexture2D Halo = new()
+    {
+        Width = 320,
+        Height = 320,
+        Fill = GradientTexture2D.FillEnum.Radial,
+        FillFrom = new Vector2(0.5f, 0.5f),
+        FillTo = new Vector2(1, 0.5f),
+        Gradient = new Gradient
+        {
+            Colors = [new Color(0.75f, 0.46f, 0.16f, 0.8f), new Color(0.75f, 0.46f, 0.16f, 0)],
+            Offsets = [0, 1],
+        },
+    };
+
+    private readonly ShaderMaterial _weather = new()
+    {
+        Shader = new Shader { Code = WeatherCode },
+    };
+
+    private TextureRect _current = null!;
+    private Control _pictures = null!;
+    private Control _windows = null!;
+
+    public string SceneName { get; private set; } = "";
+
+    public override void _Ready()
+    {
+        MouseFilter = MouseFilterEnum.Ignore;
+        ClipContents = true;
+        this.At(0, 0, Kit.Screen.X, Kit.Screen.Y);
+        _pictures = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
+        _current = Picture().In(_pictures);
+        _windows = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        _windows.In(_pictures);
+        new ColorRect { Material = _weather, MouseFilter = MouseFilterEnum.Ignore }
+            .At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(this);
+    }
+
+    /// <summary>Плавно меняет место действия.</summary>
+    public void ShowScene(string name)
+    {
+        Kit.Clear(_windows);
+        if (name == SceneName)
+        {
+            return;
+        }
+
+        SceneName = name;
+        _weather.SetShaderParameter("rain", Outdoors.Contains(name) ? 1f : 0f);
+        var old = _current;
+        _current = Picture().In(_pictures);
+        _pictures.MoveChild(_windows, -1);
+        _current.Texture = GameFiles.Art(name);
+        _current.Modulate = Colors.Transparent;
+        var fade = CreateTween();
+        fade.TweenProperty(_current, "modulate", Colors.White, 0.9);
+        fade.TweenCallback(Callable.From(old.QueueFree));
+    }
+
+    /// <summary>Зажигает и гасит окна поверх двора.</summary>
+    public void ShowWindows(IEnumerable<(Vector2 Place, bool IsLit)> windows)
+    {
+        foreach (var (place, isLit) in windows)
+        {
+            var center = place * DriftScale;
+            var size = new Vector2(52, 82);
+            new ColorRect
+            {
+                Color = isLit ? new Color(0.95f, 0.72f, 0.36f, 0.85f) : new Color(Kit.Ink, 0.85f),
+                MouseFilter = MouseFilterEnum.Ignore,
+            }.At(center.X - size.X / 2, center.Y - size.Y / 2, size.X, size.Y).In(_windows);
+            if (isLit)
+            {
+                new TextureRect
+                {
+                    Texture = Halo,
+                    Material = new CanvasItemMaterial
+                    {
+                        BlendMode = CanvasItemMaterial.BlendModeEnum.Add,
+                    },
+                    MouseFilter = MouseFilterEnum.Ignore,
+                }.At(center.X - 160, center.Y - 160, 320, 320).In(_windows);
+            }
+        }
+    }
+
+    /// <summary>Затемняет картинку, чтобы на ней лучше читались бойцы.</summary>
+    public void Dim(float brightness) =>
+        CreateTween().TweenProperty(
+            _pictures, "modulate", new Color(brightness, brightness, brightness), 0.5);
+
+    public override void _Process(double delta)
+    {
+        var time = Time.GetTicksMsec() / 1000f;
+        var spare = Kit.Screen * (DriftScale - 1);
+        _pictures.Position = -spare / 2 + new Vector2(
+            Mathf.Sin(time * 0.11f) * spare.X / 2, Mathf.Sin(time * 0.17f) * spare.Y / 2);
+    }
+
+    private static TextureRect Picture() => new TextureRect
+    {
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.Scale,
+        MouseFilter = MouseFilterEnum.Ignore,
+    }.At(0, 0, Kit.Screen.X * DriftScale, Kit.Screen.Y * DriftScale);
+}
