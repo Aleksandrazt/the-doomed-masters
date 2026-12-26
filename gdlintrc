@@ -1,0 +1,5 @@
+# Настройки gdlint: https://github.com/Scony/godot-gdscript-toolkit
+max-line-length: 100
+excluded_directories: !!set
+  .git: null
+  addons: null

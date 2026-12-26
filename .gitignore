@@ -1,14 +1,27 @@
 # Godot
 .godot/
 .import/
-export.cfg
 export_credentials.cfg
 /build/
+/dist/
 
-# Windows
+# Python (скрипты и прекоммиты)
+.venv/
+__pycache__/
+*.py[cod]
+
+# Секреты
+.env
+.env.*
+!.env.example
+
+# Локальные настройки
+*.local
+*.local.*
+.vscode/
+.idea/
+
+# ОС
+.DS_Store
 Thumbs.db
 desktop.ini
-
-# Secrets and local settings
-.env
-.claude/settings.local.json
