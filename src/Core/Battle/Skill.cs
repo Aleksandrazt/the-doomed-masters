@@ -60,9 +60,56 @@ public sealed record Skill
     public bool HealingWounds { get; init; }
     public int GuardOnlyTurns { get; init; }
 
+    /// <summary>Сколько следующих ударов противника пройдёт мимо.</summary>
+    public int DodgeHits { get; init; }
+
+    /// <summary>Сколько ходов хозяин стоит в круге: урон вдвое меньше, чужие эффекты не берут.</summary>
+    public int CircleTurns { get; init; }
+
+    /// <summary>Снимает с хозяина всё дурное.</summary>
+    public bool Cleanses { get; init; }
+
+    /// <summary>Сколько ходов удары противника будут вдвое слабее.</summary>
+    public int WeakTurns { get; init; }
+
+    /// <summary>Сколько ресурса приём отбирает у противника.</summary>
+    public int Steals { get; init; }
+
+    /// <summary>Противник теряет весь ресурс, хозяину он не достаётся.</summary>
+    public bool EmptiesFoe { get; init; }
+
+    /// <summary>Тратит весь запас, а не только цену, и столько урона даёт каждая единица.</summary>
+    public int DamagePerResource { get; init; }
+
+    /// <summary>Хозяин до конца боя не может лечиться.</summary>
+    public bool NoHealing { get; init; }
+
+    /// <summary>Сколько воли после этого стоит хозяину каждый приём.</summary>
+    public int SkillToll { get; init; }
+
+    /// <summary>Удар с таким уроном обрывает лечение от этого приёма; 0 — не обрывает.</summary>
+    public int RegenBreaksAt { get; init; }
+
+    /// <summary>Во сколько процентов силы повторяется последний приём противника; 0 — никак.</summary>
+    public int CopyPercent { get; init; }
+
+    /// <summary>Сколько ходов за хозяина дерутся вещи и с каким уроном.</summary>
+    public int PuppetTurns { get; init; }
+
+    public int PuppetDamage { get; init; }
+
+    /// <summary>То, что случится через несколько ходов; 0 ходов — ничего.</summary>
+    public int LaterTurns { get; init; }
+
+    public int LaterDamage { get; init; }
+    public int LaterHeal { get; init; }
+
+    /// <summary>Отложенный удар попадёт в хозяина, если противник закрылся.</summary>
+    public bool LaterBackfires { get; init; }
+
     /// <summary>Нападает ли приём: такой нельзя применить, когда нападать запрещено.</summary>
-    public bool IsAttack => Damage > 0;
+    public bool IsAttack => Damage > 0 || DamagePerResource > 0 || LaterDamage > 0 || CopyPercent > 0;
 
     /// <summary>Лечит ли приём хозяина.</summary>
-    public bool IsHealing => Heal > 0 || HealsFully || RegenTurns > 0;
+    public bool IsHealing => Heal > 0 || HealsFully || RegenTurns > 0 || LaterHeal > 0;
 }

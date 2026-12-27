@@ -59,13 +59,68 @@ public class BalanceTests(ITestOutputHelper output)
         Assert.InRange(turns, 5, 24);
     }
 
+    public static TheoryData<string, string[], int> GogolBosses() => new()
+    {
+        { "pannochka", ["haze"], 1 },
+        { "pannochka", ["haze"], 3 },
+        { "pannochka", ["moon", "ride", "debt", "nose", "overcoat", "wardrobe", "haze"], 1 },
+        { "false_vakula", ["moon", "ride"], 0 },
+        { "false_vakula", ["moon", "ride"], 2 },
+        { "false_vakula", ["deed", "troika", "bargain", "haze", "circle", "viy", "moon", "ride"], 1 },
+        { "buyer", ["deed", "troika"], 0 },
+        { "buyer", ["deed", "troika"], 3 },
+        { "buyer", ["nose", "overcoat", "portrait", "haze", "circle", "rooster", "deed", "troika"], 2 },
+        { "moneylender", ["nose", "overcoat"], 0 },
+        { "moneylender", ["moon", "ride", "birch", "deed", "troika", "second_volume", "nose", "overcoat"], 0 },
+    };
+
+    [Theory]
+    [MemberData(nameof(GogolBosses))]
+    public void Боссов_Гоголя_побеждают_умом_при_любых_ошибках_в_сценах(
+        string enemy, string[] skills, int edge)
+    {
+        var (strikes, _) = Play(enemy, skills, 0, d => d.Player.CanStrike ? Strike : Guard, edge);
+        var (careful, turns) = Play(enemy, skills, 0, Thoughtful, edge);
+        output.WriteLine($"удары {strikes}, с умом {careful}, ходов {turns}");
+        Assert.True(strikes <= 15, $"одними ударами {strikes}%");
+        Assert.InRange(careful, 70, 100);
+        Assert.InRange(turns, 5, 24);
+    }
+
+    [Fact]
+    public void Нос_побеждают_и_без_приёмов()
+    {
+        var (wins, turns) = Play("nose", [], 0, Careful);
+        Assert.True(wins >= 90, $"побед {wins}%");
+        Assert.InRange(turns, 4, 12);
+    }
+
+    [Theory]
+    [InlineData(0, 85, 100)]
+    [InlineData(3, 45, 99)]
+    public void До_петуха_можно_дотянуть_но_чем_больше_смотрели_тем_труднее(int looks, int from, int to)
+    {
+        var (wins, _) = Play("viy", ["haze", "circle"], 0, HoldOn, looks);
+        Assert.InRange(wins, from, to);
+        var (strikes, _) = Play("viy", ["haze", "circle"], 0, d => d.Player.CanStrike ? Strike : Guard, looks);
+        output.WriteLine($"выстоял {wins}%, одними ударами {strikes}%");
+        Assert.True(strikes < wins);
+    }
+
+    private static PlayerAction HoldOn(Duel duel)
+    {
+        var circle = new PlayerAction(ActionKind.Skill, "circle");
+        return duel.CanAct(circle) && duel.Player.Effects.CircleTurns == 0 ? circle : Guard;
+    }
+
     private (int Wins, double Turns) Play(
-        string enemy, string[] skills, int resource, Func<Duel, PlayerAction> tactic)
+        string enemy, string[] skills, int resource, Func<Duel, PlayerAction> tactic, int edge = 0)
     {
         var (wins, turns) = (0, 0);
         for (var seed = 0; seed < Fights; seed++)
         {
-            var duel = TestData.Fight(enemy, skills, seed, resource);
+            var duel = TestData.Fight(
+                TestData.Game.Fighters[enemy].WithEdge(edge), skills, seed, resource);
             while (duel.Phase is BattlePhase.PlayerTurn or BattlePhase.LastWord)
             {
                 var action = duel.Phase == BattlePhase.LastWord
@@ -109,19 +164,27 @@ public class BalanceTests(ITestOutputHelper output)
             .ToArray();
         var (hero, enemy) = (duel.Player, duel.Enemy);
         var danger = duel.EnemyIntent is not (Duel.StrikeHabit or Duel.GuardHabit or Duel.LostHabit);
-        var hurt = hero.WillPercent < 45 && hero.Effects is { HealingWounds: false, RegenTurns: 0 };
-        var heal = skills.Where(s => (s.IsHealing || s.HealsByDamage) && s.HealFoe == 0)
+        var hurt = hero.WillPercent < 45 && hero.Effects is { HealingWounds: false, RegenTurns: 0, NoHealing: false };
+        var heal = skills.Where(s => (s.IsHealing || s.HealsByDamage) && s.HealFoe == 0
+                && hero.Pending.All(l => l.Heal == 0))
             .MaxBy(s => s.Cost);
         // Возврат ловит только первый удар, против «Легиона» он бесполезен
         var swarm = danger && TestData.Game.Skills[duel.EnemyIntent].Hits > 1;
         var mirror = skills.Where(s => s.ReflectPercent > 0 && !hero.Reflecting && !swarm)
             .MaxBy(Power);
         var control = skills.Where(s => s.Daze != Daze.None).MaxBy(Power);
+        // Без запаса противник не сделает того, что задумал
+        var disarm = danger && !swarm
+            ? skills.FirstOrDefault(s => enemy.Resource - (s.EmptiesFoe ? enemy.Resource : s.Steals)
+                < enemy.CostOf(TestData.Game.Skills[duel.EnemyIntent]))
+            : null;
+        var shield = skills.Where(s => s.DodgeHits > 0 && hero.Effects.DodgeHits == 0 && !swarm)
+            .MaxBy(Power);
         var attack = skills.Where(s => s.IsAttack && !s.HealsFully).MaxBy(Power);
         var pick = enemy.Reflecting ? null
             : hurt && heal is not null ? heal
             : danger && hero.Reflecting && !swarm ? attack
-            : danger ? mirror ?? (enemy.Steady ? null : control)
+            : danger ? disarm ?? mirror ?? shield ?? (enemy.Steady ? null : control)
             : enemy.Guarding ? null
             : attack;
         return pick is not null ? new PlayerAction(ActionKind.Skill, pick.Id)
@@ -129,9 +192,10 @@ public class BalanceTests(ITestOutputHelper output)
             : Strike;
 
         // Слабость ценнее урона: даёт ещё действие и приближает «Последнее слово»
-        double Power(Skill skill) => (skill.SwarmTurns * skill.SwarmDamage
+        double Power(Skill skill) => (skill.SwarmTurns * skill.SwarmDamage + skill.LaterDamage
+            + (skill.DamagePerResource * hero.Resource)
             + (skill.Theme == enemy.Profile.Weakness ? skill.Damage * 1.5 + 16 : skill.Damage))
-            / hero.CostOf(skill);
+            / (skill.DamagePerResource > 0 ? hero.Resource : hero.CostOf(skill));
     }
 
     private static PlayerAction? BestSkill(Duel duel) => duel.Player.Profile.Skills

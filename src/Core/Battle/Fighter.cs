@@ -6,6 +6,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     public const int MaxResource = 5;
 
     private readonly HashSet<string> _spentUltimates = [];
+    private List<Later> _pending = [];
 
     public FighterProfile Profile { get; } = profile;
     public int Will { get; private set; } = profile.Will;
@@ -23,6 +24,15 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     public bool Steady { get; internal set; }
 
     internal bool LosesNextTurn { get; set; }
+
+    /// <summary>Сколько ещё ударов слепого бойца попадут точно.</summary>
+    public int SureHits { get; internal set; } = profile.SureHits;
+
+    /// <summary>Последний приём бойца: его может повторить противник.</summary>
+    public string? LastSkill { get; private set; }
+
+    /// <summary>Действия приёмов, которые ещё в пути.</summary>
+    public IReadOnlyList<Later> Pending => _pending;
 
     public bool Reflecting => Effects.ReflectPercent > 0;
 
@@ -46,14 +56,29 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Потрачена ли ульта в этом бою.</summary>
     public bool HasSpent(Skill skill) => _spentUltimates.Contains(skill.Id);
 
-    internal void Pay(Skill skill)
+    /// <summary>Платит за приём и возвращает, сколько ресурса ушло.</summary>
+    internal int Pay(Skill skill)
     {
-        Resource -= CostOf(skill);
+        var paid = skill.DamagePerResource > 0 ? Resource : CostOf(skill);
+        Resource -= paid;
         Wounded = false;
+        LastSkill = skill.CopyPercent > 0 ? LastSkill : skill.Id;
         if (skill.OncePerBattle)
         {
             _spentUltimates.Add(skill.Id);
         }
+
+        return paid;
+    }
+
+    internal void Await(Later later) => _pending.Add(later);
+
+    /// <summary>Отсчитывает ход и забирает то, чему пора случиться.</summary>
+    internal IReadOnlyList<Later> TakeDue()
+    {
+        var moved = _pending.Select(l => l with { Turns = l.Turns - 1 }).ToLookup(l => l.Turns <= 0);
+        _pending = [.. moved[false]];
+        return [.. moved[true]];
     }
 
     internal void Gain(int amount) => Resource = Math.Clamp(Resource + amount, 0, MaxResource);
@@ -102,5 +127,5 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     /// <summary>Показатели на этот момент.</summary>
     public FighterSnapshot Snapshot() =>
-        new(Will, MaxWill, Resource, Conviction, Guarding, Daze, Effects);
+        new(Will, MaxWill, Resource, Conviction, Guarding, Daze, Effects, SureHits, [.. _pending]);
 }

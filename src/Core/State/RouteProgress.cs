@@ -1,7 +1,8 @@
 namespace DoomedMasters.Core.State;
 
 /// <summary>Прогресс рута: приёмы, начатые и законченные квесты, выборы в сценах.</summary>
-public sealed class RouteProgress
+/// <param name="hero">За какого писателя играем.</param>
+public sealed class RouteProgress(string hero)
 {
     /// <summary>Вступление: стоит вне книг, но сохраняется наравне с ними.</summary>
     public const string Prologue = "prologue";
@@ -9,6 +10,9 @@ public sealed class RouteProgress
     private readonly List<string> _skills = [];
     private readonly Dictionary<string, string> _checkpoints = [];
     private readonly HashSet<string> _finished = [];
+
+    /// <summary>За какого писателя играем.</summary>
+    public string Hero { get; } = hero;
 
     /// <summary>Открытые приёмы в порядке получения.</summary>
     public IReadOnlyList<string> Skills => _skills;
@@ -67,6 +71,7 @@ public sealed class RouteProgress
     public SaveData ToSave(DateTime now) => new()
     {
         SavedAt = now,
+        Hero = Hero,
         Current = Current,
         Skills = [.. _skills],
         Checkpoints = new Dictionary<string, string>(_checkpoints),
@@ -78,10 +83,16 @@ public sealed class RouteProgress
     /// Восстанавливает прогресс из файла. Книги и приёмы, которых в игре больше нет, пропускает:
     /// если игрок остановился в такой книге, он окажется во дворе.
     /// </summary>
+    /// <exception cref="InvalidDataException">Рута этого писателя в игре нет.</exception>
     public static RouteProgress From(SaveData save, GameData game)
     {
-        var places = game.Quests.Select(q => q.Id).Append(Prologue).ToHashSet();
-        var progress = new RouteProgress
+        if (!game.Authors.Any(a => a.Id == save.Hero && a.Open))
+        {
+            throw new InvalidDataException("В сохранении рут, которого в этой версии игры нет");
+        }
+
+        var places = game.QuestsOf(save.Hero).Select(q => q.Id).Append(Prologue).ToHashSet();
+        var progress = new RouteProgress(save.Hero)
         {
             Current = places.Contains(save.Current) ? save.Current : "",
             Variables = save.Variables,

@@ -16,7 +16,7 @@ public class StoryTests
         var routes = new TheoryData<string, string>();
         foreach (var quest in TestData.Game.Quests)
         {
-            foreach (var result in new[] { "lost", "won", "talked", "spared", "killed" })
+            foreach (var result in new[] { "lost", "won", "talked", "spared", "killed", "looked", "endured" })
             {
                 routes.Add(quest.Id, result);
             }
@@ -40,16 +40,61 @@ public class StoryTests
             ultimates.Add(skills[^1]);
         }
 
-        // У «Преступления» исход решает бой, у остальных — выборы в сценах
-        Assert.Equal(id == "crime" && battleResult != "talked" ? 1 : 2, ultimates.Count);
+        // У «Преступления» и «Вия» исход решает бой, у остальных — выборы в сценах
+        var decidedInBattle = (id == "crime" && battleResult != "talked") || id == "viy";
+        Assert.Equal(decidedInBattle ? 1 : 2, ultimates.Count);
+    }
+
+    public static TheoryData<string> OpenAuthors() =>
+        [.. TestData.Game.Authors.Where(a => a.Open).Select(a => a.Id)];
+
+    [Theory]
+    [MemberData(nameof(OpenAuthors))]
+    public void Вступление_и_выход_к_другим_возвращают_к_книгам(string author)
+    {
+        var route = TestData.Game.Author(author).Route!;
+        Assert.Empty(Walk(route.Prologue, new Random(1), "won", "yard"));
+        Assert.Empty(Walk(route.FarDoor, new Random(1), "won", "yard"));
+        Assert.Equal(4, TestData.Game.QuestsOf(author).Count());
+        Assert.Contains(author, TestData.Game.Fighters);
+        Assert.Contains(TestData.Game.Characters, c => c.Id == author);
     }
 
     [Fact]
-    public void Пролог_выводит_во_двор() => Assert.Empty(Walk("prologue", new Random(1), "won", "yard"));
+    public void Кто_не_взглянул_на_Вия_получает_петуха_а_кто_взглянул_самого_Вия()
+    {
+        Assert.Equal("rooster", Walk("vi_viy", new Random(1), "endured", "ending").Single());
+        Assert.Equal("viy", Walk("vi_viy", new Random(1), "looked", "ending").Single());
+    }
+
+    [Theory]
+    [InlineData(0, "wardrobe")]
+    [InlineData(1, "portrait")]
+    public void Акакия_можно_написать_только_если_его_разглядели(int seen, string skill)
+    {
+        var story = TestData.Story();
+        story.Start("ta_choice");
+        story.Set("ta_seen", seen);
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            if (step is StoryChoices)
+            {
+                story.Choose(0);
+            }
+        }
+        while (step is not StoryCommand { Name: "unlock" });
+
+        Assert.Equal(skill, ((StoryCommand)step).Argument);
+    }
 
     [Fact]
-    public void Дальняя_дверь_открыта_без_книг_и_возвращает_во_двор() =>
-        Assert.Empty(Walk("far_door", new Random(1), "won", "yard"));
+    public void У_разных_рутов_разные_автосохранения()
+    {
+        var files = TestData.Game.Authors.Where(a => a.Open).Select(a => a.Route!.AutoSave).ToArray();
+        Assert.Equal(files.Length, files.Distinct().Count());
+    }
 
     [Fact]
     public void Сцену_без_отметки_тоже_можно_перечитать()
@@ -68,6 +113,12 @@ public class StoryTests
     [InlineData("boss_fight")]
     [InlineData("br_devil")]
     [InlineData("de_boss")]
+    [InlineData("vi_fight")]
+    [InlineData("vi_viy")]
+    [InlineData("ch_fight")]
+    [InlineData("so_fight")]
+    [InlineData("ta_nose_fight")]
+    [InlineData("ta_fight")]
     public void Проиграть_можно_сколько_угодно_раз(string knot)
     {
         var story = TestData.Story();
@@ -93,7 +144,7 @@ public class StoryTests
     [Fact]
     public void Награда_выдаётся_один_раз()
     {
-        var progress = new RouteProgress();
+        var progress = new RouteProgress("dostoevsky");
         Assert.True(progress.Unlock("right"));
         Assert.False(progress.Unlock("right"));
         Assert.Single(progress.Skills);
@@ -211,7 +262,7 @@ public class StoryTests
                     var request = BattleRequest.Parse(battle.Argument);
                     Assert.Contains(request.Enemy, TestData.Game.Fighters);
                     Assert.InRange(request.Resource, 0, 3);
-                    Assert.InRange(request.LostHands, 0, 2);
+                    Assert.InRange(request.Edge, 0, 3);
                     story.Set("battle_result", battleResult);
                     // После поражения игрок пробует снова и на этот раз щадит
                     battleResult = battleResult == "lost" ? "spared" : battleResult;

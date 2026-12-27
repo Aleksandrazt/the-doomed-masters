@@ -9,7 +9,7 @@ namespace DoomedMasters.Game.Ui;
 /// <summary>
 /// Проверочный прогон: сам щёлкает мышью и сохраняет снимок перед каждым нажатием кнопки.
 /// Запуск: Godot --path src/Game -- --autopilot папка число_секунд зерно
-/// Шаги по порядку: --steps "Новая игра|Escape|Сохранить", то есть начало надписи или клавиша.
+/// Шаги по порядку: --steps "Новая игра|Escape|Сохранить", то есть начало надписи, имя писателя или клавиша.
 /// После последнего шага игра закроется, а шаг «играй» вернёт обычный прогон.
 /// </summary>
 public partial class AutoPilot(string folder, double seconds, int seed) : Node
@@ -109,6 +109,11 @@ public partial class AutoPilot(string folder, double seconds, int seed) : Node
         else if (buttons.LastOrDefault(b => b.Text.StartsWith(step)) is { } button)
         {
             Click(button.GetGlobalRect().GetCenter());
+        }
+        else if (Visible<Label>(GetParent()).LastOrDefault(l => l.Text.StartsWith(step)) is { } label)
+        {
+            // Карточка писателя не кнопка, но её узнают по имени
+            Click(label.GetGlobalRect().GetCenter());
         }
         else
         {

@@ -37,6 +37,43 @@ public sealed record Effects
     /// <summary>Сколько ходов боец может только защищаться.</summary>
     public int GuardOnlyTurns { get; init; }
 
+    /// <summary>Сколько следующих ударов противника пройдёт мимо.</summary>
+    public int DodgeHits { get; init; }
+
+    /// <summary>Сколько ходов боец стоит в круге: урон вдвое меньше, чужие эффекты не берут.</summary>
+    public int CircleTurns { get; init; }
+
+    /// <summary>Сколько ходов удары бойца вдвое слабее.</summary>
+    public int WeakTurns { get; init; }
+
+    /// <summary>Удар с таким уроном обрывает лечение; 0 — не обрывает.</summary>
+    public int RegenBreaksAt { get; init; }
+
+    /// <summary>До конца боя боец не может лечиться.</summary>
+    public bool NoHealing { get; init; }
+
+    /// <summary>Сколько воли до конца боя стоит каждый приём.</summary>
+    public int SkillToll { get; init; }
+
+    /// <summary>Сколько ходов за бойца дерутся вещи и с каким уроном.</summary>
+    public int PuppetTurns { get; init; }
+
+    public int PuppetDamage { get; init; }
+
+    /// <summary>Тот же набор без всего дурного.</summary>
+    internal Effects Cleansed() => this with
+    {
+        SwarmTurns = 0,
+        SwarmDamage = 0,
+        HealingWounds = false,
+        GuardOnlyTurns = 0,
+        WeakTurns = 0,
+        NoHealing = false,
+        SkillToll = 0,
+        PuppetTurns = 0,
+        PuppetDamage = 0,
+    };
+
     /// <summary>Соединяет два набора, оставляя сильнейшее.</summary>
     public Effects Merge(Effects other) => new()
     {
@@ -48,6 +85,14 @@ public sealed record Effects
         ReviveWill = Math.Max(ReviveWill, other.ReviveWill),
         HealingWounds = HealingWounds || other.HealingWounds,
         GuardOnlyTurns = Math.Max(GuardOnlyTurns, other.GuardOnlyTurns),
+        DodgeHits = Math.Max(DodgeHits, other.DodgeHits),
+        CircleTurns = Math.Max(CircleTurns, other.CircleTurns),
+        WeakTurns = Math.Max(WeakTurns, other.WeakTurns),
+        RegenBreaksAt = Math.Max(RegenBreaksAt, other.RegenBreaksAt),
+        NoHealing = NoHealing || other.NoHealing,
+        SkillToll = Math.Max(SkillToll, other.SkillToll),
+        PuppetTurns = Math.Max(PuppetTurns, other.PuppetTurns),
+        PuppetDamage = Math.Max(PuppetDamage, other.PuppetDamage),
     };
 
     /// <summary>Отсчитывает прошедший ход; закончившееся исчезает.</summary>
@@ -58,5 +103,10 @@ public sealed record Effects
         SwarmTurns = Math.Max(0, SwarmTurns - 1),
         SwarmDamage = SwarmTurns > 1 ? SwarmDamage : 0,
         GuardOnlyTurns = Math.Max(0, GuardOnlyTurns - 1),
+        CircleTurns = Math.Max(0, CircleTurns - 1),
+        WeakTurns = Math.Max(0, WeakTurns - 1),
+        RegenBreaksAt = RegenTurns > 1 ? RegenBreaksAt : 0,
+        PuppetTurns = Math.Max(0, PuppetTurns - 1),
+        PuppetDamage = PuppetTurns > 1 ? PuppetDamage : 0,
     };
 }

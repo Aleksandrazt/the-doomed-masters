@@ -19,14 +19,17 @@ public partial class TitleScreen : Control
     private Label _about = null!;
     private Control _dialog = null!;
     private Control _jumps = null!;
+    private Control _buttons = null!;
+    private ReferenceRect _frame = null!;
+    private Author _chosen;
 
-    public TitleScreen(GameData data) => _data = data;
+    public TitleScreen(GameData data) => (_data, _chosen) = (data, LastPlayed(data));
 
     [Signal]
-    public delegate void StartedEventHandler();
+    public delegate void StartedEventHandler(string author);
 
     [Signal]
-    public delegate void ContinuedEventHandler();
+    public delegate void ContinuedEventHandler(string slot);
 
     [Signal]
     public delegate void MenuChosenEventHandler(int page);
@@ -47,14 +50,39 @@ public partial class TitleScreen : Control
             AddCard(author, left + index * CardWidth);
         }
 
+        _frame = new ReferenceRect
+        {
+            BorderColor = Kit.Gold,
+            BorderWidth = 3,
+            EditorOnly = false,
+            MouseFilter = MouseFilterEnum.Ignore,
+        }.At(0, 316, CardWidth - 2, 318).In(this);
+
         Kit.Plate().At(460, 660, 1000, 210).In(this);
         _name = Kit.Text("", 42, Kit.Gold, Kit.Bold).At(500, 680, 500, 60).In(this);
         _idea = Kit.Text("", 32, Kit.Paper, Kit.Italic, HorizontalAlignment.Right)
             .At(960, 688, 460, 50).In(this);
         _about = Kit.Text("", 30).At(500, 750, 920, 110).In(this);
+        BuildCorners();
+        _buttons = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
+        _jumps = new Control { MouseFilter = MouseFilterEnum.Ignore, Visible = false }.In(this);
+        Choose(_chosen);
+    }
+
+    /// <summary>Кто играл последним, тот и выбран сначала.</summary>
+    private static Author LastPlayed(GameData data) => data.Authors.Where(a => a.Open)
+        .MaxBy(a => CheckAutoSave(a).SavedAt)!;
+
+    /// <summary>Выбирает писателя: кнопки внизу и список сцен теперь о нём.</summary>
+    private void Choose(Author author)
+    {
+        _chosen = author;
+        var index = _data.Authors.Index().Single(pair => pair.Item == author).Index;
+        _frame.Position = new Vector2(
+            (Kit.Screen.X - _data.Authors.Count * CardWidth) / 2 + index * CardWidth - 2, 316);
+        Describe(author);
+        Kit.Clear(_buttons);
         BuildButtons();
-        BuildJumps();
-        Describe(_data.Authors[0]);
     }
 
     private void AddCard(Author author, float x)
@@ -74,11 +102,12 @@ public partial class TitleScreen : Control
         strip.At(0, 268, CardWidth - 6, 42).In(card);
         name.In(card);
         card.MouseEntered += () => Describe(author);
+        card.MouseExited += () => Describe(_chosen);
         card.GuiInput += input =>
         {
             if (author.Open && input is InputEventMouseButton { Pressed: true })
             {
-                Start();
+                Choose(author);
             }
         };
     }
@@ -94,20 +123,26 @@ public partial class TitleScreen : Control
 
     private void BuildButtons()
     {
-        var (hasSave, isBroken) = CheckAutoSave();
+        var (savedAt, isBroken) = CheckAutoSave(_chosen);
+        var hasSave = savedAt is not null;
         var x = hasSave || isBroken ? 960f : 710f;
         if (hasSave || isBroken)
         {
             var text = _data.Text("title.continue");
             var resume = Kit.Button(
                     isBroken ? $"{text}: {_data.Text("save.broken")}" : text,
-                    () => EmitSignal(SignalName.Continued), isBroken ? 24 : 34)
-                .At(440, 890, 500, 76).In(this);
+                    () => EmitSignal(SignalName.Continued, _chosen.Route!.AutoSave), isBroken ? 24 : 34)
+                .At(440, 890, 500, 76).In(_buttons);
             resume.Disabled = isBroken;
         }
 
-        Kit.Button(_data.Text("title.new"), Start, 34).At(x + 20, 890, 500, 76).In(this);
-        Small("title.jumps", 40, 280, () => _jumps.Visible = true);
+        Kit.Button(string.Format(_data.Text("title.new"), _chosen.Name), Start, 32)
+            .At(x + 20, 890, 500, 76).In(_buttons);
+    }
+
+    private void BuildCorners()
+    {
+        Small("title.jumps", 40, 280, ShowJumps);
         Small("title.load", 340, 220, () => EmitSignal(SignalName.MenuChosen, (int)MenuPage.Load));
         Small("title.settings", 1420, 220,
             () => EmitSignal(SignalName.MenuChosen, (int)MenuPage.Settings));
@@ -118,47 +153,50 @@ public partial class TitleScreen : Control
             Kit.Button(_data.Text(key), pressed, 24).At(left, 1000, width, 54).In(this);
     }
 
-    private static (bool HasSave, bool IsBroken) CheckAutoSave()
+    private static (DateTime? SavedAt, bool IsBroken) CheckAutoSave(Author author)
     {
         try
         {
-            return (SaveStore.Read(SaveStore.Auto) is not null, false);
+            return (SaveStore.Read(author.Route!.AutoSave)?.SavedAt, false);
         }
         catch (Exception error) when (error is IOException or InvalidDataException)
         {
-            return (false, true);
+            return (null, true);
         }
     }
 
     /// <summary>Начинает заново, но сначала спрашивает, если есть что потерять.</summary>
     private void Start()
     {
-        var (hasSave, isBroken) = CheckAutoSave();
-        if (!hasSave && !isBroken)
+        var (savedAt, isBroken) = CheckAutoSave(_chosen);
+        if (savedAt is null && !isBroken)
         {
-            EmitSignal(SignalName.Started);
+            EmitSignal(SignalName.Started, _chosen.Id);
             return;
         }
 
         _dialog = Shade().In(this);
         Kit.Plate(0.97f, Kit.Gold).At(560, 380, 800, 290).In(_dialog);
-        var warning = _data.Text(isBroken ? "title.new.broken" : "title.new.warning");
+        var warning = string.Format(
+            _data.Text(isBroken ? "title.new.broken" : "title.new.warning"), _chosen.Name);
         Kit.Text(warning, 32, null, null, HorizontalAlignment.Center)
             .At(600, 410, 720, 130).In(_dialog);
-        Kit.Button(_data.Text("common.yes"), () => EmitSignal(SignalName.Started), 30)
+        Kit.Button(_data.Text("common.yes"), () => EmitSignal(SignalName.Started, _chosen.Id), 30)
             .At(600, 570, 350, 70).In(_dialog);
         Kit.Button(_data.Text("common.no"), () => _dialog.QueueFree(), 30)
             .At(970, 570, 350, 70).In(_dialog);
     }
 
-    /// <summary>Список сцен столбцами по книгам.</summary>
-    private void BuildJumps()
+    /// <summary>Список сцен выбранного писателя столбцами по книгам.</summary>
+    private void ShowJumps()
     {
-        const float width = 360;
-        _jumps = Shade().In(this);
-        _jumps.Visible = false;
+        const float width = 450;
+        Kit.Clear(_jumps);
+        _jumps.Visible = true;
+        Shade().In(_jumps);
         var x = 40f;
-        foreach (var group in _data.Jumps.Index().GroupBy(pair => pair.Item.Group))
+        var own = _data.Jumps.Index().Where(pair => _data.AuthorOf(pair.Item) == _chosen.Id);
+        foreach (var group in own.GroupBy(pair => pair.Item.Group))
         {
             Kit.Text(group.Key, 26, Kit.Gold, Kit.Bold, HorizontalAlignment.Center)
                 .At(x, 70, width, 40).In(_jumps);

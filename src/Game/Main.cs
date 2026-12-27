@@ -16,9 +16,7 @@ namespace DoomedMasters.Game;
 /// <summary>Переключает экраны, хранит прогресс рута и сохраняет его.</summary>
 public partial class Main : Control
 {
-    private const string Hero = "dostoevsky";
     private const string Prologue = RouteProgress.Prologue;
-    private const string FarDoor = "far_door";
     private const string SceneFlag = "--scene";
     private const int MemoryResource = 3;
 
@@ -27,7 +25,7 @@ public partial class Main : Control
     private Control _screens = null!;
     private Control _menus = null!;
     private Label _notice = null!;
-    private RouteProgress _progress = new();
+    private RouteProgress _progress = new("");
     private NovelScreen? _novel;
     private GameMenu? _menu;
     private bool _isTitle;
@@ -106,32 +104,34 @@ public partial class Main : Control
     {
         _novel = null;
         _isTitle = true;
-        _backdrop.ShowScene("yard");
+        _backdrop.ShowScene(_data.Authors.First(a => a.Open).Route!.Yard);
         _backdrop.Dim(0.45f);
         var title = Open(new TitleScreen(_data));
         title.Started += StartNew;
-        title.Continued += () => Load(SaveStore.Auto);
+        title.Continued += Load;
         title.MenuChosen += page => OpenMenu((MenuPage)page);
         title.Jumped += index => Rehearse(_data.Jumps[index]);
     }
 
-    private void StartNew()
+    private AuthorRoute Route => _data.Author(_progress.Hero).Route!;
+
+    private void StartNew(string author)
     {
         _isRehearsal = false;
-        _progress = new RouteProgress();
-        PlayStory(Prologue, Prologue);
+        _progress = new RouteProgress(author);
+        PlayStory(Prologue, Route.Prologue);
     }
 
     private void Rehearse(SceneJump jump)
     {
         _isRehearsal = true;
-        _progress = new RouteProgress();
+        _progress = new RouteProgress(_data.AuthorOf(jump));
         foreach (var skill in jump.Skills)
         {
             _progress.Unlock(skill);
         }
 
-        var quest = jump.Knot == Prologue
+        var quest = jump.Knot == Route.Prologue
             ? Prologue
             : _data.Quests.Single(q => q.Name == jump.Group).Id;
         PlayStory(quest, jump.Knot);
@@ -162,12 +162,12 @@ public partial class Main : Control
             AutoSave();
         };
 
-        var novel = Open(new NovelScreen(_data, story, _backdrop));
+        var novel = Open(new NovelScreen(_data, story, _backdrop, _progress.Hero));
         _novel = novel;
         novel.SkillFound += skill => _progress.Unlock(skill);
         novel.LeftForYard += LeaveToYard;
         // Дальняя дверь не книга: её нельзя пройти, из неё просто возвращаются
-        novel.YardReached += quest == FarDoor ? LeaveToYard : () => FinishQuest(quest);
+        novel.YardReached += quest == Route.FarDoor ? LeaveToYard : () => FinishQuest(quest);
         novel.EndingReached += () => FinishQuest(quest);
         novel.BattleRequested += request => StartStoryBattle(novel, BattleRequest.Parse(request));
         // Сцену из старого сохранения могли убрать, тогда книга начинается сначала
@@ -185,8 +185,8 @@ public partial class Main : Control
     {
         _novel = null;
         _isTitle = false;
-        _backdrop.ShowScene("yard");
-        _backdrop.ShowWindows(YardScreen.Windows(_data, _progress));
+        _backdrop.ShowScene(Route.Yard);
+        YardScreen.Decorate(_backdrop, _data, _progress);
         _backdrop.Dim(1);
         var yard = Open(new YardScreen(_data, _progress));
         yard.MenuChosen += () => OpenMenu(MenuPage.Pause);
@@ -197,22 +197,24 @@ public partial class Main : Control
 
     private void OpenFarDoor()
     {
-        PlayStory(FarDoor, FarDoor);
-        // Сцена идёт в том же дворе, окна пройденных книг должны остаться
-        _backdrop.ShowWindows(YardScreen.Windows(_data, _progress));
+        PlayStory(Route.FarDoor, Route.FarDoor);
+        // Сцена идёт в том же месте, следы пройденных книг должны остаться
+        YardScreen.Decorate(_backdrop, _data, _progress);
     }
 
     private Quest QuestOf(string id) => _data.Quests.Single(q => q.Id == id);
 
     private string StartOf(string quest) =>
-        quest == Prologue ? Prologue : QuestOf(quest).Start;
+        quest == Prologue ? Route.Prologue
+        : quest == Route.FarDoor ? quest
+        : QuestOf(quest).Start;
 
     private void Enter(string quest) =>
         PlayStory(quest, _progress.CheckpointOf(quest) ?? StartOf(quest));
 
     private void StartStoryBattle(NovelScreen novel, BattleRequest request)
     {
-        var enemy = _data.Fighters[request.Enemy] with { LostHands = request.LostHands };
+        var enemy = _data.Fighters[request.Enemy].WithEdge(request.Edge);
         StartBattle(enemy, request.Resource, false, result =>
         {
             novel.Visible = true;
@@ -238,7 +240,7 @@ public partial class Main : Control
         }
 
         _backdrop.Dim(0.55f);
-        var hero = _data.Fighters[Hero] with { Skills = [.. _progress.Skills] };
+        var hero = _data.Fighters[_progress.Hero] with { Skills = [.. _progress.Skills] };
         var duel = new Duel(
             hero, enemy.Facing(_progress.Skills.Count), _data.Skills, new Random(), startResource);
         var battle = new BattleScreen(_data, duel, isMemory).In(_screens);
@@ -254,7 +256,8 @@ public partial class Main : Control
         GetTree().Paused = true;
         IReadOnlyList<string> history = _novel?.History ?? [];
         var menu = new GameMenu(_data, page, history, canSave: !_isRehearsal,
-            canLeaveToYard: _novel is not null && _progress.Current != Prologue).In(_menus);
+            canLeaveToYard: _novel is not null && _progress.Current != Prologue,
+            hero: _progress.Hero).In(_menus);
         _menu = menu;
         menu.Closed += CloseMenu;
         menu.TitleChosen += () =>
@@ -288,10 +291,15 @@ public partial class Main : Control
 
     private void Load(string slot)
     {
-        SaveData? save;
+        RouteProgress progress;
         try
         {
-            save = SaveStore.Read(slot);
+            if (SaveStore.Read(slot) is not { } save)
+            {
+                return;
+            }
+
+            progress = RouteProgress.From(save, _data);
         }
         catch (Exception error) when (error is IOException or InvalidDataException)
         {
@@ -299,14 +307,9 @@ public partial class Main : Control
             return;
         }
 
-        if (save is null)
-        {
-            return;
-        }
-
         CloseMenu();
         _isRehearsal = false;
-        _progress = RouteProgress.From(save, _data);
+        _progress = progress;
         if (_progress.CheckpointOf(_progress.Current) is { } knot)
         {
             PlayStory(_progress.Current, knot);
@@ -319,7 +322,7 @@ public partial class Main : Control
 
     private void AutoSave()
     {
-        if (!_isRehearsal && TrySave(SaveStore.Auto) is { } trouble)
+        if (!_isRehearsal && TrySave(Route.AutoSave) is { } trouble)
         {
             Notify(trouble);
         }

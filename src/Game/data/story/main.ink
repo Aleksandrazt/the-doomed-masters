@@ -1,4 +1,4 @@
-// Рут Достоевского. Все тексты — ЧЕРНОВИК.
+// Руты Достоевского и Гоголя. Все тексты — ЧЕРНОВИК.
 //
 // Как править:
 //   Имя: слова         — реплика персонажа (имена перечислены в characters.json)
@@ -28,6 +28,24 @@ VAR told_kirillov = false
 VAR her_word = 0
 VAR silence = 0
 
+// Гоголь. «Вий»: сколько раз Хома взглянул
+VAR vi_looks = 0
+
+// «Ночь перед Рождеством»: сколько услуг принял Вакула и сколько раз расслышали Оксану
+VAR ch_services = 0
+VAR ch_heard = 0
+
+// «Мёртвые души»: сколько сделок не сорвали, кого спасли от продажи, о ком расспросили и кого вписали
+VAR so_sold = 0
+VAR so_saved_1 = false
+VAR so_saved_2 = false
+VAR so_saved_3 = false
+VAR so_names = 0
+VAR so_wrote = 0
+
+// Петербургские рассказы: сколько раз говорили с самим Акакием, а не с шинелью
+VAR ta_seen = 0
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -36,3 +54,8 @@ INCLUDE story/brothers.ink
 INCLUDE story/demons.ink
 INCLUDE story/idiot.ink
 INCLUDE story/far_door.ink
+INCLUDE story/gogol.ink
+INCLUDE story/viy.ink
+INCLUDE story/christmas.ink
+INCLUDE story/souls.ink
+INCLUDE story/tales.ink

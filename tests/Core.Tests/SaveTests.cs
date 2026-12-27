@@ -11,7 +11,7 @@ public class SaveTests
     [Fact]
     public void Сохранение_возвращает_к_той_же_сцене_с_теми_же_выборами()
     {
-        var progress = new RouteProgress();
+        var progress = new RouteProgress("dostoevsky");
         var story = TestData.Story();
         story.CheckpointReached += (knot, variables) => progress.Reach("crime", knot, variables);
         story.Start("search");
@@ -34,7 +34,7 @@ public class SaveTests
     [Fact]
     public void Брошенный_квест_ждёт_на_своей_сцене_пока_идёт_другой()
     {
-        var progress = new RouteProgress();
+        var progress = new RouteProgress("dostoevsky");
         var none = new Dictionary<string, object>();
         progress.Reach("brothers", "br_table", none);
         progress.LeaveToYard();
@@ -50,7 +50,7 @@ public class SaveTests
     [Fact]
     public void Книгу_можно_оставить_между_фазами_и_вернуться_после_другой()
     {
-        var progress = new RouteProgress();
+        var progress = new RouteProgress("dostoevsky");
         progress.Unlock("devil");
         progress.Reach("brothers", "br_table", new Dictionary<string, object>());
         progress.LeaveToYard();
@@ -92,6 +92,7 @@ public class SaveTests
     {
         var save = new SaveData
         {
+            Hero = "dostoevsky",
             Current = "finale",
             Skills = ["right", "нет_такого"],
             Finished = ["prologue", "crime", "finale"],
@@ -131,5 +132,28 @@ public class SaveTests
         story.Start(progress.CheckpointOf("idiot")!);
         Assert.IsType<StoryCommand>(story.Next());
         Assert.Equal(2, story.Get<int>("her_word"));
+        // В первой версии играли только за Достоевского
+        Assert.Equal("dostoevsky", progress.Hero);
+        Assert.Equal(SaveData.CurrentVersion, progress.ToSave(DateTime.Now).Version);
     }
+
+    [Fact]
+    public void Рут_Гоголя_сохраняется_отдельно_от_чужих_книг()
+    {
+        var progress = new RouteProgress("gogol");
+        progress.Reach("souls", "so_start", new Dictionary<string, object>());
+        progress.Reach("crime", "stairs", new Dictionary<string, object>());
+        progress.Reach("viy", "vi_start", new Dictionary<string, object>());
+        var loaded = RouteProgress.From(SaveData.Parse(progress.ToSave(DateTime.Now).ToJson()), TestData.Game);
+        Assert.Equal(("gogol", "viy"), (loaded.Hero, loaded.Current));
+        Assert.Equal("so_start", loaded.CheckpointOf("souls"));
+        Assert.Null(loaded.CheckpointOf("crime"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("chekhov")]
+    public void Сохранение_ненаписанного_рута_объясняет_себя(string hero) =>
+        Assert.Throws<InvalidDataException>(
+            () => RouteProgress.From(new SaveData { Hero = hero }, TestData.Game));
 }

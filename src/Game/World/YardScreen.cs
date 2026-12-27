@@ -7,18 +7,35 @@ using Godot;
 
 namespace DoomedMasters.Game.World;
 
-/// <summary>Двор-колодец: четыре двери ведут в романы, дальняя — к другим писателям.</summary>
+/// <summary>Мир писателя: четыре двери ведут в его книги, пятая — к другим писателям.</summary>
 public partial class YardScreen : Control
 {
     private static readonly Color Quiet = new(0.62f, 0.6f, 0.7f);
 
-    // Двери и окна над ними нарисованы на фоне двора в этих местах
-    private static readonly Dictionary<string, (Vector2 Door, Vector2 Window)> Places = new()
+    // Двери, окна над ними и места для теней нарисованы на фоне именно здесь
+    private static readonly Dictionary<string, (Vector2 Door, Vector2 Mark)> Places = new()
     {
         ["crime"] = (new(130, 730), new(262, 424)),
         ["brothers"] = (new(430, 660), new(591, 366)),
         ["demons"] = (new(1230, 660), new(1329, 366)),
         ["idiot"] = (new(1540, 730), new(1658, 424)),
+        ["viy"] = (new(100, 700), new(392, 700)),
+        ["christmas"] = (new(480, 690), new(770, 700)),
+        ["souls"] = (new(1130, 690), new(1112, 700)),
+        ["tales"] = (new(1550, 700), new(1500, 700)),
+    };
+
+    private static readonly Dictionary<string, Vector2> FarDoors = new()
+    {
+        ["dostoevsky"] = new(850, 680),
+        ["gogol"] = new(830, 560),
+    };
+
+    // Чем мир отмечает пройденную книгу: лампой в окне или тенью у дверей
+    private static readonly Dictionary<string, Action<Backdrop, IEnumerable<(Vector2, bool)>>> Marks = new()
+    {
+        ["dostoevsky"] = (backdrop, marks) => backdrop.ShowWindows(marks),
+        ["gogol"] = (backdrop, marks) => backdrop.ShowShadows(marks),
     };
 
     private readonly GameData _data;
@@ -41,11 +58,13 @@ public partial class YardScreen : Control
     [Signal]
     public delegate void MenuChosenEventHandler();
 
-    /// <summary>Окна над дверьми: светлый исход зажигает лампу, тёмный гасит.</summary>
-    public static IEnumerable<(Vector2 Place, bool IsLit)> Windows(
-        GameData data, RouteProgress progress) => data.Quests
+    /// <summary>Показывает на фоне следы пройденных книг, светлые и тёмные.</summary>
+    public static void Decorate(Backdrop backdrop, GameData data, RouteProgress progress) =>
+        Marks[progress.Hero](backdrop, data.QuestsOf(progress.Hero)
             .Where(q => progress.IsFinished(q.Id))
-            .Select(q => (Places[q.Id].Window, progress.OutcomeOf(q) == QuestOutcome.Light));
+            .Select(q => (Places[q.Id].Mark, progress.OutcomeOf(q) == QuestOutcome.Light)));
+
+    private IEnumerable<Quest> Quests => _data.QuestsOf(_progress.Hero);
 
     public override void _Ready()
     {
@@ -56,7 +75,7 @@ public partial class YardScreen : Control
         _words.VerticalAlignment = VerticalAlignment.Center;
         _choices = new Control().In(this);
 
-        foreach (var quest in _data.Quests)
+        foreach (var quest in Quests)
         {
             var place = Places[quest.Id].Door;
             Kit.Button(_data.Text($"yard.{quest.Id}") + Mark(quest), () => Knock(quest), 24)
@@ -64,7 +83,9 @@ public partial class YardScreen : Control
                 .Modulate = _progress.IsFinished(quest.Id) ? Quiet : Colors.White;
         }
 
-        Kit.Button(_data.Text("yard.far"), KnockFar, 24).At(850, 680, 220, 58).In(this);
+        var far = FarDoors[_progress.Hero];
+        Kit.Button(_data.Text("yard.far", _progress.Hero), KnockFar, 24)
+            .At(far.X, far.Y, 220, 58).In(this);
         Kit.Button(_data.Text("yard.menu"), () => EmitSignal(SignalName.MenuChosen), 24)
             .At(40, 30, 180, 54).In(this);
         Greet();
@@ -84,7 +105,7 @@ public partial class YardScreen : Control
     }
 
     private void Greet() => Say(
-        _data.Quests.All(q => _progress.IsFinished(q.Id)) ? "yard.done" : "yard.hello");
+        Quests.All(q => _progress.IsFinished(q.Id)) ? "yard.done" : "yard.hello");
 
     private void KnockFar()
     {
@@ -119,7 +140,7 @@ public partial class YardScreen : Control
     private void Say(string key, string name = "")
     {
         Kit.Clear(_choices);
-        _words.Text = string.Format(_data.Text(key), name);
+        _words.Text = string.Format(_data.Text(key, _progress.Hero), name);
     }
 
     private void Offer(params (string Key, Action Pressed)[] options)
@@ -128,7 +149,7 @@ public partial class YardScreen : Control
         var left = (Kit.Screen.X - options.Length * (width + 20) + 20) / 2;
         foreach (var (index, option) in options.Index())
         {
-            Kit.Button(_data.Text(option.Key), option.Pressed, 28)
+            Kit.Button(_data.Text(option.Key, _progress.Hero), option.Pressed, 28)
                 .At(left + index * (width + 20), 964, width, 66).In(_choices);
         }
     }

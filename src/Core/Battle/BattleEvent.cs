@@ -39,12 +39,30 @@ public enum BattleEventKind
     Swarmed,
     Revived,
     Pleaded,
+    Missed,
+    Untouched,
+    Weakened,
+    Stolen,
+    Cleansed,
+    LaterCame,
+    Backfired,
+    HealingBlocked,
+    RegenTorn,
+    PuppetsFought,
     Finished,
 }
 
 /// <summary>Показатели бойца сразу после события.</summary>
 public sealed record FighterSnapshot(
-    int Will, int MaxWill, int Resource, int Conviction, bool Guarding, Daze Daze, Effects Effects);
+    int Will,
+    int MaxWill,
+    int Resource,
+    int Conviction,
+    bool Guarding,
+    Daze Daze,
+    Effects Effects,
+    int SureHits,
+    IReadOnlyList<Later> Pending);
 
 /// <summary>Событие боя: экран проигрывает их по порядку.</summary>
 /// <param name="Kind">Что случилось.</param>

@@ -33,7 +33,7 @@ public partial class ShowLayerView : Control
 
     /// <summary>Такой слой рисуется за спинами бойцов, чтобы не закрывать лица.</summary>
     public static bool IsBehind(ShowKind kind) =>
-        kind is ShowKind.Wash or ShowKind.Rays or ShowKind.Shadow;
+        kind is ShowKind.Wash or ShowKind.Rays or ShowKind.Shadow or ShowKind.Gaze or ShowKind.Moon;
 
     public override void _Process(double delta)
     {
@@ -103,6 +103,27 @@ public partial class ShowLayerView : Control
                 break;
             case ShowKind.Stone:
                 DrawStone();
+                break;
+            case ShowKind.Gaze:
+                DrawGaze();
+                break;
+            case ShowKind.Moon:
+                DrawMoon();
+                break;
+            case ShowKind.Nose:
+                DrawNose();
+                break;
+            case ShowKind.Coat:
+                DrawCoats();
+                break;
+            case ShowKind.Papers:
+                DrawPapers();
+                break;
+            case ShowKind.Horses:
+                DrawHorses();
+                break;
+            case ShowKind.Frame:
+                DrawFrame();
                 break;
             case ShowKind.Wash:
                 DrawRect(new Rect2(Vector2.Zero, Kit.Screen), new Color(_color, 0.62f * _seen));
