@@ -154,7 +154,7 @@ public class EffectTests
     {
         var enemy = TestData.Game.Fighters["verkhovensky"] with
         {
-            LostHands = freed,
+            ExtraHits = -freed,
             Habits = new Dictionary<string, int> { ["legion"] = 1 },
         };
         var duel = TestData.Fight(enemy, [], 1, 0);

@@ -8,8 +8,9 @@ public enum QuestOutcome
     Dark,
 }
 
-/// <summary>Квест одной книги: дверь во дворе, приёмы и противник.</summary>
+/// <summary>Квест одной книги: дверь в мире писателя, приёмы и противник.</summary>
 /// <param name="Id">Идентификатор.</param>
+/// <param name="Author">Чья это книга.</param>
 /// <param name="Name">Название книги.</param>
 /// <param name="Start">Узел, с которого начинается сюжет.</param>
 /// <param name="Phases">Первые две фазы приёма по порядку.</param>
@@ -19,6 +20,7 @@ public enum QuestOutcome
 /// <param name="Scene">Место этого боя.</param>
 public sealed record Quest(
     string Id,
+    string Author,
     string Name,
     string Start,
     IReadOnlyList<string> Phases,

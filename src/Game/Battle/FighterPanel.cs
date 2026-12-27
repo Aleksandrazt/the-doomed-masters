@@ -28,7 +28,7 @@ public partial class FighterPanel : Control
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        Kit.Plate(0.86f).At(0, 0, Wide, _isEnemy ? 196 : 158).In(this);
+        Kit.Plate(0.86f).At(0, 0, Wide, _isEnemy ? 196 : 186).In(this);
         Kit.Text(_profile.Name, 34, Kit.Gold, Kit.Bold).At(24, 8, 360, 46).In(this);
         _numbers = Kit.Text("", 26, null, null, HorizontalAlignment.Right)
             .At(320, 14, 256, 36).In(this);
@@ -38,8 +38,8 @@ public partial class FighterPanel : Control
         _resource = Kit.Text("", 26).At(24, 80, 340, 36).In(this);
         _conviction = Kit.Text("", 26, null, null, HorizontalAlignment.Right)
             .At(270, 80, 306, 36).In(this);
-        _conviction.Visible = _isEnemy;
-        _state = Kit.Text("", 22, Kit.Gold, Kit.Italic).At(24, 116, 552, 34).In(this);
+        _conviction.Visible = _isEnemy && _profile.Conviction > 0;
+        _state = Kit.Text("", 22, Kit.Gold, Kit.Italic).At(24, 116, 552, _isEnemy ? 34 : 64).In(this);
     }
 
     public void Render(FighterSnapshot fighter)
@@ -58,8 +58,8 @@ public partial class FighterPanel : Control
             + Pips(fighter.Resource, Fighter.MaxResource);
         _conviction.Text = $"{_data.Text("battle.conviction")} "
             + Pips(fighter.Conviction, _profile.Conviction);
-        _state.Text = string.Join(" · ", new[]
-        {
+        _state.Text = string.Join(" · ", ((string[])
+        [
             fighter.Guarding ? _data.Text("battle.guarding") : "",
             fighter.Effects.ReflectPercent > 0 ? _data.Text("battle.reflecting") : "",
             fighter.Daze switch
@@ -71,9 +71,17 @@ public partial class FighterPanel : Control
             Turns("battle.state.guard_only", fighter.Effects.GuardOnlyTurns),
             Turns("battle.state.regen", fighter.Effects.RegenTurns),
             Turns("battle.state.swarm", fighter.Effects.SwarmTurns),
+            fighter.Effects.PuppetTurns > 0 ? _data.Text("battle.state.puppets") : "",
+            Turns("battle.state.circle", fighter.Effects.CircleTurns),
+            fighter.Effects.DodgeHits > 0 ? _data.Text("battle.state.dodge") : "",
+            fighter.Effects.WeakTurns > 0 ? _data.Text("battle.state.weak") : "",
+            fighter.Effects.NoHealing ? _data.Text("battle.state.no_healing") : "",
+            Turns("battle.state.skill_toll", fighter.Effects.SkillToll),
+            Turns("battle.state.sure", fighter.SureHits),
+            .. fighter.Pending.Select(l => $"{_data.Skills[l.SkillId].Name}: {l.Turns}"),
             fighter.Effects.ReviveWill > 0 ? _data.Text("battle.state.revive") : "",
             fighter.Effects.HealingWounds ? _data.Text("battle.state.wounds") : "",
-        }.Where(s => s.Length > 0));
+        ]).Where(s => s.Length > 0));
 
         string Turns(string key, int turns) =>
             turns > 0 ? string.Format(_data.Text(key), turns) : "";

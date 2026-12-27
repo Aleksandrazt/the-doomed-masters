@@ -7,6 +7,10 @@ public enum ActionKind
     Skill,
     Guard,
     Read,
+
+    /// <summary>Взглянуть на того, на кого смотреть нельзя.</summary>
+    Look,
+
     Argue,
     Speak,
     Spare,

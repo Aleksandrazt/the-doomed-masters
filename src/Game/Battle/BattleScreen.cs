@@ -41,6 +41,15 @@ public partial class BattleScreen : Control
         [BattleEventKind.Swarmed] = ("battle.pop.swarm", Kit.Amethyst),
         [BattleEventKind.Revived] = ("battle.pop.revived", Kit.Gold),
         [BattleEventKind.HealingHurt] = ("battle.pop.healing_hurt", Kit.Blood),
+        [BattleEventKind.Missed] = ("battle.pop.missed", Kit.Faded),
+        [BattleEventKind.Untouched] = ("battle.pop.untouched", Kit.Faded),
+        [BattleEventKind.Weakened] = ("battle.pop.weakened", Kit.Amethyst),
+        [BattleEventKind.Stolen] = ("battle.pop.stolen", Kit.Amethyst),
+        [BattleEventKind.Cleansed] = ("battle.pop.cleansed", Kit.Gold),
+        [BattleEventKind.Backfired] = ("battle.pop.backfired", Kit.Blood),
+        [BattleEventKind.HealingBlocked] = ("battle.pop.no_healing", Kit.Blood),
+        [BattleEventKind.RegenTorn] = ("battle.pop.torn", Kit.Blood),
+        [BattleEventKind.PuppetsFought] = ("battle.pop.puppets", Kit.Gold),
     };
 
     private static readonly Dictionary<BattleEventKind, string> Sounds = new()
@@ -57,6 +66,10 @@ public partial class BattleScreen : Control
         [BattleEventKind.Revived] = "bell",
         [BattleEventKind.LastWord] = "bell",
         [BattleEventKind.Pleaded] = "bell",
+        [BattleEventKind.LaterCame] = "weakness",
+        [BattleEventKind.Backfired] = "bell",
+        [BattleEventKind.PuppetsFought] = "strike",
+        [BattleEventKind.RegenTorn] = "guard",
     };
 
     // Какая реплика противника отвечает на событие
@@ -70,6 +83,7 @@ public partial class BattleScreen : Control
         [(BattleEventKind.Reflected, Side.Enemy)] = "reflected",
         [(BattleEventKind.Argued, Side.Enemy)] = "argued",
         [(BattleEventKind.Spoke, Side.Enemy)] = "spoke",
+        [(BattleEventKind.TurnStarted, Side.Player)] = "tempt",
     };
 
     private readonly GameData _data;
@@ -103,7 +117,7 @@ public partial class BattleScreen : Control
     {
         (_data, _duel, _isMemory) = (data, duel, isMemory);
         _isTutorial = duel.Enemy.Profile.GuardHint.Length > 0;
-        _books = [.. data.Quests.Where(q => q.Phases.Count > 0)];
+        _books = [.. data.QuestsOf(duel.Player.Profile.Id)];
         _book = Math.Max(0, _books.FindLastIndex(Knows));
     }
 
@@ -186,7 +200,10 @@ public partial class BattleScreen : Control
 
     private void ShowTurn()
     {
-        _knowledge.Text = string.Format(
+        // Того, кого не победить, вчитываться бесполезно, зато видно, сколько осталось до петуха
+        _knowledge.Text = _duel.TurnsLeft > 0
+            ? string.Format(_data.Text("battle.endure"), _duel.TurnsLeft)
+            : string.Format(
                 _data.Text("battle.weakness"), Known(_duel.WeaknessKnown, p => p.Weakness))
             + "     "
             + string.Format(
@@ -213,6 +230,9 @@ public partial class BattleScreen : Control
         }
     }
 
+    /// <summary>Подпись, которая у каждого писателя своя: ресурсы называются по-разному.</summary>
+    private string Own(string key) => _data.Text(key, _duel.Player.Profile.Id);
+
     private string Known(bool known, Func<FighterProfile, Theme> theme) => known
         ? _data.Text($"theme.{theme(_duel.Enemy.Profile).ToString().ToLowerInvariant()}")
         : _data.Text("battle.unknown");
@@ -238,7 +258,15 @@ public partial class BattleScreen : Control
         var y = 814f;
         Add("battle.strike", ActionKind.Strike);
         Add("battle.guard", ActionKind.Guard);
-        Add("battle.read", ActionKind.Read);
+        if (_duel.Enemy.Profile.Untouchable)
+        {
+            Add("battle.look", ActionKind.Look);
+        }
+        else
+        {
+            Add("battle.read", ActionKind.Read);
+        }
+
         DrawTabs();
 
         var skills = _books[_book].Skills.Where(Owned).Select(id => _data.Skills[id]).ToArray();
@@ -259,7 +287,7 @@ public partial class BattleScreen : Control
 
         void Add(string key, ActionKind kind)
         {
-            AddButton($"{_buttons.Count + 1}. {_data.Text(key)}", _data.Text($"{key}.about"),
+            AddButton($"{_buttons.Count + 1}. {_data.Text(key)}", Own($"{key}.about"),
                 new PlayerAction(kind), 28).At(50, y, 316, 74);
             y += 82;
         }
@@ -315,7 +343,9 @@ public partial class BattleScreen : Control
 
     private string SkillPrice(Skill skill) => _duel.Player.HasSpent(skill)
         ? _data.Text("battle.skill.spent")
-        : string.Format(_data.Text("battle.skill.cost"), _duel.Player.CostOf(skill));
+        : skill.DamagePerResource > 0
+            ? _data.Text("battle.skill.all")
+            : string.Format(_data.Text("battle.skill.cost"), _duel.Player.CostOf(skill));
 
     private string SkillAbout(Skill skill)
     {
@@ -354,7 +384,7 @@ public partial class BattleScreen : Control
         }
 
         _hintsShown.Add(key);
-        _hint.Text = _data.Text(key);
+        _hint.Text = Own(key);
     }
 
     private void ShowModal(
@@ -381,7 +411,8 @@ public partial class BattleScreen : Control
 
     private void ShowEnd()
     {
-        if (_duel.Outcome is BattleOutcome.Spared or BattleOutcome.Killed or BattleOutcome.Talked)
+        if (_duel.Outcome is BattleOutcome.Spared or BattleOutcome.Killed or BattleOutcome.Talked
+            or BattleOutcome.Looked or BattleOutcome.Endured)
         {
             Leave(_duel.Outcome);
             return;
@@ -444,6 +475,11 @@ public partial class BattleScreen : Control
         var spoke = Speak(happened);
         var quiet = happened.Kind is BattleEventKind.TurnStarted or BattleEventKind.Finished;
         var pause = spoke ? SpeechPause : quiet ? 0.05 : ShortPause;
+        if (happened is { Kind: BattleEventKind.LaterCame, SkillId: { } late })
+        {
+            Pop(happened.Subject, _data.Skills[late].Name, Kit.Gold, 44);
+        }
+
         if (happened is { Kind: BattleEventKind.SkillUsed, SkillId: { } skill })
         {
             pause = Math.Max(pause, Perform(_data.Shows[skill], happened.Subject));
@@ -479,7 +515,8 @@ public partial class BattleScreen : Control
                 portrait.Lunge(isPlayer ? LungeDistance : -LungeDistance);
                 break;
             case BattleEventKind.Damaged or BattleEventKind.Reflected or BattleEventKind.Argued
-                or BattleEventKind.TollPaid or BattleEventKind.Swarmed or BattleEventKind.HealingHurt:
+                or BattleEventKind.TollPaid or BattleEventKind.Swarmed or BattleEventKind.HealingHurt
+                or BattleEventKind.Backfired:
                 portrait.Shake(new Color(1.8f, 0.5f, 0.5f));
                 Pop(happened.Subject, $"-{happened.Amount}", Kit.Blood.Lightened(0.25f), 72);
                 break;

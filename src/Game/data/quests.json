@@ -1,6 +1,7 @@
 [
   {
     "id": "crime",
+    "author": "dostoevsky",
     "name": "Преступление и наказание",
     "start": "stairs",
     "phases": ["right", "trembling"],
@@ -11,6 +12,7 @@
   },
   {
     "id": "brothers",
+    "author": "dostoevsky",
     "name": "Братья Карамазовы",
     "start": "br_start",
     "phases": ["devil", "sins"],
@@ -21,6 +23,7 @@
   },
   {
     "id": "demons",
+    "author": "dostoevsky",
     "name": "Бесы",
     "start": "de_start",
     "phases": ["temptation", "demons"],
@@ -31,6 +34,7 @@
   },
   {
     "id": "idiot",
+    "author": "dostoevsky",
     "name": "Идиот",
     "start": "id_start",
     "phases": ["brother", "beauty"],
@@ -38,5 +42,49 @@
     "dark": "idiot",
     "enemy": null,
     "scene": "dacha"
+  },
+  {
+    "id": "viy",
+    "author": "gogol",
+    "name": "Вий",
+    "start": "vi_start",
+    "phases": ["haze", "circle"],
+    "light": "rooster",
+    "dark": "viy",
+    "enemy": "pannochka",
+    "scene": "church"
+  },
+  {
+    "id": "christmas",
+    "author": "gogol",
+    "name": "Ночь перед Рождеством",
+    "start": "ch_start",
+    "phases": ["moon", "ride"],
+    "light": "birch",
+    "dark": "debt",
+    "enemy": "false_vakula",
+    "scene": "forge"
+  },
+  {
+    "id": "souls",
+    "author": "gogol",
+    "name": "Мёртвые души",
+    "start": "so_start",
+    "phases": ["deed", "troika"],
+    "light": "second_volume",
+    "dark": "bargain",
+    "enemy": "buyer",
+    "scene": "road"
+  },
+  {
+    "id": "tales",
+    "author": "gogol",
+    "name": "Петербургские рассказы",
+    "start": "ta_start",
+    "phases": ["nose", "overcoat"],
+    "light": "portrait",
+    "dark": "wardrobe",
+    "enemy": "moneylender",
+    "scene": "studio"
   }
 ]

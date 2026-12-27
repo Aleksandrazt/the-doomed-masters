@@ -18,14 +18,14 @@ public partial class NovelScreen : Control
     private const float OptionHeight = 62;
     private const float OptionGap = 12;
     private const double SkipPause = 0.07;
-    private const string Hero = "dostoevsky";
 
     private readonly GameData _data;
     private readonly StoryRunner _story;
     private readonly Backdrop _backdrop;
+    private readonly string _hero;
     private readonly Dictionary<string, string> _pictures;
 
-    private Portrait _hero = null!;
+    private Portrait _own = null!;
     private Portrait _other = null!;
     private Label _speaker = null!;
     private Label _text = null!;
@@ -39,9 +39,13 @@ public partial class NovelScreen : Control
     private double _untilSkip;
     private readonly List<string> _history = [];
 
-    public NovelScreen(GameData data, StoryRunner story, Backdrop backdrop)
+    /// <param name="data">Данные игры.</param>
+    /// <param name="story">Сцены.</param>
+    /// <param name="backdrop">Фон за экраном.</param>
+    /// <param name="hero">За кого играем: он стоит слева.</param>
+    public NovelScreen(GameData data, StoryRunner story, Backdrop backdrop, string hero)
     {
-        (_data, _story, _backdrop) = (data, story, backdrop);
+        (_data, _story, _backdrop, _hero) = (data, story, backdrop, hero);
         _pictures = data.Characters.ToDictionary(c => c.Name, c => c.Id);
     }
 
@@ -68,7 +72,7 @@ public partial class NovelScreen : Control
         this.At(0, 0, Kit.Screen.X, Kit.Screen.Y);
         // Щелчок в любом месте должен дойти до _UnhandledInput
         MouseFilter = MouseFilterEnum.Ignore;
-        _hero = new Portrait().At(20, 130, 690, 920).In(this);
+        _own = new Portrait().At(20, 130, 690, 920).In(this);
         _other = new Portrait().At(1210, 130, 690, 920).In(this);
         _plate = Kit.Plate(0.9f).In(this);
         _speaker = Kit.Text("", 34, Kit.Gold, Kit.Bold).In(this);
@@ -214,7 +218,7 @@ public partial class NovelScreen : Control
                 return false;
             case "black":
                 _backdrop.Dim(0);
-                _hero.Show("");
+                _own.Show("");
                 _other.Show("");
                 return false;
             case "title":
@@ -246,9 +250,9 @@ public partial class NovelScreen : Control
     private void Say(StoryLine line)
     {
         var picture = line.Speaker is null ? "" : _pictures[line.Speaker];
-        if (picture == Hero)
+        if (picture == _hero)
         {
-            _hero.Show(Hero);
+            _own.Show(_hero);
         }
         else if (picture.Length > 0)
         {
@@ -256,8 +260,8 @@ public partial class NovelScreen : Control
         }
 
         _history.Add(line.Speaker is null ? line.Text : $"{line.Speaker}: {line.Text}");
-        _hero.Speak(picture == Hero);
-        _other.Speak(picture.Length > 0 && picture != Hero);
+        _own.Speak(picture == _hero);
+        _other.Speak(picture.Length > 0 && picture != _hero);
         ShowText(line.Speaker, line.Text);
     }
 
@@ -280,8 +284,8 @@ public partial class NovelScreen : Control
             return false;
         }
 
-        ShowText(null, _data.Text("phase.text"));
-        Offer([_data.Text("phase.next"), _data.Text("phase.yard")], index =>
+        ShowText(null, _data.Text("phase.text", _hero));
+        Offer([_data.Text("phase.next"), _data.Text("phase.yard", _hero)], index =>
         {
             if (index == 0)
             {

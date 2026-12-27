@@ -1,7 +1,7 @@
 namespace DoomedMasters.Core.Story;
 
-/// <summary>Бой, которого требует сцена: «battle противник [запас ресурса] [сколько рук отнято]».</summary>
-public sealed record BattleRequest(string Enemy, int Resource, int LostHands)
+/// <summary>Бой, которого требует сцена: «battle противник [запас ресурса] [число для противника]».</summary>
+public sealed record BattleRequest(string Enemy, int Resource, int Edge)
 {
     /// <summary>Разбирает указание сцены.</summary>
     public static BattleRequest Parse(string argument)

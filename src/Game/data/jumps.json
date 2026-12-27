@@ -133,5 +133,167 @@
     "name": "Исход: увёз",
     "knot": "id_carriage",
     "skills": ["brother", "beauty"]
+  },
+  {
+    "group": "Вий",
+    "name": "Пролог: улица",
+    "knot": "go_prologue",
+    "skills": []
+  },
+  {
+    "group": "Вий",
+    "name": "Часть 1: старуха",
+    "knot": "vi_start",
+    "skills": []
+  },
+  {
+    "group": "Вий",
+    "name": "Часть 2: церковь",
+    "knot": "vi_church",
+    "skills": ["haze"]
+  },
+  {
+    "group": "Вий",
+    "name": "Часть 2: бой с Панночкой",
+    "knot": "vi_fight",
+    "skills": ["haze"]
+  },
+  {
+    "group": "Вий",
+    "name": "Часть 3: третья ночь",
+    "knot": "vi_third",
+    "skills": ["haze", "circle"]
+  },
+  {
+    "group": "Вий",
+    "name": "Часть 3: Вий",
+    "knot": "vi_viy",
+    "skills": ["haze", "circle"]
+  },
+  {
+    "group": "Вий",
+    "name": "Исход: не взглянул",
+    "knot": "vi_rooster",
+    "skills": ["haze", "circle"]
+  },
+  {
+    "group": "Вий",
+    "name": "Исход: взглянул",
+    "knot": "vi_looked",
+    "skills": ["haze", "circle"]
+  },
+  {
+    "group": "Ночь перед Рождеством",
+    "name": "Часть 1: работа",
+    "knot": "ch_start",
+    "skills": []
+  },
+  {
+    "group": "Ночь перед Рождеством",
+    "name": "Часть 2: подарок",
+    "knot": "ch_gift",
+    "skills": ["moon"]
+  },
+  {
+    "group": "Ночь перед Рождеством",
+    "name": "Часть 3: он сам",
+    "knot": "ch_offer",
+    "skills": ["moon", "ride"]
+  },
+  {
+    "group": "Ночь перед Рождеством",
+    "name": "Часть 3: бой с двойником",
+    "knot": "ch_fight",
+    "skills": ["moon", "ride"]
+  },
+  {
+    "group": "Ночь перед Рождеством",
+    "name": "Исход: отпустил",
+    "knot": "ch_free",
+    "skills": ["moon", "ride"]
+  },
+  {
+    "group": "Ночь перед Рождеством",
+    "name": "Исход: оставил",
+    "knot": "ch_keep",
+    "skills": ["moon", "ride"]
+  },
+  {
+    "group": "Мёртвые души",
+    "name": "Часть 1: торг",
+    "knot": "so_start",
+    "skills": []
+  },
+  {
+    "group": "Мёртвые души",
+    "name": "Часть 2: список",
+    "knot": "so_list",
+    "skills": ["deed"]
+  },
+  {
+    "group": "Мёртвые души",
+    "name": "Часть 3: дорога",
+    "knot": "so_road",
+    "skills": ["deed", "troika"]
+  },
+  {
+    "group": "Мёртвые души",
+    "name": "Часть 3: бой с Покупателем",
+    "knot": "so_fight",
+    "skills": ["deed", "troika"]
+  },
+  {
+    "group": "Мёртвые души",
+    "name": "Исход: сжёг",
+    "knot": "so_burn",
+    "skills": ["deed", "troika"]
+  },
+  {
+    "group": "Мёртвые души",
+    "name": "Исход: подписал",
+    "knot": "so_sign",
+    "skills": ["deed", "troika"]
+  },
+  {
+    "group": "Петербургские рассказы",
+    "name": "Часть 1: нос",
+    "knot": "ta_start",
+    "skills": []
+  },
+  {
+    "group": "Петербургские рассказы",
+    "name": "Часть 1: бой с Носом",
+    "knot": "ta_nose_fight",
+    "skills": []
+  },
+  {
+    "group": "Петербургские рассказы",
+    "name": "Часть 2: шинель",
+    "knot": "ta_overcoat",
+    "skills": ["nose"]
+  },
+  {
+    "group": "Петербургские рассказы",
+    "name": "Часть 3: портрет",
+    "knot": "ta_studio",
+    "skills": ["nose", "overcoat"]
+  },
+  {
+    "group": "Петербургские рассказы",
+    "name": "Часть 3: бой с ростовщиком",
+    "knot": "ta_fight",
+    "skills": ["nose", "overcoat"]
+  },
+  {
+    "group": "Петербургские рассказы",
+    "name": "Исход: увидели",
+    "knot": "ta_painted",
+    "skills": ["nose", "overcoat"]
+  },
+  {
+    "group": "Петербургские рассказы",
+    "name": "Исход: в шкафу",
+    "knot": "ta_wardrobe",
+    "skills": ["nose", "overcoat"]
   }
 ]

@@ -27,6 +27,13 @@ internal static class TestData
         Fight(Game.Fighters[enemy], skills, seed, resource);
 
     public static Duel Fight(FighterProfile enemy, string[] skills, int seed, int resource) =>
-        new(Game.Fighters["dostoevsky"] with { Skills = skills },
+        new(Game.Fighters[HeroOf(enemy)] with { Skills = skills },
             enemy.Facing(skills.Length), Game.Skills, new Random(seed), resource);
+
+    /// <summary>Чьими глазами смотрят на этого противника: в чужие книги писатель пока не ходит.</summary>
+    private static string HeroOf(FighterProfile enemy) =>
+        GogolFoes.Contains(enemy.Id) ? "gogol" : "dostoevsky";
+
+    private static readonly string[] GogolFoes =
+        ["pannochka", "viy", "nose", "false_vakula", "buyer", "moneylender"];
 }

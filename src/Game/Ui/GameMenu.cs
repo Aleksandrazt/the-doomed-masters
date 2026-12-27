@@ -18,6 +18,7 @@ public partial class GameMenu : Control
     private readonly IReadOnlyList<string> _history;
     private readonly bool _canSave;
     private readonly bool _canLeaveToYard;
+    private readonly string _hero;
     private MenuPage _page;
     private Control _body = null!;
 
@@ -26,10 +27,11 @@ public partial class GameMenu : Control
         MenuPage start,
         IReadOnlyList<string> history,
         bool canSave,
-        bool canLeaveToYard)
+        bool canLeaveToYard,
+        string hero)
     {
         (_data, _start, _history) = (data, start, history);
-        (_canSave, _canLeaveToYard) = (canSave, canLeaveToYard);
+        (_canSave, _canLeaveToYard, _hero) = (canSave, canLeaveToYard, hero);
     }
 
     [Signal]
@@ -129,7 +131,7 @@ public partial class GameMenu : Control
 
         void Row(string key, Action pressed)
         {
-            Kit.Button(_data.Text(key), pressed, 32).At(Left + 100, y, Wide - 200, 74).In(_body);
+            Kit.Button(_data.Text(key, _hero), pressed, 32).At(Left + 100, y, Wide - 200, 74).In(_body);
             y += 90;
         }
     }
@@ -164,7 +166,7 @@ public partial class GameMenu : Control
         Title(title);
         var slots = Enumerable.Range(1, SaveStore.Slots).Select(i => $"slot{i}");
         var y = 230f;
-        foreach (var slot in isSaving ? slots : slots.Prepend(SaveStore.Auto))
+        foreach (var slot in isSaving ? slots : AutoSaves.Keys.Concat(slots))
         {
             var (about, isUsable) = Describe(slot);
             var button = Kit.Button(
@@ -185,8 +187,12 @@ public partial class GameMenu : Control
         AddBack();
     }
 
-    private string SlotName(string slot) => slot == SaveStore.Auto
-        ? _data.Text("save.auto")
+    /// <summary>Автосохранения всех рутов: файл и имя писателя.</summary>
+    private Dictionary<string, string> AutoSaves => _data.Authors.Where(a => a.Open)
+        .ToDictionary(a => a.Route!.AutoSave, a => a.Name);
+
+    private string SlotName(string slot) => AutoSaves.TryGetValue(slot, out var author)
+        ? string.Format(_data.Text("save.auto"), author)
         : string.Format(_data.Text("save.slot"), slot[^1]);
 
     private (string About, bool IsUsable) Describe(string slot)
@@ -199,8 +205,9 @@ public partial class GameMenu : Control
             }
 
             var place = _data.Quests.FirstOrDefault(q => q.Id == save.Current)?.Name
-                ?? _data.Text("save.yard");
-            return ($"{place}, {save.SavedAt:dd.MM.yyyy HH:mm}", true);
+                ?? _data.Text("save.yard", save.Hero);
+            var author = _data.Authors.FirstOrDefault(a => a.Id == save.Hero)?.Name;
+            return ($"{author}. {place}, {save.SavedAt:dd.MM.yyyy HH:mm}", true);
         }
         catch (Exception error) when (error is IOException or InvalidDataException)
         {

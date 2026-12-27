@@ -8,7 +8,6 @@ namespace DoomedMasters.Game.Ui;
 /// <summary>Файлы сохранений и настроек в папке пользователя.</summary>
 public static class SaveStore
 {
-    public const string Auto = "auto";
     public const int Slots = 3;
     private const string FolderFlag = "--saves";
 

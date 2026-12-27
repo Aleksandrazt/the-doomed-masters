@@ -8,7 +8,24 @@ namespace DoomedMasters.Core.State;
 public sealed record Character(string Id, string Name);
 
 /// <summary>Писатель на экране выбора.</summary>
-public sealed record Author(string Id, string Name, string Idea, string Description, bool Open);
+/// <param name="Id">Идентификатор, он же боец и портрет.</param>
+/// <param name="Name">Имя на экране.</param>
+/// <param name="Idea">Его идея в двух словах.</param>
+/// <param name="Description">Чем он живёт.</param>
+/// <param name="Route">Собственный рут; null, если он ещё не написан.</param>
+public sealed record Author(
+    string Id, string Name, string Idea, string Description, AuthorRoute? Route = null)
+{
+    /// <summary>Можно ли за него играть.</summary>
+    public bool Open => Route is not null;
+}
+
+/// <summary>Места рута, которые не относятся ни к одной книге.</summary>
+/// <param name="Prologue">Сцена вступления.</param>
+/// <param name="FarDoor">Сцена выхода к другим писателям.</param>
+/// <param name="Yard">Картинка места, где стоят двери в книги.</param>
+/// <param name="AutoSave">Файл автосохранения: у каждого рута свой.</param>
+public sealed record AuthorRoute(string Prologue, string FarDoor, string Yard, string AutoSave);
 
 /// <summary>Сцена, к которой можно перейти сразу, чтобы проверить её.</summary>
 public sealed record SceneJump(
@@ -61,6 +78,19 @@ public sealed record GameData(
             Parse<SceneJump[]>("jumps.json"),
             Parse<Dictionary<string, string>>("texts.json"));
     }
+
+    /// <summary>Книги одного писателя.</summary>
+    public IEnumerable<Quest> QuestsOf(string author) => Quests.Where(q => q.Author == author);
+
+    /// <summary>Писатель по идентификатору.</summary>
+    public Author Author(string id) => Authors.Single(a => a.Id == id);
+
+    /// <summary>Чей рут проверяет переход: группы переходов называются по книгам.</summary>
+    public string AuthorOf(SceneJump jump) => Quests.Single(q => q.Name == jump.Group).Author;
+
+    /// <summary>Текст интерфейса в мире писателя: свой, если он есть, иначе общий.</summary>
+    public string Text(string key, string author) =>
+        Texts.TryGetValue($"{key}.{author}", out var text) ? text : Text(key);
 
     /// <summary>Текст интерфейса; отсутствующий ключ — ошибка, а не пустая строка.</summary>
     public string Text(string key) => Texts.TryGetValue(key, out var text)

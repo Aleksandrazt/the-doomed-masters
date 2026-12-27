@@ -50,6 +50,27 @@ public enum ShowKind
 
     /// <summary>Весь экран меняет цвет.</summary>
     Wash,
+
+    /// <summary>Тяжёлые веки поднимаются, и за ними глаз.</summary>
+    Gaze,
+
+    /// <summary>Месяц уходит с неба.</summary>
+    Moon,
+
+    /// <summary>Нос в мундире уходит и возвращается.</summary>
+    Nose,
+
+    /// <summary>Шинель, в которой никого нет.</summary>
+    Coat,
+
+    /// <summary>Исписанные листы летят к противнику.</summary>
+    Papers,
+
+    /// <summary>Лошади проносятся через весь экран.</summary>
+    Horses,
+
+    /// <summary>Золочёная рама смыкается вокруг лица.</summary>
+    Frame,
 }
 
 /// <summary>Один слой зрелища.</summary>

@@ -18,10 +18,16 @@ public enum BattleOutcome
     Talked,
     Spared,
     Killed,
+
+    /// <summary>Выстоял против того, кого нельзя победить.</summary>
+    Endured,
+
+    /// <summary>Взглянул, хотя смотреть было нельзя.</summary>
+    Looked,
 }
 
 /// <summary>Дуэль один на один. Возвращает события, а рисует их экран.</summary>
-public sealed class Duel
+public sealed partial class Duel
 {
     public const string StrikeHabit = "strike";
     public const string GuardHabit = "guard";
@@ -35,6 +41,9 @@ public sealed class Duel
     private readonly Random _random;
     private readonly List<BattleEvent> _events = [];
     private bool _extraActionUsed;
+
+    // «Последнее слово» может прервать ход игрока в самом начале, тогда эффекты уже отсчитаны
+    private bool _turnBegun;
 
     /// <param name="player">Боец игрока.</param>
     /// <param name="enemy">Противник.</param>
@@ -51,7 +60,8 @@ public sealed class Duel
         _skills = skills;
         _random = random;
         Player = new Fighter(player, startResource);
-        Enemy = new Fighter(enemy, 0);
+        Enemy = new Fighter(enemy, enemy.StartResource);
+        TurnsLeft = enemy.EnduresFor;
         EnemyIntent = PickIntent();
     }
 
@@ -63,6 +73,9 @@ public sealed class Duel
     /// <summary>Что противник сделает в свой ход: «strike», «guard», «lost» или приём.</summary>
     public string EnemyIntent { get; private set; }
 
+    /// <summary>Сколько ходов осталось выстоять; 0 — это обычный бой.</summary>
+    public int TurnsLeft { get; private set; }
+
     public bool WeaknessKnown { get; private set; }
     public bool ResistanceKnown { get; private set; }
 
@@ -72,11 +85,13 @@ public sealed class Duel
         (BattlePhase.PlayerTurn, ActionKind.Guard) => true,
         (BattlePhase.PlayerTurn, ActionKind.Strike) => Player.CanStrike,
         (BattlePhase.PlayerTurn, ActionKind.Read) =>
-            Player.Effects.GuardOnlyTurns == 0 && (!WeaknessKnown || !ResistanceKnown),
+            Player.Effects.GuardOnlyTurns == 0 && !Enemy.Profile.Untouchable
+            && (!WeaknessKnown || !ResistanceKnown),
+        (BattlePhase.PlayerTurn, ActionKind.Look) => Enemy.Profile.Untouchable,
         (BattlePhase.PlayerTurn, ActionKind.Skill) =>
             action.SkillId is { } id
             && Player.Profile.Skills.Contains(id)
-            && Player.CanUse(_skills[id]),
+            && CanUse(Side.Player, _skills[id]),
         (BattlePhase.LastWord, ActionKind.Argue or ActionKind.Speak) => true,
         (BattlePhase.FinalChoice, ActionKind.Spare or ActionKind.Finish) => true,
         _ => false,
@@ -126,6 +141,9 @@ public sealed class Duel
             case ActionKind.Read:
                 Read();
                 break;
+            case ActionKind.Look:
+                Finish(BattleOutcome.Looked);
+                return;
         }
 
         if (CheckEnd() || OfferLastWord())
@@ -179,7 +197,7 @@ public sealed class Duel
     private void TakeEnemyTurn()
     {
         Enemy.Guarding = false;
-        if (!Endure(Side.Enemy))
+        if (!Endure(Side.Enemy) || !MeetPending(Side.Enemy))
         {
             return;
         }
@@ -219,12 +237,26 @@ public sealed class Duel
     {
         Player.Guarding = false;
         _extraActionUsed = false;
-        if (!Endure(Side.Player))
+        if (!_turnBegun && !BeginPlayerTurn())
         {
             return;
         }
 
+        _turnBegun = false;
+
+        if (Enemy.Profile.Untouchable && --TurnsLeft <= 0)
+        {
+            Finish(BattleOutcome.Endured);
+            return;
+        }
+
         Add(BattleEventKind.TurnStarted, Side.Player);
+        if (Player.Effects.PuppetTurns > 0)
+        {
+            FightWithPuppets();
+            return;
+        }
+
         if (Player.Daze != Daze.WholeTurn && !Player.LosesNextTurn)
         {
             return;
@@ -235,6 +267,18 @@ public sealed class Duel
         Add(BattleEventKind.TurnLost, Side.Player);
         Player.Recover();
         TakeEnemyTurn();
+    }
+
+    /// <summary>Срабатывает всё отложенное. Возвращает false, если ход прервался.</summary>
+    private bool BeginPlayerTurn()
+    {
+        if (!Endure(Side.Player) || !MeetPending(Side.Player))
+        {
+            return false;
+        }
+
+        _turnBegun = OfferLastWord();
+        return !_turnBegun;
     }
 
     /// <summary>Начало хода: действуют бесы и лечение. Возвращает false, если бой прервался.</summary>
@@ -257,225 +301,6 @@ public sealed class Duel
         return !CheckEnd();
     }
 
-    private void Strike(Side side)
-    {
-        var actor = Of(side);
-        actor.Gain(1);
-        Add(BattleEventKind.Struck, side);
-        Hit(side, actor.Profile.StrikeDamage, Theme.None);
-    }
-
-    private void RaiseGuard(Side side)
-    {
-        Of(side).Gain(1);
-        Of(side).Guarding = true;
-        Add(BattleEventKind.GuardRaised, side);
-    }
-
-    private bool UseSkill(Side side, Skill skill)
-    {
-        var actor = Of(side);
-        actor.Pay(skill);
-        Add(BattleEventKind.SkillUsed, side, 0, skill.Id);
-        var (landed, hitWeakness, damage) = (!skill.IsAttack, false, 0);
-        var hits = skill.IsAttack ? Math.Max(1, skill.Hits - actor.Profile.LostHands) : 0;
-        for (var i = 0; i < hits && Of(Other(side)).Will > 0; i++)
-        {
-            if (Hit(side, skill.Damage, skill.Theme, i == 0) is { } hit)
-            {
-                landed = true;
-                hitWeakness |= hit.HitsWeakness;
-                damage += hit.Damage;
-            }
-        }
-
-        if (landed)
-        {
-            ReachFoe(side, skill);
-        }
-
-        if (actor.Will > 0)
-        {
-            KeepSelf(side, skill, damage);
-        }
-
-        return hitWeakness;
-    }
-
-    /// <summary>Действие приёма на противника. Отражённый приём сюда не доходит.</summary>
-    private void ReachFoe(Side side, Skill skill)
-    {
-        var (actor, target) = (Of(side), Of(Other(side)));
-        if (skill.PassesEffects && actor.Effects != Effects.Empty)
-        {
-            target.Effects = target.Effects.Merge(actor.Effects);
-            actor.Effects = Effects.Empty;
-            Add(BattleEventKind.EffectsPassed, Other(side));
-        }
-
-        if (skill.SwarmTurns > 0)
-        {
-            target.Effects = target.Effects.Merge(new Effects
-            {
-                SwarmTurns = skill.SwarmTurns,
-                SwarmDamage = skill.SwarmDamage,
-            });
-            Add(BattleEventKind.SwarmCalled, Other(side));
-        }
-
-        if (skill.HealFoe > 0)
-        {
-            Restore(Other(side), skill.HealFoe);
-        }
-
-        if (skill.Daze != Daze.None)
-        {
-            Confuse(Other(side), skill.Daze);
-        }
-
-        if (side == Side.Player && target.Effects.GuardOnlyTurns > 0 && EnemyIntent != LostHabit)
-        {
-            EnemyIntent = GuardHabit;
-        }
-    }
-
-    private void KeepSelf(Side side, Skill skill, int damage)
-    {
-        var actor = Of(side);
-        var heal = skill.HealsFully ? actor.MaxWill : skill.Heal;
-        heal += skill.HealsByDamage ? damage : 0;
-        if (heal > 0)
-        {
-            Restore(side, heal);
-        }
-
-        if (skill.WillToll > 0 && actor.Will > 0)
-        {
-            Add(BattleEventKind.TollPaid, side, actor.PayToll(skill.WillToll));
-        }
-
-        actor.Effects = actor.Effects.Merge(new Effects
-        {
-            ReflectPercent = skill.ReflectPercent,
-            RegenTurns = skill.RegenTurns,
-            RegenAmount = skill.RegenAmount,
-            ReviveWill = skill.ReviveWill,
-            HealingWounds = skill.HealingWounds,
-            // Отсчёт идёт с начала следующего хода, поэтому текущий прибавляем
-            GuardOnlyTurns = skill.GuardOnlyTurns > 0 ? skill.GuardOnlyTurns + 1 : 0,
-        });
-        actor.LosesNextTurn |= skill.LosesNextTurn;
-        if (skill.ReflectPercent > 0)
-        {
-            Add(BattleEventKind.ReflectRaised, side);
-        }
-    }
-
-    private void Confuse(Side side, Daze daze)
-    {
-        var target = Of(side);
-        if (target.Steady || target.Daze != Daze.None)
-        {
-            Add(BattleEventKind.Unshaken, side);
-            return;
-        }
-
-        target.Daze = daze;
-        Add(BattleEventKind.Dazed, side);
-        if (side == Side.Player)
-        {
-            return;
-        }
-
-        EnemyIntent = daze == Daze.WholeTurn ? LostHabit
-            : IsAttack(EnemyIntent) ? GuardHabit
-            : EnemyIntent;
-    }
-
-    private void Restore(Side side, int amount)
-    {
-        var fighter = Of(side);
-        if (fighter.Effects.HealingWounds)
-        {
-            fighter.Hurt(amount);
-            Add(BattleEventKind.HealingHurt, side, amount);
-        }
-        else if (fighter.Heal(amount) is > 0 and var healed)
-        {
-            Add(BattleEventKind.Healed, side, healed);
-        }
-    }
-
-    private bool IsAttack(string habit) =>
-        habit == StrikeHabit || (_skills.TryGetValue(habit, out var skill) && skill.IsAttack);
-
-    /// <summary>Один удар. Возвращает null, если он вернулся к нападавшему.</summary>
-    private Hit? Hit(Side side, int damage, Theme theme, bool first = true)
-    {
-        var (actor, target) = (Of(side), Of(Other(side)));
-        if (target.Reflecting)
-        {
-            var returned = damage * target.Effects.ReflectPercent / 100;
-            target.Effects = target.Effects with { ReflectPercent = 0 };
-            actor.Hurt(returned);
-            Add(BattleEventKind.Reflected, side, returned);
-            return null;
-        }
-
-        var hit = DamageRule.Resolve(
-            damage, theme, actor.Profile, target.Profile, target.Guarding);
-        target.Hurt(hit.Damage);
-        if (first)
-        {
-            AddHitDetails(hit, side);
-        }
-
-        Add(BattleEventKind.Damaged, Other(side), hit.Damage);
-        if (first)
-        {
-            ShakeConviction(hit, side, theme);
-        }
-
-        return hit;
-    }
-
-    private void ShakeConviction(Hit hit, Side side, Theme theme)
-    {
-        var (actor, target) = (Of(side), Of(Other(side)));
-        if (hit.HitsWeakness)
-        {
-            WeaknessKnown |= side == Side.Player;
-            target.LoseConviction();
-            Add(BattleEventKind.ConvictionLost, Other(side));
-        }
-        else if (target.Guarding && theme != Theme.None && side == Side.Enemy)
-        {
-            // Выдержанный приём подтачивает уверенность нападавшего: защита ведёт к победе
-            actor.LoseConviction();
-            Add(BattleEventKind.GuardHeld, Other(side));
-            Add(BattleEventKind.ConvictionLost, side);
-        }
-    }
-
-    private void AddHitDetails(Hit hit, Side side)
-    {
-        if (hit.IsDispute)
-        {
-            Add(BattleEventKind.Dispute, side);
-        }
-
-        if (hit.HitsWeakness)
-        {
-            Add(BattleEventKind.Weakness, Other(side));
-        }
-
-        if (hit.Resisted)
-        {
-            ResistanceKnown |= side == Side.Player;
-            Add(BattleEventKind.Resisted, Other(side));
-        }
-    }
-
     private void Read()
     {
         if (!WeaknessKnown)
@@ -491,7 +316,8 @@ public sealed class Duel
 
     private bool OfferLastWord()
     {
-        if (Enemy.Conviction > 0)
+        // Кого переубедить нельзя, у того и убеждённости в данных нет
+        if (Enemy.Conviction > 0 || Enemy.Profile.Conviction == 0)
         {
             return false;
         }
@@ -571,7 +397,7 @@ public sealed class Duel
     {
         StrikeHabit => Enemy.CanStrike,
         GuardHabit => !guardedLastTurn && Enemy.Resource < Fighter.MaxResource,
-        _ => Enemy.CanUse(_skills[habit])
+        _ => CanUse(Side.Enemy, _skills[habit])
             && !(Enemy.Reflecting && _skills[habit].ReflectPercent > 0)
             && !(_skills[habit].IsHealing && Enemy.WillPercent > HealsBelowPercent),
     };

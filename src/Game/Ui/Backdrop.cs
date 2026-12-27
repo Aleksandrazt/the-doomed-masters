@@ -11,6 +11,7 @@ public partial class Backdrop : Control
     private const string WeatherCode = """
         shader_type canvas_item;
         uniform float rain = 1.0;
+        uniform float snow = 0.0;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         void fragment() {
             vec2 uv = UV * vec2(1.78, 1.0);
@@ -26,14 +27,26 @@ public partial class Backdrop : Control
                 float seen = step(0.93, hash(cell)) * smoothstep(0.0, 0.7, inside);
                 drops += seen * smoothstep(0.5, 0.0, abs(fract(p.x) - 0.5) * 3.0) * 0.20;
             }
+            float flakes = 0.0;
+            for (int i = 0; i < 3; i++) {
+                float depth = float(i);
+                vec2 p = uv * (14.0 + depth * 9.0);
+                p.y -= TIME * (1.1 + depth * 0.5);
+                p.x += sin(TIME * 0.5 + p.y * 0.6 + depth) * 0.4;
+                vec2 cell = floor(p);
+                vec2 spot = vec2(hash(cell + depth), hash(cell.yx + 7.0)) * 0.6 + 0.2;
+                flakes += smoothstep(0.09, 0.02, distance(fract(p), spot)) * step(0.55, hash(cell + 3.0));
+            }
             float edge = smoothstep(0.35, 0.95, distance(UV, vec2(0.5, 0.45)) * 1.25);
-            float light = drops * rain;
+            float light = drops * rain + flakes * 0.55 * snow;
             COLOR = vec4(vec3(0.72, 0.74, 0.9) * light, max(light, edge * 0.72));
         }
         """;
 
     private static readonly HashSet<string> Outdoors =
         ["yard", "yard_lazarus", "yard_spider", "square", "stairs", "dacha"];
+
+    private static readonly HashSet<string> Snowy = ["night_square"];
 
     private static readonly GradientTexture2D Halo = new()
     {
@@ -56,7 +69,7 @@ public partial class Backdrop : Control
 
     private TextureRect _current = null!;
     private Control _pictures = null!;
-    private Control _windows = null!;
+    private Control _marks = null!;
 
     public string SceneName { get; private set; } = "";
 
@@ -67,8 +80,8 @@ public partial class Backdrop : Control
         this.At(0, 0, Kit.Screen.X, Kit.Screen.Y);
         _pictures = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
         _current = Picture().In(_pictures);
-        _windows = new Control { MouseFilter = MouseFilterEnum.Ignore };
-        _windows.In(_pictures);
+        _marks = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        _marks.In(_pictures);
         new ColorRect { Material = _weather, MouseFilter = MouseFilterEnum.Ignore }
             .At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(this);
     }
@@ -76,7 +89,7 @@ public partial class Backdrop : Control
     /// <summary>Плавно меняет место действия.</summary>
     public void ShowScene(string name)
     {
-        Kit.Clear(_windows);
+        Kit.Clear(_marks);
         if (name == SceneName)
         {
             return;
@@ -84,9 +97,10 @@ public partial class Backdrop : Control
 
         SceneName = name;
         _weather.SetShaderParameter("rain", Outdoors.Contains(name) ? 1f : 0f);
+        _weather.SetShaderParameter("snow", Snowy.Contains(name) ? 1f : 0f);
         var old = _current;
         _current = Picture().In(_pictures);
-        _pictures.MoveChild(_windows, -1);
+        _pictures.MoveChild(_marks, -1);
         _current.Texture = GameFiles.Art(name);
         _current.Modulate = Colors.Transparent;
         var fade = CreateTween();
@@ -105,7 +119,7 @@ public partial class Backdrop : Control
             {
                 Color = isLit ? new Color(0.95f, 0.72f, 0.36f, 0.85f) : new Color(Kit.Ink, 0.85f),
                 MouseFilter = MouseFilterEnum.Ignore,
-            }.At(center.X - size.X / 2, center.Y - size.Y / 2, size.X, size.Y).In(_windows);
+            }.At(center.X - size.X / 2, center.Y - size.Y / 2, size.X, size.Y).In(_marks);
             if (isLit)
             {
                 new TextureRect
@@ -116,8 +130,17 @@ public partial class Backdrop : Control
                         BlendMode = CanvasItemMaterial.BlendModeEnum.Add,
                     },
                     MouseFilter = MouseFilterEnum.Ignore,
-                }.At(center.X - 160, center.Y - 160, 320, 320).In(_windows);
+                }.At(center.X - 160, center.Y - 160, 320, 320).In(_marks);
             }
+        }
+    }
+
+    /// <summary>Оставляет у дверей тени: свои стоят, чужие шевелятся.</summary>
+    public void ShowShadows(IEnumerable<(Vector2 Place, bool IsOwn)> shadows)
+    {
+        foreach (var (place, isOwn) in shadows)
+        {
+            new StreetShadow(isOwn).At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
         }
     }
 
