@@ -81,6 +81,15 @@ public partial class FighterPanel : Control
             .. fighter.Pending.Select(l => $"{_data.Skills[l.SkillId].Name}: {l.Turns}"),
             fighter.Effects.ReviveWill > 0 ? _data.Text("battle.state.revive") : "",
             fighter.Effects.HealingWounds ? _data.Text("battle.state.wounds") : "",
+            Turns("battle.state.armor", fighter.Effects.Armor?.Percent ?? 0),
+            fighter.Effects.MirrorTurns > 0 ? _data.Text("battle.state.mirror") : "",
+            Turns("battle.state.truce", fighter.Effects.TruceTurns),
+            fighter.Effects.DeferTurns > 0
+                ? string.Format(_data.Text("battle.state.defer"),
+                    fighter.Effects.DeferredDamage, fighter.Effects.DeferTurns)
+                : "",
+            Turns("battle.state.secrets", fighter.Secrets),
+            Turns("battle.state.rises", fighter.RisesLeft),
         ]).Where(s => s.Length > 0));
 
         string Turns(string key, int turns) =>

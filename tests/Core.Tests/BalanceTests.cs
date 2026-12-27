@@ -87,6 +87,36 @@ public class BalanceTests(ITestOutputHelper output)
         Assert.InRange(turns, 5, 24);
     }
 
+    public static TheoryData<string, string[], int> TolstoyBosses() => new()
+    {
+        { "molva", ["toy", "mowing"], 0 },
+        { "molva", ["toy", "mowing"], 3 },
+        { "molva", ["war", "oak", "sky", "rubles", "verdict", "follow", "toy", "mowing"], 1 },
+        { "father_shadow", ["war", "oak"], 0 },
+        { "father_shadow", ["war", "oak"], 3 },
+        { "father_shadow", ["toy", "mowing", "candle", "screen", "shoulders", "light", "war", "oak"], 1 },
+        { "past", ["rubles", "verdict"], 0 },
+        { "past", ["rubles", "verdict"], 2 },
+        { "past", ["rubles", "verdict"], 3 },
+        { "past", ["war", "oak", "peace", "toy", "mowing", "forget", "rubles", "verdict"], 1 },
+        { "decorum", ["screen", "shoulders"], 0 },
+        { "decorum", ["screen", "shoulders"], 3 },
+        { "decorum", ["war", "oak", "peace", "rubles", "verdict", "live_on", "screen", "shoulders"], 1 },
+    };
+
+    [Theory]
+    [MemberData(nameof(TolstoyBosses))]
+    public void Боссов_Толстого_побеждают_умом_при_любых_ошибках_в_сценах(
+        string enemy, string[] skills, int edge)
+    {
+        var (strikes, _) = Play(enemy, skills, 0, d => d.Player.CanStrike ? Strike : Guard, edge);
+        var (careful, turns) = Play(enemy, skills, 0, Thoughtful, edge);
+        output.WriteLine($"удары {strikes}, с умом {careful}, ходов {turns}");
+        Assert.True(strikes <= 15, $"одними ударами {strikes}%");
+        Assert.InRange(careful, 70, 100);
+        Assert.InRange(turns, 5, 24);
+    }
+
     [Fact]
     public void Нос_побеждают_и_без_приёмов()
     {
@@ -158,28 +188,36 @@ public class BalanceTests(ITestOutputHelper output)
     /// <summary>Человек с полным набором: лечится вовремя, бьёт в слабость, защищается от приёмов.</summary>
     private static PlayerAction Thoughtful(Duel duel)
     {
+        if (duel.Player.Effects.TruceTurns > 0)
+        {
+            return Guard;
+        }
+
         var skills = duel.Player.Profile.Skills
             .Select(id => TestData.Game.Skills[id])
             .Where(s => duel.CanAct(new PlayerAction(ActionKind.Skill, s.Id)))
             .ToArray();
         var (hero, enemy) = (duel.Player, duel.Enemy);
-        var danger = duel.EnemyIntent is not (Duel.StrikeHabit or Duel.GuardHabit or Duel.LostHabit);
+        // Лжец пугает зря, а обещает пустяк, когда готов ударить всерьёз
+        var danger = TestData.Game.Skills.ContainsKey(duel.ShownIntent) == duel.IntentIsSure;
         var hurt = hero.WillPercent < 45 && hero.Effects is { HealingWounds: false, RegenTurns: 0, NoHealing: false };
         var heal = skills.Where(s => (s.IsHealing || s.HealsByDamage) && s.HealFoe == 0
                 && hero.Pending.All(l => l.Heal == 0))
             .MaxBy(s => s.Cost);
         // Возврат ловит только первый удар, против «Легиона» он бесполезен
-        var swarm = danger && TestData.Game.Skills[duel.EnemyIntent].Hits > 1;
+        var swarm = danger && duel.IntentIsSure && TestData.Game.Skills[duel.EnemyIntent].Hits > 1;
         var mirror = skills.Where(s => s.ReflectPercent > 0 && !hero.Reflecting && !swarm)
             .MaxBy(Power);
         var control = skills.Where(s => s.Daze != Daze.None).MaxBy(Power);
         // Без запаса противник не сделает того, что задумал
-        var disarm = danger && !swarm
+        var disarm = danger && !swarm && duel.IntentIsSure
             ? skills.FirstOrDefault(s => enemy.Resource - (s.EmptiesFoe ? enemy.Resource : s.Steals)
                 < enemy.CostOf(TestData.Game.Skills[duel.EnemyIntent]))
             : null;
-        var shield = skills.Where(s => s.DodgeHits > 0 && hero.Effects.DodgeHits == 0 && !swarm)
-            .MaxBy(Power);
+        var shield = skills.Where(s => (s.DodgeHits > 0 && hero.Effects.DodgeHits == 0 && !swarm)
+                || (s.MoreActions > 0 && !s.IsAttack && s.RewindTurns == 0
+                    && hero.Effects is { Armor: null, MirrorTurns: 0 }))
+            .MaxBy(s => s.Cost);
         var attack = skills.Where(s => s.IsAttack && !s.HealsFully).MaxBy(Power);
         var pick = enemy.Reflecting ? null
             : hurt && heal is not null ? heal

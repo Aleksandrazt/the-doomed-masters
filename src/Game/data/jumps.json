@@ -295,5 +295,155 @@
     "name": "Исход: в шкафу",
     "knot": "ta_wardrobe",
     "skills": ["nose", "overcoat"]
+  },
+  {
+    "group": "Анна Каренина",
+    "name": "Пролог: белый зал",
+    "knot": "to_prologue",
+    "skills": []
+  },
+  {
+    "group": "Анна Каренина",
+    "name": "Часть 1: Вронский",
+    "knot": "an_start",
+    "skills": []
+  },
+  {
+    "group": "Анна Каренина",
+    "name": "Часть 2: покос",
+    "knot": "an_mowing",
+    "skills": ["toy"]
+  },
+  {
+    "group": "Анна Каренина",
+    "name": "Часть 3: станция",
+    "knot": "an_station",
+    "skills": ["toy", "mowing"]
+  },
+  {
+    "group": "Анна Каренина",
+    "name": "Часть 3: бой с Молвой",
+    "knot": "an_fight",
+    "skills": ["toy", "mowing"]
+  },
+  {
+    "group": "Анна Каренина",
+    "name": "Исход: простили",
+    "knot": "an_light",
+    "skills": ["toy", "mowing"]
+  },
+  {
+    "group": "Анна Каренина",
+    "name": "Исход: не помнят",
+    "knot": "an_dark",
+    "skills": ["toy", "mowing"]
+  },
+  {
+    "group": "Война и мир",
+    "name": "Часть 1: сражение",
+    "knot": "wp_start",
+    "skills": []
+  },
+  {
+    "group": "Война и мир",
+    "name": "Часть 2: дуб",
+    "knot": "wp_oak",
+    "skills": ["war"]
+  },
+  {
+    "group": "Война и мир",
+    "name": "Часть 3: целый год",
+    "knot": "wp_love",
+    "skills": ["war", "oak"]
+  },
+  {
+    "group": "Война и мир",
+    "name": "Часть 3: бой с тенью отца",
+    "knot": "wp_fight",
+    "skills": ["war", "oak"]
+  },
+  {
+    "group": "Война и мир",
+    "name": "Исход: остался",
+    "knot": "wp_stay",
+    "skills": ["war", "oak"]
+  },
+  {
+    "group": "Война и мир",
+    "name": "Исход: уехал",
+    "knot": "wp_leave",
+    "skills": ["war", "oak"]
+  },
+  {
+    "group": "Воскресение",
+    "name": "Часть 1: деньги",
+    "knot": "re_start",
+    "skills": []
+  },
+  {
+    "group": "Воскресение",
+    "name": "Часть 2: хлопоты",
+    "knot": "re_town",
+    "skills": ["rubles"]
+  },
+  {
+    "group": "Воскресение",
+    "name": "Часть 3: он сам",
+    "knot": "re_village",
+    "skills": ["rubles", "verdict"]
+  },
+  {
+    "group": "Воскресение",
+    "name": "Часть 3: бой с Прошлым",
+    "knot": "re_fight",
+    "skills": ["rubles", "verdict"]
+  },
+  {
+    "group": "Воскресение",
+    "name": "Исход: уехал",
+    "knot": "re_go",
+    "skills": ["rubles", "verdict"]
+  },
+  {
+    "group": "Воскресение",
+    "name": "Исход: поселился рядом",
+    "knot": "re_stay",
+    "skills": ["rubles", "verdict"]
+  },
+  {
+    "group": "Смерть Ивана Ильича",
+    "name": "Часть 1: гостиная",
+    "knot": "iv_start",
+    "skills": []
+  },
+  {
+    "group": "Смерть Ивана Ильича",
+    "name": "Часть 2: дело",
+    "knot": "iv_study",
+    "skills": ["screen"]
+  },
+  {
+    "group": "Смерть Ивана Ильича",
+    "name": "Часть 3: его комната",
+    "knot": "iv_sickroom",
+    "skills": ["screen", "shoulders"]
+  },
+  {
+    "group": "Смерть Ивана Ильича",
+    "name": "Часть 3: бой с Приличием",
+    "knot": "iv_fight",
+    "skills": ["screen", "shoulders"]
+  },
+  {
+    "group": "Смерть Ивана Ильича",
+    "name": "Исход: вошла",
+    "knot": "iv_light",
+    "skills": ["screen", "shoulders"]
+  },
+  {
+    "group": "Смерть Ивана Ильича",
+    "name": "Исход: не тревожили",
+    "knot": "iv_dark",
+    "skills": ["screen", "shoulders"]
   }
 ]

@@ -32,6 +32,7 @@ public sealed partial class Duel
     public const string StrikeHabit = "strike";
     public const string GuardHabit = "guard";
     public const string LostHabit = "lost";
+    public const string WaitHabit = "wait";
     private const int ArgueDamage = 25;
 
     // Противник не лечится, пока почти цел
@@ -62,7 +63,9 @@ public sealed partial class Duel
         Player = new Fighter(player, startResource);
         Enemy = new Fighter(enemy, enemy.StartResource);
         TurnsLeft = enemy.EnduresFor;
-        EnemyIntent = PickIntent();
+        _truthsLeft = enemy.Truths;
+        Remember();
+        PlanFirst();
     }
 
     public Fighter Player { get; }
@@ -70,8 +73,8 @@ public sealed partial class Duel
     public BattlePhase Phase { get; private set; } = BattlePhase.PlayerTurn;
     public BattleOutcome Outcome { get; private set; }
 
-    /// <summary>Что противник сделает в свой ход: «strike», «guard», «lost» или приём.</summary>
-    public string EnemyIntent { get; private set; }
+    /// <summary>Что противник сделает в свой ход: «strike», «guard», «lost», «wait» или приём.</summary>
+    public string EnemyIntent { get; private set; } = StrikeHabit;
 
     /// <summary>Сколько ходов осталось выстоять; 0 — это обычный бой.</summary>
     public int TurnsLeft { get; private set; }
@@ -83,10 +86,11 @@ public sealed partial class Duel
     public bool CanAct(PlayerAction action) => (Phase, action.Kind) switch
     {
         (BattlePhase.PlayerTurn, ActionKind.Guard) => true,
-        (BattlePhase.PlayerTurn, ActionKind.Strike) => Player.CanStrike,
+        (BattlePhase.PlayerTurn, ActionKind.Strike) =>
+            Player.CanStrike && Player.Effects.TruceTurns == 0,
         (BattlePhase.PlayerTurn, ActionKind.Read) =>
             Player.Effects.GuardOnlyTurns == 0 && !Enemy.Profile.Untouchable
-            && (!WeaknessKnown || !ResistanceKnown),
+            && (!WeaknessKnown || !ResistanceKnown || Enemy.Profile.LiePercent > 0),
         (BattlePhase.PlayerTurn, ActionKind.Look) => Enemy.Profile.Untouchable,
         (BattlePhase.PlayerTurn, ActionKind.Skill) =>
             action.SkillId is { } id
@@ -127,6 +131,7 @@ public sealed partial class Duel
     private void TakeTurn(PlayerAction action)
     {
         var hitWeakness = false;
+        _lastAction = action;
         switch (action.Kind)
         {
             case ActionKind.Strike:
@@ -154,6 +159,13 @@ public sealed partial class Duel
         if (hitWeakness && !_extraActionUsed)
         {
             _extraActionUsed = true;
+            Add(BattleEventKind.ExtraAction, Side.Player);
+            return;
+        }
+
+        if (_moreActions > 0)
+        {
+            _moreActions--;
             Add(BattleEventKind.ExtraAction, Side.Player);
             return;
         }
@@ -189,7 +201,7 @@ public sealed partial class Duel
         Enemy.RestoreConviction();
         Enemy.Guarding = false;
         Enemy.Recover();
-        EnemyIntent = PickIntent();
+        Plan();
         Add(BattleEventKind.TurnLost, Side.Enemy);
         StartPlayerTurn();
     }
@@ -197,6 +209,7 @@ public sealed partial class Duel
     private void TakeEnemyTurn()
     {
         Enemy.Guarding = false;
+        Player.ForgetLosses();
         if (!Endure(Side.Enemy) || !MeetPending(Side.Enemy))
         {
             return;
@@ -208,12 +221,18 @@ public sealed partial class Duel
             case LostHabit:
                 Add(BattleEventKind.TurnLost, Side.Enemy);
                 break;
+            case WaitHabit:
+                Add(BattleEventKind.Waited, Side.Enemy);
+                break;
             case StrikeHabit:
                 Strike(Side.Enemy);
                 break;
             case GuardHabit:
                 RaiseGuard(Side.Enemy);
                 guardedLastTurn = true;
+                break;
+            case var echoed when Enemy.Profile.EchoPercent > 0:
+                Echo(_skills[echoed]);
                 break;
             default:
                 UseSkill(Side.Enemy, _skills[EnemyIntent]);
@@ -226,7 +245,8 @@ public sealed partial class Duel
         }
 
         Enemy.Recover();
-        EnemyIntent = PickIntent(guardedLastTurn);
+        Enemy.Grow();
+        Plan(guardedLastTurn);
         if (!OfferLastWord())
         {
             StartPlayerTurn();
@@ -237,6 +257,7 @@ public sealed partial class Duel
     {
         Player.Guarding = false;
         _extraActionUsed = false;
+        _moreActions = 0;
         if (!_turnBegun && !BeginPlayerTurn())
         {
             return;
@@ -250,6 +271,8 @@ public sealed partial class Duel
             return;
         }
 
+        Player.RestNonResistance();
+        Remember();
         Add(BattleEventKind.TurnStarted, Side.Player);
         if (Player.Effects.PuppetTurns > 0)
         {
@@ -263,6 +286,7 @@ public sealed partial class Duel
         }
 
         Player.LosesNextTurn = false;
+        _lastAction = null;
         Player.Daze = Daze.WholeTurn;
         Add(BattleEventKind.TurnLost, Side.Player);
         Player.Recover();
@@ -293,6 +317,12 @@ public sealed partial class Duel
             Add(BattleEventKind.Swarmed, side, effects.SwarmDamage);
         }
 
+        if (effects is { DeferTurns: 1, DeferredDamage: > 0 })
+        {
+            fighter.Hurt(effects.DeferredDamage);
+            Add(BattleEventKind.DeferredCame, side, effects.DeferredDamage);
+        }
+
         if (effects.RegenTurns > 0 && fighter.Will > 0)
         {
             Restore(side, effects.RegenAmount);
@@ -303,6 +333,13 @@ public sealed partial class Duel
 
     private void Read()
     {
+        // Кто врёт о намерении, того чтение раскрывает на следующий ход
+        _readsNextIntent = Enemy.Profile.LiePercent > 0;
+        if (WeaknessKnown && ResistanceKnown)
+        {
+            return;
+        }
+
         if (!WeaknessKnown)
         {
             WeaknessKnown = true;
@@ -334,6 +371,11 @@ public sealed partial class Duel
         {
             fighter.Revive();
             Add(BattleEventKind.Revived, side, fighter.Will);
+        }
+        else if (fighter is { Will: <= 0, RisesLeft: > 0 })
+        {
+            fighter.Rise();
+            Add(BattleEventKind.Risen, side, fighter.Will);
         }
     }
 

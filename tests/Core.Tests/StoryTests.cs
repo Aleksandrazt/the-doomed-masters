@@ -9,7 +9,7 @@ public class StoryTests
     private const int MaxLineLength = 260;
     private const int MaxOptionLength = 48;
     private static readonly string[] Commands =
-        ["scene", "title", "black", "phase"];
+        ["scene", "title", "black", "phase", "recall"];
 
     public static TheoryData<string, string> Routes()
     {
@@ -40,8 +40,8 @@ public class StoryTests
             ultimates.Add(skills[^1]);
         }
 
-        // У «Преступления» и «Вия» исход решает бой, у остальных — выборы в сценах
-        var decidedInBattle = (id == "crime" && battleResult != "talked") || id == "viy";
+        // У «Преступления», «Вия» и «Анны Карениной» исход решает бой, у остальных — выборы в сценах
+        var decidedInBattle = (id == "crime" && battleResult != "talked") || id is "viy" or "anna";
         Assert.Equal(decidedInBattle ? 1 : 2, ultimates.Count);
     }
 
@@ -65,6 +65,115 @@ public class StoryTests
     {
         Assert.Equal("rooster", Walk("vi_viy", new Random(1), "endured", "ending").Single());
         Assert.Equal("viy", Walk("vi_viy", new Random(1), "looked", "ending").Single());
+    }
+
+    [Theory]
+    [InlineData("lost", "forget")]
+    [InlineData("won", "candle")]
+    [InlineData("talked", "candle")]
+    public void Проигрыш_Молве_кончает_книгу_тёмным_исходом(string result, string skill) =>
+        Assert.Equal(skill, Walk("an_fight", new Random(1), result, "ending").Single());
+
+    [Fact]
+    public void Досказанное_перед_боем_Молва_уже_не_произнесёт()
+    {
+        var story = TestData.Story();
+        story.Start("an_station");
+        story.Set("an_hidden", 3);
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            if (step is StoryChoices)
+            {
+                story.Choose(0);
+            }
+        }
+        while (step is not StoryCommand { Name: "battle" });
+
+        Assert.Equal(0, BattleRequest.Parse(((StoryCommand)step).Argument).Edge);
+    }
+
+    [Theory]
+    [InlineData(1, 0, 0, "decorously")]
+    [InlineData(1, 0, 1, "light")]
+    [InlineData(2, 0, 0, "light")]
+    [InlineData(2, 2, 0, "decorously")]
+    [InlineData(2, 2, 1, "light")]
+    public void Жену_уговорят_точные_переводы_если_злых_меньше(
+        int accurate, int harsh, int answer, string skill)
+    {
+        var story = TestData.Story();
+        story.Start("iv_choice");
+        story.Set("iv_true", accurate);
+        story.Set("iv_harsh", harsh);
+        var asked = 0;
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            if (step is StoryChoices)
+            {
+                story.Choose(asked++ == 0 ? 0 : answer);
+            }
+        }
+        while (step is not StoryCommand { Name: "unlock" });
+
+        Assert.Equal(skill, ((StoryCommand)step).Argument);
+    }
+
+    [Theory]
+    [InlineData(0, 3, true)]
+    [InlineData(1, 0, false)]
+    public void Подарков_три_и_слух_идёт_только_за_посланными_деньгами(
+        int answer, int gifts, bool rumour)
+    {
+        var story = TestData.Story();
+        story.Start("re_start");
+        var heard = false;
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            heard |= step is StoryLine line && line.Text.Contains("богатый барин");
+            if (step is StoryChoices { Options: var options })
+            {
+                story.Choose(Math.Min(answer, options.Count - 1));
+            }
+        }
+        while (step is not StoryCommand { Name: "battle" });
+
+        Assert.Equal(gifts, story.Get<int>("re_gifts"));
+        Assert.Equal(gifts, BattleRequest.Parse(((StoryCommand)step).Argument).Edge);
+        Assert.Equal(rumour, heard);
+    }
+
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(1, 0)]
+    public void Лицо_Анны_проступает_только_от_рассказанного(int answer, int shown)
+    {
+        var story = TestData.Story();
+        story.Start("an_start");
+        var seen = new List<int>();
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            if (step is StoryCommand { Name: "recall" } recall)
+            {
+                seen.Add(RecallRequest.Parse(recall.Argument).Percent);
+            }
+            else if (step is StoryChoices { Options: var options })
+            {
+                story.Choose(options[0] == "Рассказать детям" ? answer : 0);
+            }
+        }
+        while (step is not StoryCommand { Name: "title", Argument: "Часть третья. Молва" });
+
+        Assert.Equal(0, seen[0]);
+        Assert.Equal(shown, seen[^1]);
+        Assert.Equal(seen.Order(), seen);
     }
 
     [Theory]
@@ -119,6 +228,9 @@ public class StoryTests
     [InlineData("so_fight")]
     [InlineData("ta_nose_fight")]
     [InlineData("ta_fight")]
+    [InlineData("wp_fight")]
+    [InlineData("re_fight")]
+    [InlineData("iv_fight")]
     public void Проиграть_можно_сколько_угодно_раз(string knot)
     {
         var story = TestData.Story();
@@ -195,6 +307,9 @@ public class StoryTests
             TestData.Story().Start(jump.Knot);
             Assert.All(jump.Skills, s => Assert.Contains(s, game.Skills));
         });
+        // Начало каждого рута можно открыть сразу
+        Assert.All(game.Authors.Where(a => a.Route is not null), a =>
+            Assert.Contains(game.Jumps, jump => jump.Knot == a.Route!.Prologue));
     }
 
     [Fact]

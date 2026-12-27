@@ -27,6 +27,7 @@ public partial class NovelScreen : Control
 
     private Portrait _own = null!;
     private Portrait _other = null!;
+    private VeiledPortrait _recalled = null!;
     private Label _speaker = null!;
     private Label _text = null!;
     private Label _title = null!;
@@ -74,6 +75,7 @@ public partial class NovelScreen : Control
         MouseFilter = MouseFilterEnum.Ignore;
         _own = new Portrait().At(20, 130, 690, 920).In(this);
         _other = new Portrait().At(1210, 130, 690, 920).In(this);
+        _recalled = new VeiledPortrait().At(745, 90, 430, 573).In(this);
         _plate = Kit.Plate(0.9f).In(this);
         _speaker = Kit.Text("", 34, Kit.Gold, Kit.Bold).In(this);
         _text = Kit.Text("", 34).In(this);
@@ -215,11 +217,16 @@ public partial class NovelScreen : Control
                 _backdrop.ShowScene(command.Argument);
                 _backdrop.Dim(1);
                 _other.Show("");
+                _recalled.Dismiss();
                 return false;
             case "black":
                 _backdrop.Dim(0);
                 _own.Show("");
                 _other.Show("");
+                _recalled.Dismiss();
+                return false;
+            case "recall":
+                _recalled.Reveal(RecallRequest.Parse(command.Argument));
                 return false;
             case "title":
                 ShowTitle(command.Argument);

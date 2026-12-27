@@ -107,9 +107,50 @@ public sealed record Skill
     /// <summary>Отложенный удар попадёт в хозяина, если противник закрылся.</summary>
     public bool LaterBackfires { get; init; }
 
+    /// <summary>На сколько процентов слабее удары по хозяину и сколько ходов это длится.</summary>
+    public int ArmorPercent { get; init; }
+
+    public int ArmorTurns { get; init; }
+
+    /// <summary>Сколько ходов удары возвращаются нападавшему и с какой силой, в процентах.</summary>
+    public int MirrorTurns { get; init; }
+
+    public int MirrorPercent { get; init; }
+
+    /// <summary>Сколько ходов урон копится, чтобы потом прийти весь сразу.</summary>
+    public int DeferTurns { get; init; }
+
+    /// <summary>Сколько ходов никто никого не бьёт.</summary>
+    public int TruceTurns { get; init; }
+
+    /// <summary>Сколько ещё действий хозяин сделает до ответа противника.</summary>
+    public int MoreActions { get; init; }
+
+    /// <summary>Сколько ресурса приём даёт хозяину.</summary>
+    public int Gives { get; init; }
+
+    /// <summary>Какую долю воли, потерянной за прошлый ход, приём возвращает, в процентах.</summary>
+    public int RecallPercent { get; init; }
+
+    /// <summary>На сколько ходов назад отматывается бой.</summary>
+    public int RewindTurns { get; init; }
+
+    /// <summary>Снимает с хозяина один вредный эффект.</summary>
+    public bool CleansesOne { get; init; }
+
+    /// <summary>Стирает все эффекты у обоих бойцов.</summary>
+    public bool ErasesEffects { get; init; }
+
+    /// <summary>Сколько ресурса будет у бойца, которого приём вернул к жизни.</summary>
+    public int ReviveResource { get; init; }
+
+    /// <summary>Приём произносит то, что игрок утаил: каждую тайну один раз.</summary>
+    public bool TellsSecret { get; init; }
+
     /// <summary>Нападает ли приём: такой нельзя применить, когда нападать запрещено.</summary>
     public bool IsAttack => Damage > 0 || DamagePerResource > 0 || LaterDamage > 0 || CopyPercent > 0;
 
     /// <summary>Лечит ли приём хозяина.</summary>
-    public bool IsHealing => Heal > 0 || HealsFully || RegenTurns > 0 || LaterHeal > 0;
+    public bool IsHealing => Heal > 0 || HealsFully || RegenTurns > 0 || LaterHeal > 0
+        || RecallPercent > 0;
 }

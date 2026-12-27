@@ -28,6 +28,21 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Сколько ещё ударов слепого бойца попадут точно.</summary>
     public int SureHits { get; internal set; } = profile.SureHits;
 
+    /// <summary>Сколько воли боец потерял с начала прошлого ответа противника.</summary>
+    public int LostLately { get; private set; }
+
+    /// <summary>Сколько тайн он ещё не произнёс.</summary>
+    public int Secrets { get; private set; } = profile.Secrets;
+
+    /// <summary>Сколько раз он ещё поднимется.</summary>
+    public int RisesLeft { get; private set; } = profile.Rises;
+
+    /// <summary>На сколько вырос его удар.</summary>
+    public int Grown { get; private set; }
+
+    // Сколько ходов черта «Непротивление» ещё отдыхает
+    private int _nonResistanceRest;
+
     /// <summary>Последний приём бойца: его может повторить противник.</summary>
     public string? LastSkill { get; private set; }
 
@@ -48,6 +63,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         Resource >= CostOf(skill)
         && !_spentUltimates.Contains(skill.Id)
         && Effects.GuardOnlyTurns == 0
+        && (!skill.TellsSecret || Secrets > 0)
         && (Daze == Daze.None || !skill.IsAttack);
 
     /// <summary>Может ли боец ударить.</summary>
@@ -63,6 +79,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         Resource -= paid;
         Wounded = false;
         LastSkill = skill.CopyPercent > 0 ? LastSkill : skill.Id;
+        Secrets -= skill.TellsSecret ? 1 : 0;
         if (skill.OncePerBattle)
         {
             _spentUltimates.Add(skill.Id);
@@ -87,6 +104,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     internal void Hurt(int amount)
     {
+        LostLately += Math.Min(Will, amount);
         Will = Math.Max(0, Will - amount);
         Wounded |= amount > 0;
     }
@@ -101,7 +119,51 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     internal void Revive()
     {
         Will = Math.Min(MaxWill, Effects.ReviveWill);
-        Effects = Effects with { ReviveWill = 0 };
+        Gain(Effects.ReviveResource);
+        Effects = Effects with { ReviveWill = 0, ReviveResource = 0 };
+    }
+
+    /// <summary>Поднимается с меньшими силами: столько воли у него теперь и будет.</summary>
+    internal void Rise()
+    {
+        RisesLeft--;
+        MaxWill = Math.Max(1, MaxWill * Profile.RisePercent / 100);
+        Will = MaxWill;
+    }
+
+    /// <summary>Удар с учётом того, что боец разошёлся или, наоборот, стал меньше.</summary>
+    internal int PowerOf(int damage) => Profile.Rises > 0
+        ? (damage + Grown) * (100 + MaxWill * 100 / Profile.Will) / 200
+        : damage + Grown;
+
+    internal void Grow() => Grown += Profile.GrowsBy;
+
+    internal void ForgetLosses() => LostLately = 0;
+
+    internal void RestNonResistance() => _nonResistanceRest = Math.Max(0, _nonResistanceRest - 1);
+
+    /// <summary>Срабатывает ли «Непротивление» сейчас; сработав, оно отдыхает.</summary>
+    internal bool UseNonResistance()
+    {
+        if (Profile.NonResistanceEvery == 0 || _nonResistanceRest > 0)
+        {
+            return false;
+        }
+
+        _nonResistanceRest = Profile.NonResistanceEvery;
+        return true;
+    }
+
+    /// <summary>Запоминает всё, что возвращает отмотка. Потраченные ульты не возвращаются.</summary>
+    internal FighterMemory Remember() =>
+        new(Will, MaxWill, Resource, Conviction, Effects, _pending, RisesLeft, Secrets, Grown);
+
+    internal void Return(FighterMemory past)
+    {
+        (Will, MaxWill, Resource, Conviction) = (past.Will, past.MaxWill, past.Resource, past.Conviction);
+        (Effects, _pending) = (past.Effects, [.. past.Pending]);
+        (RisesLeft, Secrets, Grown) = (past.RisesLeft, past.Secrets, past.Grown);
+        (Guarding, Daze, LosesNextTurn, LostLately) = (false, Daze.None, false, 0);
     }
 
     /// <summary>Отнимает волю вместе с её пределом: вылечить это до конца боя нельзя.</summary>
@@ -127,5 +189,18 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     /// <summary>Показатели на этот момент.</summary>
     public FighterSnapshot Snapshot() =>
-        new(Will, MaxWill, Resource, Conviction, Guarding, Daze, Effects, SureHits, [.. _pending]);
+        new(Will, MaxWill, Resource, Conviction, Guarding, Daze, Effects, SureHits, [.. _pending],
+            Secrets, RisesLeft);
 }
+
+/// <summary>Состояние бойца в начале одного из прошлых ходов.</summary>
+internal sealed record FighterMemory(
+    int Will,
+    int MaxWill,
+    int Resource,
+    int Conviction,
+    Effects Effects,
+    IReadOnlyList<Later> Pending,
+    int RisesLeft,
+    int Secrets,
+    int Grown);

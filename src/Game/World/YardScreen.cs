@@ -23,19 +23,33 @@ public partial class YardScreen : Control
         ["christmas"] = (new(480, 690), new(770, 700)),
         ["souls"] = (new(1130, 690), new(1112, 700)),
         ["tales"] = (new(1550, 700), new(1500, 700)),
+        ["anna"] = (new(40, 730), new(376, 744)),
+        ["war_peace"] = (new(450, 660), new(712, 640)),
+        ["ivan_ilyich"] = (new(1230, 660), new(1196, 640)),
+        ["resurrection_book"] = (new(1580, 730), new(1532, 716)),
     };
 
     private static readonly Dictionary<string, Vector2> FarDoors = new()
     {
         ["dostoevsky"] = new(850, 680),
         ["gogol"] = new(830, 560),
+        ["tolstoy"] = new(850, 700),
     };
 
-    // Чем мир отмечает пройденную книгу: лампой в окне или тенью у дверей
-    private static readonly Dictionary<string, Action<Backdrop, IEnumerable<(Vector2, bool)>>> Marks = new()
+    // Что Толстой решил не выносить во вступлении и где это стоит
+    private static readonly Dictionary<string, Vector2> KeptThings = new()
     {
-        ["dostoevsky"] = (backdrop, marks) => backdrop.ShowWindows(marks),
-        ["gogol"] = (backdrop, marks) => backdrop.ShowShadows(marks),
+        ["to_mirror"] = new(780, 560),
+        ["to_drawing"] = new(1120, 430),
+        ["to_chair"] = new(772, 800),
+    };
+
+    // Чем мир отмечает пройденную книгу: лампой в окне, тенью у дверей или вещью в зале
+    private static readonly Dictionary<string, Action<Backdrop, RouteProgress, IEnumerable<BookMark>>> Marks = new()
+    {
+        ["dostoevsky"] = (backdrop, _, marks) => backdrop.ShowWindows(marks),
+        ["gogol"] = (backdrop, _, marks) => backdrop.ShowShadows(marks),
+        ["tolstoy"] = FurnishHall,
     };
 
     private readonly GameData _data;
@@ -60,9 +74,26 @@ public partial class YardScreen : Control
 
     /// <summary>Показывает на фоне следы пройденных книг, светлые и тёмные.</summary>
     public static void Decorate(Backdrop backdrop, GameData data, RouteProgress progress) =>
-        Marks[progress.Hero](backdrop, data.QuestsOf(progress.Hero)
+        Marks[progress.Hero](backdrop, progress, data.QuestsOf(progress.Hero)
             .Where(q => progress.IsFinished(q.Id))
-            .Select(q => (Places[q.Id].Mark, progress.OutcomeOf(q) == QuestOutcome.Light)));
+            .Select(q => new BookMark(
+                q.Id, Places[q.Id].Mark, progress.OutcomeOf(q) == QuestOutcome.Light)));
+
+    private static void FurnishHall(Backdrop backdrop, RouteProgress progress, IEnumerable<BookMark> marks)
+    {
+        foreach (var (thing, place) in KeptThings)
+        {
+            if (progress.Variables.GetValueOrDefault(thing) is true)
+            {
+                backdrop.ShowThing(thing, place);
+            }
+        }
+
+        foreach (var mark in marks)
+        {
+            backdrop.ShowThing(mark.IsLight ? mark.Book : HallThing.Emptiness, mark.Place);
+        }
+    }
 
     private IEnumerable<Quest> Quests => _data.QuestsOf(_progress.Hero);
 
