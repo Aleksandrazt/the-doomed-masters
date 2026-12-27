@@ -19,4 +19,16 @@ public enum EdgeKind
 
     /// <summary>Выстоять нужно дольше.</summary>
     Turns,
+
+    /// <summary>Противник знает то, что игрок утаил, и скажет это вслух.</summary>
+    Secrets,
+
+    /// <summary>Противник сильнее повторяет действия игрока.</summary>
+    Echo,
+
+    /// <summary>Противник лишний раз поднимается.</summary>
+    Rises,
+
+    /// <summary>Столько раз игрок увидит настоящее намерение лжеца.</summary>
+    Truths,
 }

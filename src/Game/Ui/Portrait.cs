@@ -10,6 +10,8 @@ public partial class Portrait : TextureRect
     private Vector2 _home;
     private Tween? _light;
     private string _character = "";
+    private float _growth = 1;
+    private float _grown = 1;
 
     public override void _Ready()
     {
@@ -24,8 +26,12 @@ public partial class Portrait : TextureRect
     public override void _Process(double delta)
     {
         var breath = Mathf.Sin(Time.GetTicksMsec() / 1000f * 1.5f + _home.X);
-        Scale = new Vector2(1 - breath * 0.003f, 1 + breath * 0.007f);
+        _grown = Mathf.Lerp(_grown, _growth, Mathf.Min(1, (float)delta * 4));
+        Scale = new Vector2(1 - breath * 0.003f, 1 + breath * 0.007f) * _grown;
     }
+
+    /// <summary>Плавно меняет рост: одни противники с каждым разом всё меньше.</summary>
+    public void Grow(float growth) => _growth = growth;
 
     /// <summary>Показывает персонажа; пустое имя убирает портрет.</summary>
     public void Show(string character)

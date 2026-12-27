@@ -151,7 +151,8 @@ public partial class AutoPilot(string folder, double seconds, int seed) : Node
             return enter;
         }
 
-        var axeIsComing = Visible<Label>(GetParent()).Any(l => l.Text.StartsWith("Готовит: «"));
+        var axeIsComing = Visible<Label>(GetParent()).Any(l => l.Text.StartsWith("Готовит: «")
+            || l.Text.StartsWith("Обещает: Защита") || l.Text.StartsWith("На самом деле: «"));
         var guard = useful.FirstOrDefault(b => b.Text.EndsWith("Защита"));
         if (axeIsComing && guard is not null)
         {

@@ -50,6 +50,13 @@ public partial class BattleScreen : Control
         [BattleEventKind.HealingBlocked] = ("battle.pop.no_healing", Kit.Blood),
         [BattleEventKind.RegenTorn] = ("battle.pop.torn", Kit.Blood),
         [BattleEventKind.PuppetsFought] = ("battle.pop.puppets", Kit.Gold),
+        [BattleEventKind.TruceCalled] = ("battle.pop.truce", Kit.Gold),
+        [BattleEventKind.Waited] = ("battle.pop.waited", Kit.Faded),
+        [BattleEventKind.Postponed] = ("battle.pop.postponed", Kit.Amethyst),
+        [BattleEventKind.DeferredCame] = ("battle.pop.deferred", Kit.Blood),
+        [BattleEventKind.EffectsErased] = ("battle.pop.erased", Kit.Paper),
+        [BattleEventKind.Rewound] = ("battle.pop.rewound", Kit.Amethyst),
+        [BattleEventKind.Risen] = ("battle.pop.risen", Kit.Amethyst),
     };
 
     private static readonly Dictionary<BattleEventKind, string> Sounds = new()
@@ -70,6 +77,10 @@ public partial class BattleScreen : Control
         [BattleEventKind.Backfired] = "bell",
         [BattleEventKind.PuppetsFought] = "strike",
         [BattleEventKind.RegenTorn] = "guard",
+        [BattleEventKind.Postponed] = "guard",
+        [BattleEventKind.DeferredCame] = "axe",
+        [BattleEventKind.Rewound] = "bell",
+        [BattleEventKind.Risen] = "bell",
     };
 
     // Какая реплика противника отвечает на событие
@@ -130,6 +141,8 @@ public partial class BattleScreen : Control
         _showsBehind = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
         _player = new Portrait().At(20, 190, 620, 826).In(this);
         _enemy = new Portrait().At(1280, 190, 620, 826).In(this);
+        // Кто становится меньше, тот не должен уйти под панель действий: она начинается с 800
+        _enemy.PivotOffset = new Vector2(310, 610);
         _player.Show(_duel.Player.Profile.Id);
         _enemy.Show(_duel.Enemy.Profile.Id);
         _player.Speak(true);
@@ -212,7 +225,7 @@ public partial class BattleScreen : Control
         switch (_duel.Phase)
         {
             case BattlePhase.PlayerTurn:
-                _intent.Text = string.Format(_data.Text("battle.intent"), IntentName());
+                _intent.Text = string.Format(_data.Text(IntentKey()), IntentName());
                 ShowActions();
                 break;
             case BattlePhase.LastWord:
@@ -237,8 +250,14 @@ public partial class BattleScreen : Control
         ? _data.Text($"theme.{theme(_duel.Enemy.Profile).ToString().ToLowerInvariant()}")
         : _data.Text("battle.unknown");
 
-    private string IntentName() => _duel.EnemyIntent switch
+    /// <summary>Лжец только обещает, и подпись об этом предупреждает.</summary>
+    private string IntentKey() => _duel.Enemy.Profile.LiePercent == 0 ? "battle.intent"
+        : _duel.IntentIsSure ? "battle.intent.true"
+        : "battle.intent.claimed";
+
+    private string IntentName() => _duel.ShownIntent switch
     {
+        Duel.WaitHabit => _data.Text("battle.wait"),
         Duel.StrikeHabit => _data.Text("battle.strike"),
         Duel.GuardHabit => _data.Text("battle.guard"),
         Duel.LostHabit => _data.Text("battle.lost_turn"),
@@ -265,6 +284,11 @@ public partial class BattleScreen : Control
         else
         {
             Add("battle.read", ActionKind.Read);
+            if (_duel.Enemy.Profile.LiePercent > 0)
+            {
+                var read = _buttons[^1];
+                read.MouseEntered += () => _about.Text = _data.Text("battle.read.about.liar");
+            }
         }
 
         DrawTabs();
@@ -469,7 +493,7 @@ public partial class BattleScreen : Control
         Move(happened);
         if (Popups.TryGetValue(happened.Kind, out var popup))
         {
-            Pop(happened.Subject, _data.Text(popup.Text), popup.Color, 38);
+            Pop(happened.Subject, string.Format(_data.Text(popup.Text), happened.Amount), popup.Color, 38);
         }
 
         var spoke = Speak(happened);
@@ -516,9 +540,12 @@ public partial class BattleScreen : Control
                 break;
             case BattleEventKind.Damaged or BattleEventKind.Reflected or BattleEventKind.Argued
                 or BattleEventKind.TollPaid or BattleEventKind.Swarmed or BattleEventKind.HealingHurt
-                or BattleEventKind.Backfired:
+                or BattleEventKind.Backfired or BattleEventKind.DeferredCame:
                 portrait.Shake(new Color(1.8f, 0.5f, 0.5f));
                 Pop(happened.Subject, $"-{happened.Amount}", Kit.Blood.Lightened(0.25f), 72);
+                break;
+            case BattleEventKind.Risen or BattleEventKind.Rewound:
+                _enemy.Grow(Stature(happened.Enemy));
                 break;
             case BattleEventKind.Healed or BattleEventKind.Revived:
                 portrait.Shake(new Color(1.7f, 1.5f, 0.8f));
@@ -526,6 +553,11 @@ public partial class BattleScreen : Control
                 break;
         }
     }
+
+    /// <summary>Кто поднимается с меньшими силами, тот и ростом меньше.</summary>
+    private float Stature(FighterSnapshot enemy) => _duel.Enemy.Profile.Rises > 0
+        ? Mathf.Max(0.3f, enemy.MaxWill / (float)_duel.Enemy.Profile.Will)
+        : 1;
 
     private bool Speak(BattleEvent happened)
     {

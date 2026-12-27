@@ -24,7 +24,9 @@ public sealed partial class Duel
 
     /// <summary>Хватает ли бойцу сил на приём и есть ли, что повторять.</summary>
     private bool CanUse(Side side, Skill skill) =>
-        Of(side).CanUse(skill) && (skill.CopyPercent == 0 || Of(Other(side)).LastSkill is not null);
+        Of(side).CanUse(skill)
+        && (skill.CopyPercent == 0 || Of(Other(side)).LastSkill is not null)
+        && !(skill.IsAttack && Of(side).Effects.TruceTurns > 0);
 
     private bool UseSkill(Side side, Skill skill)
     {
@@ -123,6 +125,12 @@ public sealed partial class Duel
             Add(BattleEventKind.Weakened, Other(side));
         }
 
+        if (skill.ErasesEffects)
+        {
+            (actor.Effects, target.Effects) = (Effects.Empty, Effects.Empty);
+            Add(BattleEventKind.EffectsErased, side);
+        }
+
         TakeResource(side, skill);
         RethinkIntent(side);
     }
@@ -158,7 +166,7 @@ public sealed partial class Duel
     /// <summary>Противник не сможет сделать задуманное, если на это больше нет сил или права.</summary>
     private void RethinkIntent(Side side)
     {
-        if (side == Side.Enemy || EnemyIntent == LostHabit)
+        if (side == Side.Enemy || EnemyIntent == LostHabit || Enemy.Profile.EchoPercent > 0)
         {
             return;
         }
@@ -178,6 +186,7 @@ public sealed partial class Duel
         var actor = Of(side);
         var heal = skill.HealsFully ? actor.MaxWill : skill.Heal;
         heal += skill.HealsByDamage ? damage : 0;
+        heal += actor.LostLately * skill.RecallPercent / 100;
         if (heal > 0)
         {
             Restore(side, heal);
@@ -191,6 +200,12 @@ public sealed partial class Duel
         if (skill.Cleanses)
         {
             actor.Effects = actor.Effects.Cleansed();
+            Add(BattleEventKind.Cleansed, side);
+        }
+
+        if (skill.CleansesOne && actor.Effects.WithoutWorst() is var lighter && lighter != actor.Effects)
+        {
+            actor.Effects = lighter;
             Add(BattleEventKind.Cleansed, side);
         }
 
@@ -210,23 +225,41 @@ public sealed partial class Duel
             RegenBreaksAt = skill.RegenBreaksAt,
             NoHealing = skill.NoHealing,
             SkillToll = skill.SkillToll,
+            ReviveResource = skill.ReviveResource,
+            Armor = Armor.For(skill.ArmorPercent, skill.ArmorTurns),
+            MirrorTurns = skill.MirrorTurns,
+            MirrorPercent = skill.MirrorPercent,
+            DeferTurns = skill.DeferTurns,
+            TruceTurns = skill.TruceTurns,
         });
         actor.LosesNextTurn |= skill.LosesNextTurn;
+        actor.Gain(skill.Gives);
         if (skill.LaterTurns > 0)
         {
             actor.Await(new Later(skill.Id, skill.LaterTurns, skill.LaterDamage, skill.LaterHeal,
                 skill.LaterBackfires, skill.Theme));
         }
 
-        if (skill.ReflectPercent > 0)
+        if (skill.ReflectPercent > 0 || skill.MirrorTurns > 0)
         {
             Add(BattleEventKind.ReflectRaised, side);
+        }
+
+        if (side == Side.Player)
+        {
+            BendTime(skill);
         }
     }
 
     /// <summary>То, что было в пути, приходит. Возвращает false, если бой прервался.</summary>
     private bool MeetPending(Side side)
     {
+        // Пока никто никого не бьёт, удары в пути тоже ждут
+        if (Of(side).Effects.TruceTurns > 0)
+        {
+            return true;
+        }
+
         foreach (var later in Of(side).TakeDue())
         {
             Add(BattleEventKind.LaterCame, side, 0, later.SkillId);
@@ -335,7 +368,15 @@ public sealed partial class Duel
             return default(Hit);
         }
 
-        damage = actor.Effects.WeakTurns > 0 ? damage / 2 : damage;
+        damage = actor.PowerOf(actor.Effects.WeakTurns > 0 ? damage / 2 : damage);
+        if (target.Effects.MirrorTurns > 0)
+        {
+            var mirrored = damage * target.Effects.MirrorPercent / 100;
+            actor.Hurt(mirrored);
+            Add(BattleEventKind.Reflected, side, mirrored);
+            return null;
+        }
+
         if (target.Reflecting)
         {
             var returned = damage * target.Effects.ReflectPercent / 100;
@@ -348,13 +389,13 @@ public sealed partial class Duel
         var hit = DamageRule.Resolve(
             damage, theme, actor.Profile, target.Profile,
             target.Guarding || target.Effects.CircleTurns > 0);
-        target.Hurt(hit.Damage);
+        hit = hit with { Damage = hit.Damage * (100 - (target.Effects.Armor?.Percent ?? 0)) / 100 };
         if (first)
         {
             AddHitDetails(hit, side);
         }
 
-        Add(BattleEventKind.Damaged, Other(side), hit.Damage);
+        Suffer(Other(side), hit.Damage);
         if (first)
         {
             ShakeConviction(hit, side, theme);
@@ -362,6 +403,24 @@ public sealed partial class Duel
 
         TearRegen(Other(side), hit.Damage);
         return hit;
+    }
+
+    /// <summary>Урон доходит сразу или копится, если боец отложил его на потом.</summary>
+    private void Suffer(Side side, int damage)
+    {
+        var target = Of(side);
+        if (target.Effects.DeferTurns > 0)
+        {
+            target.Effects = target.Effects with
+            {
+                DeferredDamage = target.Effects.DeferredDamage + damage,
+            };
+            Add(BattleEventKind.Postponed, side, damage);
+            return;
+        }
+
+        target.Hurt(damage);
+        Add(BattleEventKind.Damaged, side, damage);
     }
 
     /// <summary>Мимо бьют те, кому отвели глаза, и те, кто дерётся вслепую.</summary>
@@ -407,7 +466,8 @@ public sealed partial class Duel
             target.LoseConviction();
             Add(BattleEventKind.ConvictionLost, Other(side));
         }
-        else if (target.Guarding && theme != Theme.None && side == Side.Enemy)
+        else if (target.Guarding && side == Side.Enemy
+            && (theme != Theme.None || target.UseNonResistance()))
         {
             // Выдержанный приём подтачивает уверенность нападавшего: защита ведёт к победе
             Add(BattleEventKind.GuardHeld, Other(side));

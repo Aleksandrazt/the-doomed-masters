@@ -46,7 +46,7 @@ public partial class Backdrop : Control
     private static readonly HashSet<string> Outdoors =
         ["yard", "yard_lazarus", "yard_spider", "square", "stairs", "dacha"];
 
-    private static readonly HashSet<string> Snowy = ["night_square"];
+    private static readonly HashSet<string> Snowy = ["night_square", "village"];
 
     private static readonly GradientTexture2D Halo = new()
     {
@@ -109,9 +109,9 @@ public partial class Backdrop : Control
     }
 
     /// <summary>Зажигает и гасит окна поверх двора.</summary>
-    public void ShowWindows(IEnumerable<(Vector2 Place, bool IsLit)> windows)
+    public void ShowWindows(IEnumerable<BookMark> windows)
     {
-        foreach (var (place, isLit) in windows)
+        foreach (var (_, place, isLit) in windows)
         {
             var center = place * DriftScale;
             var size = new Vector2(52, 82);
@@ -136,13 +136,17 @@ public partial class Backdrop : Control
     }
 
     /// <summary>Оставляет у дверей тени: свои стоят, чужие шевелятся.</summary>
-    public void ShowShadows(IEnumerable<(Vector2 Place, bool IsOwn)> shadows)
+    public void ShowShadows(IEnumerable<BookMark> shadows)
     {
-        foreach (var (place, isOwn) in shadows)
+        foreach (var (_, place, isOwn) in shadows)
         {
             new StreetShadow(isOwn).At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
         }
     }
+
+    /// <summary>Ставит в зал вещь; пустое имя оставляет чистое место.</summary>
+    public void ShowThing(string thing, Vector2 place) =>
+        new HallThing(thing).At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
 
     /// <summary>Затемняет картинку, чтобы на ней лучше читались бойцы.</summary>
     public void Dim(float brightness) =>

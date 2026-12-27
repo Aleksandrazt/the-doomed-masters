@@ -60,6 +60,37 @@ public sealed record Effects
 
     public int PuppetDamage { get; init; }
 
+    /// <summary>Насколько слабее удары по бойцу в ближайшие ходы.</summary>
+    public Armor? Armor { get; init; }
+
+    /// <summary>Сколько ходов удары возвращаются нападавшему и с какой силой, в процентах.</summary>
+    public int MirrorTurns { get; init; }
+
+    public int MirrorPercent { get; init; }
+
+    /// <summary>Сколько ещё ходов урон копится и сколько его уже накопилось.</summary>
+    public int DeferTurns { get; init; }
+
+    public int DeferredDamage { get; init; }
+
+    /// <summary>Сколько ходов никто никого не бьёт.</summary>
+    public int TruceTurns { get; init; }
+
+    /// <summary>Сколько ресурса будет у бойца, когда он встанет снова.</summary>
+    public int ReviveResource { get; init; }
+
+    /// <summary>Тот же набор без одного вредного эффекта, начиная с самого тяжёлого.</summary>
+    internal Effects WithoutWorst() => this switch
+    {
+        { HealingWounds: true } => this with { HealingWounds = false },
+        { NoHealing: true } => this with { NoHealing = false },
+        { SkillToll: > 0 } => this with { SkillToll = 0 },
+        { SwarmTurns: > 0 } => this with { SwarmTurns = 0, SwarmDamage = 0 },
+        { GuardOnlyTurns: > 0 } => this with { GuardOnlyTurns = 0 },
+        { WeakTurns: > 0 } => this with { WeakTurns = 0 },
+        _ => this,
+    };
+
     /// <summary>Тот же набор без всего дурного.</summary>
     internal Effects Cleansed() => this with
     {
@@ -93,6 +124,13 @@ public sealed record Effects
         SkillToll = Math.Max(SkillToll, other.SkillToll),
         PuppetTurns = Math.Max(PuppetTurns, other.PuppetTurns),
         PuppetDamage = Math.Max(PuppetDamage, other.PuppetDamage),
+        Armor = Armor.Strongest(Armor, other.Armor),
+        MirrorTurns = Math.Max(MirrorTurns, other.MirrorTurns),
+        MirrorPercent = Math.Max(MirrorPercent, other.MirrorPercent),
+        DeferTurns = Math.Max(DeferTurns, other.DeferTurns),
+        DeferredDamage = DeferredDamage + other.DeferredDamage,
+        TruceTurns = Math.Max(TruceTurns, other.TruceTurns),
+        ReviveResource = Math.Max(ReviveResource, other.ReviveResource),
     };
 
     /// <summary>Отсчитывает прошедший ход; закончившееся исчезает.</summary>
@@ -108,5 +146,11 @@ public sealed record Effects
         RegenBreaksAt = RegenTurns > 1 ? RegenBreaksAt : 0,
         PuppetTurns = Math.Max(0, PuppetTurns - 1),
         PuppetDamage = PuppetTurns > 1 ? PuppetDamage : 0,
+        Armor = Armor?.Next,
+        MirrorTurns = Math.Max(0, MirrorTurns - 1),
+        MirrorPercent = MirrorTurns > 1 ? MirrorPercent : 0,
+        DeferTurns = Math.Max(0, DeferTurns - 1),
+        DeferredDamage = DeferTurns > 1 ? DeferredDamage : 0,
+        TruceTurns = Math.Max(0, TruceTurns - 1),
     };
 }

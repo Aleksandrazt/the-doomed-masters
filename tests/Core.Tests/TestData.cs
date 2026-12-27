@@ -31,9 +31,7 @@ internal static class TestData
             enemy.Facing(skills.Length), Game.Skills, new Random(seed), resource);
 
     /// <summary>Чьими глазами смотрят на этого противника: в чужие книги писатель пока не ходит.</summary>
-    private static string HeroOf(FighterProfile enemy) =>
-        GogolFoes.Contains(enemy.Id) ? "gogol" : "dostoevsky";
-
-    private static readonly string[] GogolFoes =
-        ["pannochka", "viy", "nose", "false_vakula", "buyer", "moneylender"];
+    private static string HeroOf(FighterProfile enemy) => Game.Quests.First(q =>
+        q.Enemy == enemy.Id
+        || Game.Fighters[enemy.Id].Skills.Any(s => Game.Skills[s].Book == q.Name)).Author;
 }

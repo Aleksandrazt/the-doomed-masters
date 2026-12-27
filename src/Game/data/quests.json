@@ -86,5 +86,49 @@
     "dark": "wardrobe",
     "enemy": "moneylender",
     "scene": "studio"
+  },
+  {
+    "id": "anna",
+    "author": "tolstoy",
+    "name": "Анна Каренина",
+    "start": "an_start",
+    "phases": ["toy", "mowing"],
+    "light": "candle",
+    "dark": "forget",
+    "enemy": "molva",
+    "scene": "station"
+  },
+  {
+    "id": "war_peace",
+    "author": "tolstoy",
+    "name": "Война и мир",
+    "start": "wp_start",
+    "phases": ["war", "oak"],
+    "light": "peace",
+    "dark": "sky",
+    "enemy": "father_shadow",
+    "scene": "sasha_house"
+  },
+  {
+    "id": "resurrection_book",
+    "author": "tolstoy",
+    "name": "Воскресение",
+    "start": "re_start",
+    "phases": ["rubles", "verdict"],
+    "light": "live_on",
+    "dark": "follow",
+    "enemy": "past",
+    "scene": "village"
+  },
+  {
+    "id": "ivan_ilyich",
+    "author": "tolstoy",
+    "name": "Смерть Ивана Ильича",
+    "start": "iv_start",
+    "phases": ["screen", "shoulders"],
+    "light": "light",
+    "dark": "decorously",
+    "enemy": "decorum",
+    "scene": "sickroom"
   }
 ]

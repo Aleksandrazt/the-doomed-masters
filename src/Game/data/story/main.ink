@@ -1,4 +1,4 @@
-// Руты Достоевского и Гоголя. Все тексты — ЧЕРНОВИК.
+// Руты Достоевского, Гоголя и Толстого. Все тексты — ЧЕРНОВИК.
 //
 // Как править:
 //   Имя: слова         — реплика персонажа (имена перечислены в characters.json)
@@ -46,6 +46,27 @@ VAR so_wrote = 0
 // Петербургские рассказы: сколько раз говорили с самим Акакием, а не с шинелью
 VAR ta_seen = 0
 
+// Толстой. Что оставили в зале во вступлении
+VAR to_mirror = false
+VAR to_drawing = false
+VAR to_chair = false
+
+// «Анна Каренина»: сколько воспоминаний утаили от детей и сколько рассказали
+VAR an_hidden = 0
+VAR an_told = 0
+
+// «Война и мир»: сколько раз не заметили и сколько раз поймали чужие слова
+VAR wp_missed = 0
+VAR wp_caught = 0
+
+// «Воскресение»: сколько подарков сделали без спроса и сколько раз спросили
+VAR re_gifts = 0
+VAR re_asked = 0
+
+// «Смерть Ивана Ильича»: сколько переводов точны и сколько злы
+VAR iv_true = 0
+VAR iv_harsh = 0
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -59,3 +80,8 @@ INCLUDE story/viy.ink
 INCLUDE story/christmas.ink
 INCLUDE story/souls.ink
 INCLUDE story/tales.ink
+INCLUDE story/tolstoy.ink
+INCLUDE story/anna.ink
+INCLUDE story/war_peace.ink
+INCLUDE story/resurrection.ink
+INCLUDE story/ivan_ilyich.ink

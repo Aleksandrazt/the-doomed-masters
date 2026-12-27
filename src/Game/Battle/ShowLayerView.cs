@@ -33,7 +33,8 @@ public partial class ShowLayerView : Control
 
     /// <summary>Такой слой рисуется за спинами бойцов, чтобы не закрывать лица.</summary>
     public static bool IsBehind(ShowKind kind) =>
-        kind is ShowKind.Wash or ShowKind.Rays or ShowKind.Shadow or ShowKind.Gaze or ShowKind.Moon;
+        kind is ShowKind.Wash or ShowKind.Rays or ShowKind.Shadow or ShowKind.Gaze or ShowKind.Moon
+            or ShowKind.Oak or ShowKind.Sky or ShowKind.Door;
 
     public override void _Process(double delta)
     {
@@ -124,6 +125,48 @@ public partial class ShowLayerView : Control
                 break;
             case ShowKind.Frame:
                 DrawFrame();
+                break;
+            case ShowKind.Toy:
+                DrawToy();
+                break;
+            case ShowKind.Grass:
+                DrawGrass();
+                break;
+            case ShowKind.Candle:
+                DrawCandle();
+                break;
+            case ShowKind.Blank:
+                DrawBlank();
+                break;
+            case ShowKind.Smoke:
+                DrawSmoke();
+                break;
+            case ShowKind.Oak:
+                DrawOak();
+                break;
+            case ShowKind.Drops:
+                DrawDrops();
+                break;
+            case ShowKind.Sky:
+                DrawSky();
+                break;
+            case ShowKind.Sleigh:
+                DrawSleigh();
+                break;
+            case ShowKind.Steps:
+                DrawSteps();
+                break;
+            case ShowKind.Screen:
+                DrawScreen();
+                break;
+            case ShowKind.Shoulders:
+                DrawShoulders();
+                break;
+            case ShowKind.Door:
+                DrawDoor();
+                break;
+            case ShowKind.Whisper:
+                DrawWhisper();
                 break;
             case ShowKind.Wash:
                 DrawRect(new Rect2(Vector2.Zero, Kit.Screen), new Color(_color, 0.62f * _seen));

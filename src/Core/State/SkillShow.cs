@@ -71,6 +71,48 @@ public enum ShowKind
 
     /// <summary>Золочёная рама смыкается вокруг лица.</summary>
     Frame,
+
+    /// <summary>Деревянная лошадка качается.</summary>
+    Toy,
+
+    /// <summary>Трава ложится под косой.</summary>
+    Grass,
+
+    /// <summary>Одна свеча горит на ветру.</summary>
+    Candle,
+
+    /// <summary>На месте лица остаётся чистый прямоугольник от снятой картины.</summary>
+    Blank,
+
+    /// <summary>Дым застилает поле.</summary>
+    Smoke,
+
+    /// <summary>Дуб вырастает за спиной, и на нём проступают листья.</summary>
+    Oak,
+
+    /// <summary>Капли падают в подставленную посуду.</summary>
+    Drops,
+
+    /// <summary>Высокое небо раскрывается на весь экран.</summary>
+    Sky,
+
+    /// <summary>Сани проезжают мимо.</summary>
+    Sleigh,
+
+    /// <summary>Мокрые следы идут за человеком.</summary>
+    Steps,
+
+    /// <summary>Створки ширмы встают перед хозяином.</summary>
+    Screen,
+
+    /// <summary>Крепкие плечи поднимают лежащего.</summary>
+    Shoulders,
+
+    /// <summary>Дверь открывается, и за ней свет.</summary>
+    Door,
+
+    /// <summary>Рты без лиц шепчут со всех сторон.</summary>
+    Whisper,
 }
 
 /// <summary>Один слой зрелища.</summary>

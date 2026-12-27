@@ -49,6 +49,13 @@ public enum BattleEventKind
     HealingBlocked,
     RegenTorn,
     PuppetsFought,
+    TruceCalled,
+    Waited,
+    Postponed,
+    DeferredCame,
+    EffectsErased,
+    Rewound,
+    Risen,
     Finished,
 }
 
@@ -62,7 +69,9 @@ public sealed record FighterSnapshot(
     Daze Daze,
     Effects Effects,
     int SureHits,
-    IReadOnlyList<Later> Pending);
+    IReadOnlyList<Later> Pending,
+    int Secrets,
+    int RisesLeft);
 
 /// <summary>Событие боя: экран проигрывает их по порядку.</summary>
 /// <param name="Kind">Что случилось.</param>

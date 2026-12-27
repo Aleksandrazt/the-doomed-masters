@@ -66,6 +66,36 @@ public sealed record FighterProfile
     /// <summary>При какой доле воли, в процентах, боец просит закончить.</summary>
     public int PleadsAt { get; init; }
 
+    /// <summary>
+    /// Черта «Непротивление»: удар по закрывшемуся бойцу отнимает у нападавшего убеждённость,
+    /// но не чаще, чем раз в столько ходов; 0 — черты нет.
+    /// </summary>
+    public int NonResistanceEvery { get; init; }
+
+    /// <summary>На сколько сильнее боец бьёт с каждым своим ходом.</summary>
+    public int GrowsBy { get; init; }
+
+    /// <summary>Сколько тайн игрока боец может произнести вслух.</summary>
+    public int Secrets { get; init; }
+
+    /// <summary>С какой силой, в процентах, боец повторяет прошлое действие игрока; 0 — не повторяет.</summary>
+    public int EchoPercent { get; init; }
+
+    /// <summary>На сколько процентов сильнее повтор за каждую ошибку игрока в сценах.</summary>
+    public int EchoPerEdge { get; init; }
+
+    /// <summary>Сколько раз боец поднимется, когда у него кончится воля.</summary>
+    public int Rises { get; init; }
+
+    /// <summary>Какая доля прежней воли будет у поднявшегося, в процентах.</summary>
+    public int RisePercent { get; init; }
+
+    /// <summary>Как часто боец врёт о том, что готовит, в процентах.</summary>
+    public int LiePercent { get; init; }
+
+    /// <summary>Сколько раз ложь о намерении раскроется сама.</summary>
+    public int Truths { get; init; }
+
     /// <summary>Подсказка, как с ним драться.</summary>
     public string Hint { get; init; } = "";
 
@@ -91,6 +121,14 @@ public sealed record FighterProfile
             Will = Will + (WillPerEdge * edge),
         },
         EdgeKind.Turns => this with { EnduresFor = EnduresFor + edge },
+        EdgeKind.Secrets => this with { Secrets = edge, Will = Will + (WillPerEdge * edge) },
+        EdgeKind.Echo => this with
+        {
+            EchoPercent = EchoPercent + (EchoPerEdge * edge),
+            StrikeDamage = StrikeDamage + (StrikeDamage * EchoPerEdge * edge / 100),
+        },
+        EdgeKind.Rises => this with { Rises = Rises + edge },
+        EdgeKind.Truths => this with { Truths = edge },
         _ => this,
     };
 
