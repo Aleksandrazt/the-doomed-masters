@@ -295,9 +295,11 @@ public class AndreevEffectTests
         var duel = Against(Passive(), "arise");
         duel.Player.Hurt(90);
         Assert.Equal(10, duel.Player.WillAfterDrop(25));
-        duel.Act(Use("arise"));
+        var events = duel.Act(Use("arise"));
         Assert.Equal(125, duel.Enemy.Will);
         Assert.Equal(10, duel.Player.Will);
+        // Кому терять нечего, над тем и «Воля упала» не всплывает
+        Assert.Equal(Side.Enemy, Assert.Single(events, e => e.Kind == BattleEventKind.WillDropped).Subject);
     }
 
     [Fact]
@@ -407,7 +409,7 @@ public class AndreevEffectTests
             Assert.Equal(duel.Player.MaxWill, duel.Player.Will);
         }
 
-        // 4, 7, 10, потом глаза отвели, и счёт начался заново
+        // 4, 7, 10, потом глаза отвели, и взгляд ослаб до 7
         Assert.Equal([96, 89, 79, 79, 72], limits);
     }
 

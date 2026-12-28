@@ -71,6 +71,11 @@ public partial class StudyMirror : Control
             Eyes(new Vector2(24, -14), Kit.Gold, 2.4f, _look);
         }
 
+        if (book == "thought_book" && outcome == QuestOutcome.Light)
+        {
+            DrawOpenDoor();
+        }
+
         DrawColoredPolygon([new(-52, 92), new(-40, 58), new(40, 58), new(52, 92)], Hair);
         Head(Vector2.Zero, Skin, Shade);
         var (eyes, mouth) = (true, true);
@@ -170,6 +175,15 @@ public partial class StudyMirror : Control
             DrawRect(new Rect2(line * 36 - 2.5f, -92, 5, 184), Kit.Ink);
             DrawRect(new Rect2(-72, line * 46 - 2.5f, 144, 5), Kit.Ink);
         }
+    }
+
+    /// <summary>За спиной приоткрыта дверь: из камеры вышли без доказательств.</summary>
+    private void DrawOpenDoor()
+    {
+        DrawRect(new Rect2(28, -72, 40, 164), Kit.Ink);
+        DrawRect(new Rect2(32, -68, 32, 160), new Color("e0b870"));
+        DrawColoredPolygon([new(50, -68), new(66, -80), new(66, 92), new(50, 92)], new Color("5a3e30"));
+        DrawCircle(new Vector2(54, 14), 2.5f, Kit.Gold);
     }
 
     private void DrawBox()

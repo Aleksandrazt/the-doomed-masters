@@ -182,6 +182,11 @@ public sealed partial class Duel
         {
             var fighter = Of(each);
             var lost = fighter.Will - fighter.WillAfterDrop(percent);
+            if (lost == 0)
+            {
+                continue;
+            }
+
             fighter.Hurt(lost);
             Add(BattleEventKind.WillDropped, each, lost);
         }
