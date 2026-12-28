@@ -36,7 +36,9 @@ public partial class ShowLayerView : Control
         kind is ShowKind.Wash or ShowKind.Rays or ShowKind.Shadow or ShowKind.Gaze or ShowKind.Moon
             or ShowKind.Oak or ShowKind.Sky or ShowKind.Door
             or ShowKind.Blaze or ShowKind.Wings or ShowKind.Ally or ShowKind.Boat
-            or ShowKind.Edge or ShowKind.Masks or ShowKind.LongShadow;
+            or ShowKind.Edge or ShowKind.Masks or ShowKind.LongShadow
+            or ShowKind.Chairs or ShowKind.Train or ShowKind.Abacus or ShowKind.Dial
+            or ShowKind.Sisters or ShowKind.Orchard;
 
     public override void _Process(double delta)
     {
@@ -232,6 +234,57 @@ public partial class ShowLayerView : Control
                 break;
             case ShowKind.Coffin:
                 DrawCoffin();
+                break;
+            case ShowKind.Gull:
+                DrawGull();
+                break;
+            case ShowKind.Wardrobe:
+                DrawWardrobe();
+                break;
+            case ShowKind.Curtain:
+                DrawCurtain();
+                break;
+            case ShowKind.Chairs:
+                DrawChairs();
+                break;
+            case ShowKind.Cordial:
+                DrawCordial();
+                break;
+            case ShowKind.Gun:
+                DrawGun();
+                break;
+            case ShowKind.Train:
+                DrawTrain();
+                break;
+            case ShowKind.Abacus:
+                DrawAbacus();
+                break;
+            case ShowKind.Steam:
+                DrawSteam();
+                break;
+            case ShowKind.Dial:
+                DrawDial();
+                break;
+            case ShowKind.Sisters:
+                DrawSisters();
+                break;
+            case ShowKind.Blossoms:
+                DrawBlossoms();
+                break;
+            case ShowKind.Keyring:
+                DrawKeyring();
+                break;
+            case ShowKind.Boards:
+                DrawBoards();
+                break;
+            case ShowKind.Orchard:
+                DrawOrchard();
+                break;
+            case ShowKind.Muzzle:
+                DrawMuzzle();
+                break;
+            case ShowKind.Fork:
+                DrawFork();
                 break;
             case ShowKind.Wash:
                 DrawRect(new Rect2(Vector2.Zero, Kit.Screen), new Color(_color, 0.62f * _seen));

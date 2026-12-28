@@ -154,6 +154,26 @@ public sealed record Effects
     /// <summary>До конца боя дурные эффекты противника на бойца не ложатся.</summary>
     public bool Steadfast { get; init; }
 
+    /// <summary>Сколько воли за ход отнимает открытая рана и сколько она уже отняла за бой.</summary>
+    public int WoundDamage { get; init; }
+
+    public int WoundTaken { get; init; }
+
+    /// <summary>Как часто следующий удар бойца уйдёт мимо, в процентах.</summary>
+    public int UnsteadyPercent { get; init; }
+
+    /// <summary>Сколько воли боец теряет каждый ход до конца боя; последнюю единицу он сохранит.</summary>
+    public int DrainDamage { get; init; }
+
+    /// <summary>Сколько ходов боец не может применить ничего дороже 1.</summary>
+    public int LockTurns { get; init; }
+
+    /// <summary>Что боец повторяет изо дня в день; null — привычки нет.</summary>
+    public string? Habit { get; init; }
+
+    /// <summary>Бойца не замечают, пока он сам не ударит.</summary>
+    public bool Unnoticed { get; init; }
+
     /// <summary>Тот же набор после атаки: усиление тратится, а за ним приходит усталость.</summary>
     internal Effects AfterAttack() => BoostHits switch
     {
@@ -164,7 +184,7 @@ public sealed record Effects
             BoostHits = 0,
             BoostPercent = 0,
             BoostTires = 0,
-            WeakTurns = Math.Max(WeakTurns, BoostTires + 1),
+            WeakTurns = BoostTires > 0 ? Math.Max(WeakTurns, BoostTires + 1) : WeakTurns,
         },
         _ => this with { BoostHits = BoostHits - 1 },
     };
@@ -176,6 +196,8 @@ public sealed record Effects
         { NoHealing: true } => this with { NoHealing = false },
         { NoHealingTurns: > 0 } => this with { NoHealingTurns = 0 },
         { SkillToll: > 0 } => this with { SkillToll = 0 },
+        { DrainDamage: > 0 } => this with { DrainDamage = 0 },
+        { WoundDamage: > 0 } => this with { WoundDamage = 0, WoundTaken = 0 },
         { SwarmTurns: > 0 } => this with { SwarmTurns = 0, SwarmDamage = 0 },
         { GuardOnlyTurns: > 0 } => this with { GuardOnlyTurns = 0 },
         { NoSkillTurns: > 0 } => this with { NoSkillTurns = 0 },
@@ -183,6 +205,8 @@ public sealed record Effects
         { FadeStep: > 0 } => this with { FadePercent = 0, FadeStep = 0, FadeLimit = 0 },
         { RecoilTurns: > 0 } => this with { RecoilTurns = 0, RecoilDamage = 0 },
         { IdleTurns: > 0 } => this with { IdleTurns = 0, IdleDamage = 0 },
+        { LockTurns: > 0 } => this with { LockTurns = 0 },
+        { UnsteadyPercent: > 0 } => this with { UnsteadyPercent = 0 },
         _ => this,
     };
 
@@ -209,6 +233,12 @@ public sealed record Effects
         RecoilDamage = 0,
         IdleTurns = 0,
         IdleDamage = 0,
+        WoundDamage = 0,
+        WoundTaken = 0,
+        UnsteadyPercent = 0,
+        DrainDamage = 0,
+        LockTurns = 0,
+        Habit = null,
     };
 
     /// <summary>Соединяет два набора, оставляя сильнейшее.</summary>
@@ -265,6 +295,13 @@ public sealed record Effects
         FadeStep = Math.Max(FadeStep, other.FadeStep),
         FadeLimit = Math.Max(FadeLimit, other.FadeLimit),
         Steadfast = Steadfast || other.Steadfast,
+        WoundDamage = Math.Max(WoundDamage, other.WoundDamage),
+        WoundTaken = WoundTaken + other.WoundTaken,
+        UnsteadyPercent = Math.Max(UnsteadyPercent, other.UnsteadyPercent),
+        DrainDamage = Math.Max(DrainDamage, other.DrainDamage),
+        LockTurns = Math.Max(LockTurns, other.LockTurns),
+        Habit = other.Habit ?? Habit,
+        Unnoticed = Unnoticed || other.Unnoticed,
     };
 
     /// <summary>Отсчитывает прошедший ход; закончившееся исчезает.</summary>
@@ -305,5 +342,7 @@ public sealed record Effects
         StrikeOnlyTurns = Math.Max(0, StrikeOnlyTurns - 1),
         AllyToll = AllyTurns > 1 ? AllyToll : 0,
         FadePercent = Math.Min(FadeLimit, FadePercent + FadeStep),
+        LockTurns = Math.Max(0, LockTurns - 1),
+        Unnoticed = Unnoticed && UntouchedTurns > 1,
     };
 }

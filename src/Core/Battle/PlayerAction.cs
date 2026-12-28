@@ -21,4 +21,7 @@ public enum ActionKind
 }
 
 /// <summary>Действие игрока; приём указывается только для <see cref="ActionKind.Skill"/>.</summary>
-public sealed record PlayerAction(ActionKind Kind, string? SkillId = null);
+/// <param name="Kind">Что делает игрок.</param>
+/// <param name="SkillId">Какой приём применяет.</param>
+/// <param name="Book">Какую книгу отдаёт за приём, который этого требует.</param>
+public sealed record PlayerAction(ActionKind Kind, string? SkillId = null, string? Book = null);

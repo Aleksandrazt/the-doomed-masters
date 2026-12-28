@@ -7,6 +7,7 @@ public sealed partial class Duel
     {
         var actor = Of(side);
         actor.Gain(1);
+        Reveal(side);
         Add(BattleEventKind.Struck, side);
         var damage = Strengthen(actor, actor.Profile.StrikeDamage);
         if (Hit(side, damage, Theme.None) is { Damage: > 0 } hit
@@ -25,6 +26,7 @@ public sealed partial class Duel
         Of(side).Guarding = true;
         Of(side).BreakStreak();
         Add(BattleEventKind.GuardRaised, side);
+        CloseWound(side);
         KeepVigil(side);
     }
 
@@ -32,7 +34,9 @@ public sealed partial class Duel
     private bool CanUse(Side side, Skill skill) =>
         Of(side).CanUse(skill)
         && (skill.CopyPercent == 0 || Of(Other(side)).LastSkill is not null)
-        && !(skill.IsAttack && Of(side).Effects.TruceTurns > 0);
+        && !(skill.IsAttack && Of(side).Effects.TruceTurns > 0)
+        // Привычкой становится только атака, иначе противник застрял бы в защите навсегда
+        && (!skill.RepeatsIntent || (IsAttack(EnemyIntent) && Enemy.Effects.Habit is null));
 
     private bool UseSkill(Side side, Skill skill)
     {
@@ -50,9 +54,12 @@ public sealed partial class Duel
         }
 
         var damage = skill.Damage + (skill.DamagePerResource * paid) + SpendWill(side, skill)
-            + Math.Min(skill.LostLimit, actor.LostInBattle * skill.LostAsDamage / 100);
+            + Math.Min(skill.LostLimit, actor.LostInBattle * skill.LostAsDamage / 100)
+            + MemoryDamage(side, skill);
+        SpendMemory(side, skill);
         var hitWeakness = Perform(side, skill with { Damage = Strengthen(actor, damage) });
-        if (skill.IsAttack)
+        // Ружьё на стене ещё не выстрел: усиление подождёт настоящего удара
+        if (skill.IsAttack && (skill.HitsNow || actor.Effects.BoostHits == 0))
         {
             actor.AfterAttack();
             Recoil(side);
@@ -81,7 +88,7 @@ public sealed partial class Duel
         var hits = skill.Damage > 0 ? Math.Max(1, skill.Hits + actor.Profile.ExtraHits) : 0;
         for (var i = 0; i < hits && Of(Other(side)).Will > 0 && actor.Will > 0; i++)
         {
-            if (Hit(side, skill.Damage, skill.Theme, i == 0) is { } hit)
+            if (Hit(side, skill.Damage, skill.Theme, i == 0, sure: skill.NeverMisses) is { } hit)
             {
                 landed = true;
                 hitWeakness |= hit.HitsWeakness;
@@ -166,6 +173,7 @@ public sealed partial class Duel
         }
 
         Unsettle(side, skill);
+        Haunt(side, skill);
         TakeResource(side, skill);
         RethinkIntent(side);
     }
@@ -177,7 +185,8 @@ public sealed partial class Duel
             || skill.WeakTurns > 0 || skill.Steals > 0 || skill.EmptiesFoe
             || skill.FoeNoHealingTurns > 0 || skill.SilentTurns > 0 || skill.RecoilTurns > 0
             || skill.IdleTurns > 0 || skill.FoeNoSkillTurns > 0 || skill.FadeStep > 0
-            || skill.CutsMaxWill > 0 || skill.DropsWillTo > 0 || skill.Scatters)
+            || skill.CutsMaxWill > 0 || skill.DropsWillTo > 0 || skill.Scatters
+            || skill.WoundDamage > 0 || skill.LockTurns > 0 || skill.TakesSkills > 0)
         {
             Add(BattleEventKind.Unshaken, side);
         }
@@ -259,6 +268,7 @@ public sealed partial class Duel
             GuardOnlyTurns = skill.GuardOnlyTurns > 0 ? skill.GuardOnlyTurns + 1 : 0,
             PuppetTurns = skill.PuppetTurns > 0 ? skill.PuppetTurns + 1 : 0,
             PuppetDamage = skill.PuppetDamage,
+            WeakTurns = skill.OwnWeakTurns,
             DodgeHits = skill.DodgeHits,
             CircleTurns = skill.CircleTurns,
             RegenBreaksAt = skill.RegenBreaksAt,
@@ -270,7 +280,10 @@ public sealed partial class Duel
             MirrorPercent = skill.MirrorPercent,
             DeferTurns = skill.DeferTurns,
             TruceTurns = skill.TruceTurns,
-            UntouchedTurns = skill.UntouchedTurns,
+            UntouchedTurns = Math.Max(skill.UntouchedTurns, skill.UnnoticedTurns),
+            Unnoticed = skill.UnnoticedTurns > 0,
+            UnsteadyPercent = skill.UnsteadyPercent,
+            DrainDamage = skill.DrainDamage,
             NoHealingTurns = skill.NoHealingTurns > 0 ? skill.NoHealingTurns + 1 : 0,
             BoostHits = skill.BoostHits,
             BoostPercent = skill.BoostPercent,
@@ -289,6 +302,7 @@ public sealed partial class Duel
             Steadfast = skill.Steadfast,
         });
         ShutIn(side, skill);
+        KeepStage(side, skill);
         actor.LosesNextTurn |= skill.LosesNextTurn;
         actor.Gain(skill.Gives);
         if (skill.LaterTurns > 0)
@@ -344,7 +358,7 @@ public sealed partial class Duel
     {
         if (!later.Backfires || !Of(Other(side)).Guarding)
         {
-            Hit(side, later.Damage, later.Theme);
+            Hit(side, later.Damage, later.Theme, steady: true);
             return;
         }
 
@@ -419,10 +433,17 @@ public sealed partial class Duel
         habit == StrikeHabit || (_skills.TryGetValue(habit, out var skill) && skill.IsAttack);
 
     /// <summary>Один удар. Возвращает null, если он прошёл мимо или вернулся к нападавшему.</summary>
-    private Hit? Hit(Side side, int damage, Theme theme, bool first = true)
+    /// <param name="side">Кто бьёт.</param>
+    /// <param name="damage">С какой силой.</param>
+    /// <param name="theme">Тема удара.</param>
+    /// <param name="first">Первый ли это удар приёма: только он задевает убеждённость.</param>
+    /// <param name="sure">Промахнуться нельзя.</param>
+    /// <param name="steady">Удар нанесён раньше, и нетвёрдая рука ему уже не помешает.</param>
+    private Hit? Hit(
+        Side side, int damage, Theme theme, bool first = true, bool sure = false, bool steady = false)
     {
         var (actor, target) = (Of(side), Of(Other(side)));
-        if (Misses(actor, target))
+        if ((!steady && Falters(actor) && !sure) || (!sure && Misses(actor, target)))
         {
             Add(BattleEventKind.Missed, side);
             return null;
@@ -512,7 +533,13 @@ public sealed partial class Duel
             return false;
         }
 
-        return actor.Profile.MissPercent > 0 && _random.Next(100) < actor.Profile.MissPercent;
+        if (actor.MissPercent == 0 || _random.Next(100) >= actor.MissPercent)
+        {
+            return false;
+        }
+
+        actor.AimBetter();
+        return true;
     }
 
     /// <summary>Сильный удар срывает шинель, и лечение обрывается.</summary>

@@ -72,6 +72,9 @@ public sealed record Skill
     /// <summary>Сколько ходов удары противника будут вдвое слабее.</summary>
     public int WeakTurns { get; init; }
 
+    /// <summary>Сколько ходов вдвое слабее будут и удары самого хозяина, считая текущий.</summary>
+    public int OwnWeakTurns { get; init; }
+
     /// <summary>Сколько ресурса приём отбирает у противника.</summary>
     public int Steals { get; init; }
 
@@ -269,6 +272,58 @@ public sealed record Skill
 
     /// <summary>Отложенный удар забирает всё, что хозяин успел вылечить противнику.</summary>
     public bool LaterTakesBack { get; init; }
+
+    /// <summary>Сколько воли за ход отнимает рана, пока противник не закроется.</summary>
+    public int WoundDamage { get; init; }
+
+    /// <summary>Какая доля всего, что отняла рана, бьёт ещё раз, в процентах, и до какого предела.</summary>
+    public int WoundAsDamage { get; init; }
+
+    public int WoundLimit { get; init; }
+
+    /// <summary>Сколько урона добавляет каждый разный приём, сыгранный за бой, и до какого предела.</summary>
+    public int PlayedDamage { get; init; }
+
+    public int PlayedLimit { get; init; }
+
+    /// <summary>Все приёмы, сыгранные раньше, до конца боя пропадают.</summary>
+    public bool ForgetsPlayed { get; init; }
+
+    /// <summary>Возвращает последнюю потраченную ульту другой книги.</summary>
+    public bool ReturnsUltimate { get; init; }
+
+    /// <summary>Как часто следующий удар хозяина уйдёт мимо, в процентах.</summary>
+    public int UnsteadyPercent { get; init; }
+
+    /// <summary>Попадает всегда, даже в того, кто уклоняется.</summary>
+    public bool NeverMisses { get; init; }
+
+    /// <summary>Сколько воли хозяин до конца боя теряет каждый ход.</summary>
+    public int DrainDamage { get; init; }
+
+    /// <summary>Противник до «Последнего слова» повторяет атаку, которую готовил.</summary>
+    public bool RepeatsIntent { get; init; }
+
+    /// <summary>На сколько ходов вперёд прыгает время: приближается всё, что в пути, и всё, что пройдёт.</summary>
+    public int SkipTurns { get; init; }
+
+    /// <summary>Приёмы, которые сами случатся в следующие ходы хозяина, по одному за ход.</summary>
+    public IReadOnlyList<string> Brings { get; init; } = [];
+
+    /// <summary>Сколько приёмов до конца боя теряет противник, начиная с самых дорогих.</summary>
+    public int TakesSkills { get; init; }
+
+    /// <summary>Хозяин до конца боя отдаёт одну свою книгу.</summary>
+    public bool LosesBook { get; init; }
+
+    /// <summary>Сколько ходов противник не может применить ничего дороже 1.</summary>
+    public int LockTurns { get; init; }
+
+    /// <summary>Сколько ходов хозяина не замечают; собственный удар его выдаёт.</summary>
+    public int UnnoticedTurns { get; init; }
+
+    /// <summary>Бьёт ли приём сразу, а не через несколько ходов.</summary>
+    public bool HitsNow => Damage > 0 || DamagePerResource > 0 || CopyPercent > 0;
 
     /// <summary>Нападает ли приём: такой нельзя применить, когда нападать запрещено.</summary>
     public bool IsAttack => Damage > 0 || DamagePerResource > 0 || LaterDamage > 0 || CopyPercent > 0;

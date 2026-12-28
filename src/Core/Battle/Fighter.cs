@@ -8,7 +8,11 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     // Столько раз подряд нужно убаюкать бойца, чтобы он уснул
     private const int SleepsAt = 3;
 
-    private readonly HashSet<string> _spentUltimates = [];
+    // Дешевле этого открывается и без ключа
+    private const int CheapCost = 1;
+
+    private readonly List<string> _spentUltimates = [];
+    private readonly HashSet<string> _gone = [];
     private readonly HashSet<string> _usedThisTurn = [];
     private readonly Dictionary<string, int> _uses = [];
     private List<Later> _pending = [];
@@ -94,6 +98,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     public bool CanUse(Skill skill) =>
         Resource >= CostOf(skill)
         && !_spentUltimates.Contains(skill.Id)
+        && !IsGone(skill)
+        && (Effects.LockTurns == 0 || CostOf(skill) <= CheapCost)
         && Effects is { GuardOnlyTurns: 0, NoSkillTurns: 0, StrikeOnlyTurns: 0, NoSkills: false }
         && MutedFor(skill) == 0
         && (!skill.TellsSecret || Secrets > 0)
@@ -109,6 +115,40 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     /// <summary>Потрачена ли ульта в этом бою.</summary>
     public bool HasSpent(Skill skill) => _spentUltimates.Contains(skill.Id);
+
+    /// <summary>Пропал ли приём до конца боя.</summary>
+    public bool IsGone(Skill skill) => _gone.Contains(skill.Id);
+
+    /// <summary>Сколько разных приёмов будет сыграно вместе с этим.</summary>
+    public int PlayedWith(Skill skill) => _uses.Keys.Append(skill.Id).Distinct().Count();
+
+    /// <summary>Как часто боец сейчас бьёт мимо, в процентах.</summary>
+    public int MissPercent { get; private set; } = profile.MissPercent;
+
+    /// <summary>Промахнувшись, боец целится точнее.</summary>
+    internal void AimBetter() => MissPercent = Math.Max(0, MissPercent - Profile.AimsBy);
+
+    /// <summary>Приёмы пропадают до конца боя. Возвращает, сколько пропало впервые.</summary>
+    internal int Forget(IEnumerable<string> skills) => skills.Count(_gone.Add);
+
+    /// <summary>Пропадает всё сыгранное, кроме самого этого приёма.</summary>
+    internal int ForgetPlayed(Skill except) => Forget(_uses.Keys.Where(id => id != except.Id));
+
+    /// <summary>Последняя потраченная ульта другой книги, которую ещё можно вернуть.</summary>
+    public string? LastUltimate(string ownBook, IReadOnlyDictionary<string, Skill> skills) =>
+        _spentUltimates.LastOrDefault(id => skills[id].Book != ownBook && !_gone.Contains(id));
+
+    /// <summary>Возвращает последнюю потраченную ульту другой книги; null, если возвращать нечего.</summary>
+    internal string? ReturnUltimate(string ownBook, IReadOnlyDictionary<string, Skill> skills)
+    {
+        var returned = LastUltimate(ownBook, skills);
+        if (returned is not null)
+        {
+            _spentUltimates.Remove(returned);
+        }
+
+        return returned;
+    }
 
     /// <summary>Платит за приём и возвращает, сколько ресурса ушло.</summary>
     internal int Pay(Skill skill)
@@ -293,7 +333,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Запоминает всё, что возвращает отмотка. Потраченные ульты не возвращаются.</summary>
     internal FighterMemory Remember() =>
         new(Will, MaxWill, Resource, Conviction, Effects, _pending, RisesLeft, Secrets, Grown,
-            Streak, Drowsiness, Lent, _blowsMet, LostInBattle, Candle, _muted);
+            Streak, Drowsiness, Lent, _blowsMet, LostInBattle, Candle, _muted, MissPercent);
 
     internal void Return(FighterMemory past)
     {
@@ -302,6 +342,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         (RisesLeft, Secrets, Grown, Streak) = (past.RisesLeft, past.Secrets, past.Grown, past.Streak);
         (Drowsiness, Lent, _blowsMet) = (past.Drowsiness, past.Lent, past.BlowsMet);
         (LostInBattle, Candle, _muted) = (past.LostInBattle, past.Candle, new(past.Muted));
+        MissPercent = past.MissPercent;
         (Guarding, Daze, LosesNextTurn, LostLately) = (false, Daze.None, false, 0);
     }
 
@@ -336,6 +377,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
             Lent = Lent,
             Slips = Slips,
             Candle = Candle,
+            Aim = Profile.AimsBy > 0 ? 100 - MissPercent : null,
         };
 }
 
@@ -356,4 +398,5 @@ internal sealed record FighterMemory(
     int BlowsMet,
     int LostInBattle,
     int? Candle,
-    IReadOnlyDictionary<string, int> Muted);
+    IReadOnlyDictionary<string, int> Muted,
+    int MissPercent);

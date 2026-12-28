@@ -176,6 +176,57 @@ public enum ShowKind
 
     /// <summary>Мёртвый садится в гробу.</summary>
     Coffin,
+
+    /// <summary>Чайка летит к противнику и падает.</summary>
+    Gull,
+
+    /// <summary>Шкаф открывается, а в нём чучело.</summary>
+    Wardrobe,
+
+    /// <summary>Занавес сходится и расходится.</summary>
+    Curtain,
+
+    /// <summary>Стулья в пустом зале опрокидываются.</summary>
+    Chairs,
+
+    /// <summary>Рюмка наполняется и дрожит.</summary>
+    Cordial,
+
+    /// <summary>Ружьё вешают на стену, а на него полотенце.</summary>
+    Gun,
+
+    /// <summary>Поезд проходит через весь экран.</summary>
+    Train,
+
+    /// <summary>Костяшки на счетах ходят туда и обратно.</summary>
+    Abacus,
+
+    /// <summary>Пар поднимается над остывающим чаем.</summary>
+    Steam,
+
+    /// <summary>Стрелки на треснувшем циферблате обгоняют время.</summary>
+    Dial,
+
+    /// <summary>Три сестры встают рядом.</summary>
+    Sisters,
+
+    /// <summary>Цветочки закрывают всё.</summary>
+    Blossoms,
+
+    /// <summary>Связка ключей поворачивается в замке.</summary>
+    Keyring,
+
+    /// <summary>Доски заколачивают дверь.</summary>
+    Boards,
+
+    /// <summary>Белый сад встаёт стеной.</summary>
+    Orchard,
+
+    /// <summary>Вспышка выстрела и дым.</summary>
+    Muzzle,
+
+    /// <summary>Вилка втыкается в скамью.</summary>
+    Fork,
 }
 
 /// <summary>Один слой зрелища.</summary>

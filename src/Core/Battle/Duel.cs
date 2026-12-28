@@ -70,6 +70,7 @@ public sealed partial class Duel
         TalksLeft = enemy.Talks;
         BlowsLeft = enemy.BlowsBeforeBreak;
         _moodTurns = Mood?.Turns ?? 0;
+        (_extraAsks, ReturnsLeft) = (enemy.ExtraAsks, enemy.Returns);
         Remember();
         PlanFirst();
         Foresee();
@@ -90,7 +91,9 @@ public sealed partial class Duel
     public bool ResistanceKnown { get; private set; }
 
     /// <summary>Можно ли сейчас выполнить действие.</summary>
-    public bool CanAct(PlayerAction action) => (Phase, action.Kind) switch
+    public bool CanAct(PlayerAction action) => !IsTaken(action) && IsAllowed(action);
+
+    private bool IsAllowed(PlayerAction action) => (Phase, action.Kind) switch
     {
         (BattlePhase.PlayerTurn, ActionKind.Guard) =>
             // Кому можно только бить, но бить нечем, тому остаётся закрыться
@@ -106,7 +109,8 @@ public sealed partial class Duel
             action.SkillId is { } id
             && Player.Profile.Skills.Contains(id)
             && Mood is not { MutesAll: true }
-            && CanUse(Side.Player, _skills[id]),
+            && CanUse(Side.Player, _skills[id])
+            && CanGive(action, _skills[id]),
         (BattlePhase.LastWord, ActionKind.Argue or ActionKind.Speak) => true,
         (BattlePhase.FinalChoice, ActionKind.Spare or ActionKind.Finish) => true,
         _ => false,
@@ -203,6 +207,8 @@ public sealed partial class Duel
             return;
         }
 
+        AnswerAsk();
+        Waste(Side.Player);
         Player.Recover();
         TakeEnemyTurn();
     }
@@ -225,6 +231,7 @@ public sealed partial class Duel
             }
         }
 
+        Enemy.Effects = Enemy.Effects with { Habit = null };
         Phase = BattlePhase.PlayerTurn;
         if (CheckEnd())
         {
@@ -283,6 +290,7 @@ public sealed partial class Duel
             return;
         }
 
+        Waste(Side.Enemy);
         Enemy.Recover();
         Enemy.Grow();
         Plan(guardedLastTurn);
@@ -316,6 +324,7 @@ public sealed partial class Duel
         TurnMood();
         Foresee();
         Remember();
+        Ask();
         Add(BattleEventKind.TurnStarted, Side.Player);
         if (Player.Effects.PuppetTurns > 0)
         {
@@ -361,6 +370,7 @@ public sealed partial class Duel
             Add(BattleEventKind.Swarmed, side, effects.SwarmDamage);
         }
 
+        Bleed(side);
         if (effects is { DeferTurns: 1, DeferredDamage: > 0 })
         {
             fighter.Hurt(effects.DeferredDamage);

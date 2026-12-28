@@ -757,5 +757,202 @@
     "name": "Исход: мёртвый встал",
     "knot": "el_dark",
     "skills": ["credo", "gaze"]
+  },
+  {
+    "group": "Чайка",
+    "name": "Вступление: ружьё",
+    "knot": "ce_prologue",
+    "skills": []
+  },
+  {
+    "group": "Чайка",
+    "name": "Часть 1: театр",
+    "knot": "cs_start",
+    "skills": []
+  },
+  {
+    "group": "Чайка",
+    "name": "Часть 2: лото",
+    "knot": "cs_lotto",
+    "skills": [
+      "gull"
+    ]
+  },
+  {
+    "group": "Чайка",
+    "name": "Часть 3: старая сцена",
+    "knot": "cs_garden",
+    "skills": [
+      "gull",
+      "stuffed_gull"
+    ]
+  },
+  {
+    "group": "Чайка",
+    "name": "Исход: доиграли",
+    "knot": "cs_light",
+    "skills": [
+      "gull",
+      "stuffed_gull"
+    ]
+  },
+  {
+    "group": "Чайка",
+    "name": "Исход: опять не посмотрели",
+    "knot": "cs_dark",
+    "skills": [
+      "gull",
+      "stuffed_gull"
+    ]
+  },
+  {
+    "group": "Дядя Ваня",
+    "name": "Часть 1: контора",
+    "knot": "uv_start",
+    "skills": []
+  },
+  {
+    "group": "Дядя Ваня",
+    "name": "Часть 2: лесничество",
+    "knot": "uv_forest",
+    "skills": [
+      "cordial"
+    ]
+  },
+  {
+    "group": "Дядя Ваня",
+    "name": "Часть 3: станция",
+    "knot": "uv_station",
+    "skills": [
+      "cordial",
+      "wall_gun"
+    ]
+  },
+  {
+    "group": "Дядя Ваня",
+    "name": "Бой: дядя Ваня",
+    "knot": "uv_fight",
+    "skills": [
+      "cordial",
+      "wall_gun"
+    ]
+  },
+  {
+    "group": "Дядя Ваня",
+    "name": "Исход: уехал",
+    "knot": "uv_light",
+    "skills": [
+      "cordial",
+      "wall_gun"
+    ]
+  },
+  {
+    "group": "Дядя Ваня",
+    "name": "Исход: по-старому",
+    "knot": "uv_third",
+    "skills": [
+      "cordial",
+      "wall_gun"
+    ]
+  },
+  {
+    "group": "Дядя Ваня",
+    "name": "Исход: попал",
+    "knot": "uv_dark",
+    "skills": [
+      "cordial",
+      "wall_gun"
+    ]
+  },
+  {
+    "group": "Три сестры",
+    "name": "Часть 1: гостиная",
+    "knot": "ts_start",
+    "skills": []
+  },
+  {
+    "group": "Три сестры",
+    "name": "Часть 2: комната Ирины",
+    "knot": "ts_room",
+    "skills": [
+      "all_same"
+    ]
+  },
+  {
+    "group": "Три сестры",
+    "name": "Часть 3: аллея",
+    "knot": "ts_garden",
+    "skills": [
+      "all_same",
+      "clock"
+    ]
+  },
+  {
+    "group": "Три сестры",
+    "name": "Бой: Наталья Ивановна",
+    "knot": "ts_fight",
+    "skills": [
+      "all_same",
+      "clock"
+    ]
+  },
+  {
+    "group": "Три сестры",
+    "name": "Исход: жить здесь",
+    "knot": "ts_light",
+    "skills": [
+      "all_same",
+      "clock"
+    ]
+  },
+  {
+    "group": "Три сестры",
+    "name": "Исход: дом Наташи",
+    "knot": "ts_dark",
+    "skills": [
+      "all_same",
+      "clock"
+    ]
+  },
+  {
+    "group": "Вишнёвый сад",
+    "name": "Часть 1: веранда",
+    "knot": "co_start",
+    "skills": []
+  },
+  {
+    "group": "Вишнёвый сад",
+    "name": "Часть 2: крокет",
+    "knot": "co_croquet",
+    "skills": [
+      "keys"
+    ]
+  },
+  {
+    "group": "Вишнёвый сад",
+    "name": "Часть 3: дом",
+    "knot": "co_house",
+    "skills": [
+      "keys",
+      "forgotten"
+    ]
+  },
+  {
+    "group": "Вишнёвый сад",
+    "name": "Исход: вернулись",
+    "knot": "co_light",
+    "skills": [
+      "keys",
+      "forgotten"
+    ]
+  },
+  {
+    "group": "Вишнёвый сад",
+    "name": "Исход: отправили",
+    "knot": "co_dark",
+    "skills": [
+      "keys",
+      "forgotten"
+    ]
   }
 ]

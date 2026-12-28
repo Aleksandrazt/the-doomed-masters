@@ -102,6 +102,39 @@ public enum BattleEventKind
 
     /// <summary>Отложенное лечение пропало: его не дождались.</summary>
     LaterLost,
+
+    /// <summary>Рана взяла своё; величина — сколько.</summary>
+    WoundBled,
+
+    /// <summary>Закрылся, и рана затянулась.</summary>
+    WoundClosed,
+
+    /// <summary>Противник закончил ход с полным запасом и часть упустил; величина — сколько.</summary>
+    Wasted,
+
+    /// <summary>Время прыгнуло вперёд.</summary>
+    TimeJumped,
+
+    /// <summary>Дорогое заперто на ключ.</summary>
+    Locked,
+
+    /// <summary>Приёмы пропали до конца боя; величина — сколько.</summary>
+    SkillsGone,
+
+    /// <summary>Потраченную ульту можно применить снова.</summary>
+    UltimateReturned,
+
+    /// <summary>Отныне противник делает одно и то же.</summary>
+    HabitSet,
+
+    /// <summary>Игрок не уступил, и противник отступил.</summary>
+    AskRefused,
+
+    /// <summary>Игрок уступил, и действие у него забрали.</summary>
+    ActionTaken,
+
+    /// <summary>Отнятое действие вернулось.</summary>
+    ActionReturned,
     Finished,
 }
 
@@ -130,6 +163,9 @@ public sealed record FighterSnapshot(
 
     /// <summary>Увернётся ли боец от следующего удара.</summary>
     public bool Slips { get; init; }
+
+    /// <summary>Насколько точно целится тот, кто учится на промахах, в процентах; null — обычный боец.</summary>
+    public int? Aim { get; init; }
 
     /// <summary>Сколько ходов осталось гореть свече; null, если свечи нет.</summary>
     public int? Candle { get; init; }

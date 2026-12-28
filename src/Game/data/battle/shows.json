@@ -799,5 +799,339 @@
       { "kind": "wash", "color": "18202c", "seconds": 1.9 },
       { "kind": "gaze", "color": "9ab0c4", "seconds": 1.8 }
     ]
+  },
+  "gull": {
+    "sound": "strike",
+    "pause": 1.1,
+    "layers": [
+      {
+        "kind": "gull",
+        "color": "e8ecf0",
+        "seconds": 1.7
+      },
+      {
+        "kind": "fall",
+        "color": "e8ecf0",
+        "count": 16,
+        "delay": 0.7,
+        "seconds": 1.4
+      }
+    ]
+  },
+  "stuffed_gull": {
+    "sound": "axe",
+    "pause": 1.2,
+    "layers": [
+      {
+        "kind": "wardrobe",
+        "color": "5a4030",
+        "seconds": 2.0
+      },
+      {
+        "kind": "slash",
+        "color": "c8a878",
+        "count": 2,
+        "delay": 0.8,
+        "seconds": 0.9
+      }
+    ]
+  },
+  "curtain": {
+    "sound": "bell",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "curtain",
+        "color": "7a2430",
+        "seconds": 2.8
+      },
+      {
+        "kind": "rays",
+        "color": "e8c878",
+        "count": 9,
+        "delay": 0.8,
+        "seconds": 1.8
+      }
+    ]
+  },
+  "empty_hall": {
+    "sound": "axe",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "0c0a12",
+        "seconds": 2.8
+      },
+      {
+        "kind": "chairs",
+        "color": "8a6a4a",
+        "count": 14,
+        "seconds": 2.6
+      }
+    ]
+  },
+  "cordial": {
+    "sound": "heal",
+    "pause": 1.0,
+    "layers": [
+      {
+        "kind": "cordial",
+        "color": "9a2438",
+        "onSelf": true,
+        "seconds": 1.8
+      },
+      {
+        "kind": "rise",
+        "color": "d88a60",
+        "onSelf": true,
+        "count": 14,
+        "seconds": 1.6
+      }
+    ]
+  },
+  "wall_gun": {
+    "sound": "guard",
+    "pause": 1.2,
+    "layers": [
+      {
+        "kind": "gun",
+        "color": "8a6440",
+        "seconds": 2.2
+      }
+    ]
+  },
+  "left": {
+    "sound": "bell",
+    "pause": 1.4,
+    "layers": [
+      {
+        "kind": "train",
+        "color": "2a2a34",
+        "seconds": 2.6
+      },
+      {
+        "kind": "smoke",
+        "color": "c8c8d0",
+        "onSelf": true,
+        "count": 12,
+        "seconds": 2.2
+      }
+    ]
+  },
+  "as_before": {
+    "sound": "guard",
+    "pause": 1.3,
+    "layers": [
+      {
+        "kind": "abacus",
+        "color": "a07848",
+        "count": 5,
+        "seconds": 2.4
+      }
+    ]
+  },
+  "he_hit": {
+    "sound": "axe",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "050508",
+        "seconds": 2.0
+      },
+      {
+        "kind": "shards",
+        "color": "c83040",
+        "count": 26,
+        "delay": 1.0,
+        "seconds": 1.4
+      }
+    ]
+  },
+  "all_same": {
+    "sound": "guard",
+    "pause": 0.9,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "5a5a66",
+        "seconds": 1.8
+      },
+      {
+        "kind": "steam",
+        "color": "d0d0d8",
+        "onSelf": true,
+        "count": 6,
+        "seconds": 1.8
+      }
+    ]
+  },
+  "clock": {
+    "sound": "bell",
+    "pause": 1.3,
+    "layers": [
+      {
+        "kind": "dial",
+        "color": "e8e0d0",
+        "seconds": 2.2
+      }
+    ]
+  },
+  "sisters": {
+    "sound": "heal",
+    "pause": 1.4,
+    "layers": [
+      {
+        "kind": "sisters",
+        "color": "d8c8b0",
+        "onSelf": true,
+        "count": 3,
+        "seconds": 2.6
+      }
+    ]
+  },
+  "flowers": {
+    "sound": "choice",
+    "pause": 1.4,
+    "layers": [
+      {
+        "kind": "blossoms",
+        "color": "d87aa0",
+        "count": 26,
+        "seconds": 2.6
+      }
+    ]
+  },
+  "keys": {
+    "sound": "guard",
+    "pause": 1.0,
+    "layers": [
+      {
+        "kind": "keyring",
+        "color": "c9a054",
+        "seconds": 1.7
+      },
+      {
+        "kind": "ring",
+        "color": "c9a054",
+        "delay": 0.6,
+        "seconds": 1.0
+      }
+    ]
+  },
+  "forgotten": {
+    "sound": "bell",
+    "pause": 1.2,
+    "layers": [
+      {
+        "kind": "boards",
+        "color": "6a5a48",
+        "onSelf": true,
+        "count": 5,
+        "seconds": 2.4
+      }
+    ]
+  },
+  "came_back": {
+    "sound": "heal",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "door",
+        "color": "e8c070",
+        "onSelf": true,
+        "seconds": 2.4
+      },
+      {
+        "kind": "fall",
+        "color": "f4eef0",
+        "onSelf": true,
+        "count": 24,
+        "seconds": 2.4
+      }
+    ]
+  },
+  "sent_away": {
+    "sound": "bell",
+    "pause": 1.4,
+    "layers": [
+      {
+        "kind": "orchard",
+        "color": "f0e8ee",
+        "onSelf": true,
+        "count": 9,
+        "seconds": 2.8
+      }
+    ]
+  },
+  "sister_masha": {
+    "sound": "strike",
+    "pause": 0.8,
+    "layers": [
+      {
+        "kind": "slash",
+        "color": "3a3a48",
+        "count": 2,
+        "seconds": 1.0
+      }
+    ]
+  },
+  "sister_irina": {
+    "sound": "heal",
+    "pause": 0.8,
+    "layers": [
+      {
+        "kind": "rise",
+        "color": "f0ece0",
+        "onSelf": true,
+        "count": 16,
+        "seconds": 1.4
+      }
+    ]
+  },
+  "shot": {
+    "sound": "axe",
+    "pause": 1.1,
+    "layers": [
+      {
+        "kind": "muzzle",
+        "color": "f0b060",
+        "onSelf": true,
+        "seconds": 1.0
+      },
+      {
+        "kind": "shards",
+        "color": "a0a0a8",
+        "count": 14,
+        "delay": 0.4,
+        "seconds": 1.0
+      }
+    ]
+  },
+  "fork": {
+    "sound": "strike",
+    "pause": 0.9,
+    "layers": [
+      {
+        "kind": "fork",
+        "color": "c8ccd4",
+        "count": 1,
+        "seconds": 1.4
+      }
+    ]
+  },
+  "for_sophie": {
+    "sound": "heal",
+    "pause": 0.9,
+    "layers": [
+      {
+        "kind": "blossoms",
+        "color": "e0a0b8",
+        "onSelf": true,
+        "count": 12,
+        "seconds": 1.5
+      }
+    ]
   }
 }

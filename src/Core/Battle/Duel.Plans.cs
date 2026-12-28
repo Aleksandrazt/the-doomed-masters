@@ -35,6 +35,7 @@ public sealed partial class Duel
     {
         EnemyIntent = Enemy.Effects.SilentTurns > 1 ? LostHabit
             : Player.Effects.TruceTurns > 1 ? WaitHabit
+            : Enemy.Effects.Habit is { } habit ? IsPossible(habit, false) ? habit : LastResort
             : Enemy.Profile.EchoPercent > 0 ? Repeat(guardedLastTurn)
             : PickIntent(guardedLastTurn);
         if (Enemy.Profile.LiePercent > 0 && EnemyIntent is not (WaitHabit or LostHabit))
@@ -100,6 +101,17 @@ public sealed partial class Duel
         {
             Add(BattleEventKind.TruceCalled, Side.Player);
             (EnemyIntent, _claim) = (WaitHabit, null);
+        }
+
+        if (skill.RepeatsIntent)
+        {
+            Enemy.Effects = Enemy.Effects with { Habit = EnemyIntent };
+            Add(BattleEventKind.HabitSet, Side.Enemy);
+        }
+
+        if (skill.SkipTurns > 0)
+        {
+            JumpAhead(skill.SkipTurns);
         }
 
         if (skill.RewindTurns > 0)

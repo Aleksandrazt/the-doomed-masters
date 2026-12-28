@@ -38,6 +38,10 @@ public partial class YardScreen : Control
         ["black_masks"] = (new(420, 660), Mirror),
         ["thought_book"] = (new(1250, 660), Mirror),
         ["eleazar_book"] = (new(1610, 712), Mirror),
+        ["seagull"] = (new(105, 716), new(230, 560)),
+        ["uncle_vanya"] = (new(465, 690), new(590, 540)),
+        ["three_sisters"] = (new(1205, 690), new(1330, 540)),
+        ["cherry_orchard"] = (new(1565, 716), new(1690, 560)),
     };
 
     private static readonly Dictionary<string, Vector2> FarDoors = new()
@@ -47,6 +51,7 @@ public partial class YardScreen : Control
         ["tolstoy"] = new(850, 700),
         ["gorky"] = new(850, 762),
         ["andreev"] = new(850, 762),
+        ["chekhov"] = new(850, 762),
     };
 
     // Что Толстой решил не выносить во вступлении и где это стоит
@@ -65,7 +70,11 @@ public partial class YardScreen : Control
         ["tolstoy"] = FurnishHall,
         ["gorky"] = (backdrop, _, marks) => backdrop.ShowFires(marks),
         ["andreev"] = (backdrop, _, marks) => backdrop.ShowMirror(marks, Mirror),
+        ["chekhov"] = (backdrop, _, marks) => backdrop.ShowSets(marks),
     };
+
+    // Здесь на виду и то, что ещё не пройдено
+    private static readonly HashSet<string> ShowsAll = ["chekhov"];
 
     private readonly GameData _data;
     private readonly RouteProgress _progress;
@@ -90,7 +99,7 @@ public partial class YardScreen : Control
     /// <summary>Показывает на фоне следы пройденных книг, светлые и тёмные.</summary>
     public static void Decorate(Backdrop backdrop, GameData data, RouteProgress progress) =>
         Marks[progress.Hero](backdrop, progress, data.QuestsOf(progress.Hero)
-            .Where(q => progress.IsFinished(q.Id))
+            .Where(q => ShowsAll.Contains(progress.Hero) || progress.IsFinished(q.Id))
             .Select(q => new BookMark(
                 q.Id, Places[q.Id].Mark, progress.OutcomeOf(q))));
 

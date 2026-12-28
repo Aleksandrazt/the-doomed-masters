@@ -29,6 +29,7 @@ public partial class NovelScreen : Control
     private Portrait _other = null!;
     private VeiledPortrait _recalled = null!;
     private SceneVeil _veil = null!;
+    private MotherClock _clock = null!;
     private Label _hint = null!;
     private Label _speaker = null!;
     private Label _text = null!;
@@ -79,6 +80,7 @@ public partial class NovelScreen : Control
         _other = new Portrait().At(1210, 130, 690, 920).In(this);
         _recalled = new VeiledPortrait().At(745, 90, 430, 573).In(this);
         _veil = new SceneVeil().In(this);
+        _clock = new MotherClock().At(1790, 130, 0, 0).In(this);
         _plate = Kit.Plate(0.9f).In(this);
         _speaker = Kit.Text("", 34, Kit.Gold, Kit.Bold).In(this);
         _text = Kit.Text("", 34).In(this);
@@ -234,6 +236,9 @@ public partial class NovelScreen : Control
                 return false;
             case "veil":
                 _veil.Cover(VeilRequest.Parse(command.Argument));
+                return false;
+            case "clock":
+                _clock.Show(ClockRequest.Parse(command.Argument));
                 return false;
             case "quiet":
                 FallSilent();

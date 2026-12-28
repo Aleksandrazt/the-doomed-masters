@@ -160,6 +160,15 @@ public partial class Backdrop : Control
     /// <summary>Вешает зеркало: в нём видны и пройденные книги, и те, что ещё ждут.</summary>
     public void ShowMirror(IEnumerable<BookMark> marks, Vector2 place) => Mark(new StudyMirror(marks), place);
 
+    /// <summary>Расставляет на сцене декорации: и пройденных книг, и тех, что ещё ждут.</summary>
+    public void ShowSets(IEnumerable<BookMark> sets)
+    {
+        foreach (var set in sets)
+        {
+            Mark(new StageSet(set.Book, set.Outcome), set.Place);
+        }
+    }
+
     private void Mark(Control mark, Vector2 place) =>
         mark.At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
 

@@ -152,7 +152,7 @@ public class SaveTests
 
     [Theory]
     [InlineData("")]
-    [InlineData("chekhov")]
+    [InlineData("pushkin")]
     public void Сохранение_ненаписанного_рута_объясняет_себя(string hero) =>
         Assert.Throws<InvalidDataException>(
             () => RouteProgress.From(new SaveData { Hero = hero }, TestData.Game));

@@ -9,7 +9,7 @@ public class StoryTests
     private const int MaxLineLength = 260;
     private const int MaxOptionLength = 48;
     private static readonly string[] Commands =
-        ["scene", "title", "black", "phase", "recall", "veil", "quiet"];
+        ["scene", "title", "black", "phase", "recall", "veil", "quiet", "clock"];
 
     public static TheoryData<string, string> Routes()
     {
@@ -43,7 +43,8 @@ public class StoryTests
         // У «Преступления», «Вия» и «Анны Карениной» исход решает бой, у остальных — выборы в сценах
         var decidedInBattle = (id == "crime" && battleResult != "talked") || id is "viy" or "anna"
             || (id == "izergil" && battleResult == "alike");
-        var outcomes = quest.OtherDark is null ? 2 : 3;
+        // У «Дяди Вани» один исход без боя, а два других делит между собой бой
+        var outcomes = quest.OtherDark is null || id == "uncle_vanya" ? 2 : 3;
         Assert.Equal(decidedInBattle ? 1 : outcomes, ultimates.Count);
     }
 
@@ -227,6 +228,13 @@ public class StoryTests
     [InlineData("th_after", "th_hard", 1, 0, "my_castle")]
     [InlineData("th_after", "th_hard", 2, 0, "in_spite")]
     [InlineData("th_after", "th_hard", 4, 1, "my_castle")]
+    [InlineData("cs_play", "cs_held", 1, 0, "empty_hall")]
+    [InlineData("cs_play", "cs_held", 2, 0, "curtain")]
+    [InlineData("cs_play", "cs_held", 5, 1, "empty_hall")]
+    [InlineData("ts_after", "ts_past", 1, 0, "sisters")]
+    [InlineData("ts_after", "ts_past", 2, 0, "flowers")]
+    [InlineData("co_house", "co_small", 1, 0, "sent_away")]
+    [InlineData("co_house", "co_small", 2, 0, "came_back")]
     public void Книгу_решает_последний_выбор_и_то_что_было_до_него(
         string knot, string counter, int count, int answer, string skill)
     {
@@ -305,6 +313,51 @@ public class StoryTests
     }
 
     [Theory]
+    [InlineData(3, true, 0, "won", "left")]
+    [InlineData(3, true, 1, "won", "as_before")]
+    [InlineData(3, false, 0, "won", "as_before")]
+    [InlineData(2, true, 0, "won", "as_before")]
+    [InlineData(3, false, 0, "lost", "he_hit")]
+    [InlineData(5, true, 1, "lost", "he_hit")]
+    public void Ваня_уезжает_если_счёт_сошёлся_и_его_спросили(
+        int accurate, bool sale, int answer, string result, string skill)
+    {
+        var story = TestData.Story();
+        story.Start("uv_station");
+        story.Set("uv_true", accurate);
+        story.Set("uv_sale", sale);
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            if (step is StoryChoices)
+            {
+                story.Choose(answer);
+            }
+            else if (step is StoryCommand { Name: "battle" })
+            {
+                story.Set("battle_result", result);
+            }
+        }
+        while (step is not StoryCommand { Name: "unlock" });
+
+        Assert.Equal(skill, ((StoryCommand)step).Argument);
+    }
+
+    [Theory]
+    [InlineData("0 0", 0, 0)]
+    [InlineData("1 2", 1, 2)]
+    public void Часы_понимают_сколько_каких_осколков(string argument, int past, int now) =>
+        Assert.Equal(new ClockRequest(past, now), ClockRequest.Parse(argument));
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("2 2")]
+    [InlineData("-1 1")]
+    public void Непонятные_часы_называют_ошибку(string argument) =>
+        Assert.Throws<InvalidDataException>(() => ClockRequest.Parse(argument));
+
+    [Theory]
     [InlineData("laugh 3", VeilKind.Laugh, 3)]
     [InlineData("hush 99", VeilKind.Hush, VeilRequest.Strongest)]
     [InlineData("bars 0", VeilKind.None, 0)]
@@ -360,6 +413,7 @@ public class StoryTests
     [InlineData("rl_fight_laugh")]
     [InlineData("th_fight")]
     [InlineData("el_fight")]
+    [InlineData("ts_fight")]
     public void Проиграть_можно_сколько_угодно_раз(string knot)
     {
         var story = TestData.Story();
@@ -518,6 +572,10 @@ public class StoryTests
                     if (command.Name == "veil")
                     {
                         VeilRequest.Parse(command.Argument);
+                    }
+                    else if (command.Name == "clock")
+                    {
+                        ClockRequest.Parse(command.Argument);
                     }
 
                     break;

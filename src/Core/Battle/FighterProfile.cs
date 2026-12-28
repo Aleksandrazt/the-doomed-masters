@@ -126,6 +126,27 @@ public sealed record FighterProfile
     /// <summary>Сколько воли за ход теряют оба, когда свеча догорела.</summary>
     public int CandleDamage { get; init; }
 
+    /// <summary>На сколько процентов точнее боец целится после каждого промаха.</summary>
+    public int AimsBy { get; init; }
+
+    /// <summary>На сколько процентов точнее он целится за каждую ошибку игрока в сценах.</summary>
+    public int AimPerEdge { get; init; }
+
+    /// <summary>Черта «Упущенное»: сколько запаса теряет противник, закончивший ход с полным.</summary>
+    public int WasteTakes { get; init; }
+
+    /// <summary>Раз во сколько ходов боец просит уступить ему одно действие; 0 — не просит.</summary>
+    public int AsksEvery { get; init; }
+
+    /// <summary>Сколько раз боец попросит вне очереди.</summary>
+    public int ExtraAsks { get; init; }
+
+    /// <summary>Сколько уступленных действий вернётся к игроку само.</summary>
+    public int Returns { get; init; }
+
+    /// <summary>Чем боец объясняет просьбу: по виду действия, «strike», «guard», «read» или «skill».</summary>
+    public IReadOnlyDictionary<string, string> Asks { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Подсказка, как с ним драться.</summary>
     public string Hint { get; init; } = "";
 
@@ -160,6 +181,8 @@ public sealed record FighterProfile
         EdgeKind.Rises => this with { Rises = Rises + edge },
         EdgeKind.Truths => this with { Truths = edge },
         EdgeKind.Will => this with { Will = Will + (WillPerEdge * edge) },
+        EdgeKind.Aim => this with { MissPercent = Math.Max(0, MissPercent - (AimPerEdge * edge)) },
+        EdgeKind.Asks => this with { ExtraAsks = edge, Returns = Math.Max(0, Returns - edge) },
         EdgeKind.FewerTalks => this with { Talks = Math.Max(1, Talks - edge) },
         _ => this,
     };
