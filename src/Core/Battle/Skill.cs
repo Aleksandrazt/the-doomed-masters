@@ -200,6 +200,73 @@ public sealed record Skill
     /// <summary>Клонит противника в сон: третий раз подряд отнимает у него ход.</summary>
     public bool Lulls { get; init; }
 
+    /// <summary>Сколько ходов каждая атака противника ранит его самого и насколько.</summary>
+    public int RecoilTurns { get; init; }
+
+    public int RecoilDamage { get; init; }
+
+    /// <summary>Сколько ходов противник теряет волю, если не нападает, и сколько.</summary>
+    public int IdleTurns { get; init; }
+
+    public int IdleDamage { get; init; }
+
+    /// <summary>Сколько ходов воля хозяина не падает ниже единицы.</summary>
+    public int UndyingTurns { get; init; }
+
+    /// <summary>Сколько ходов противник обходится без приёмов.</summary>
+    public int FoeNoSkillTurns { get; init; }
+
+    /// <summary>Хозяин до конца боя обходится без приёмов.</summary>
+    public bool NoSkills { get; init; }
+
+    /// <summary>Сколько воли за ход забирает у хозяина тот, кто бьётся рядом.</summary>
+    public int AllyToll { get; init; }
+
+    /// <summary>Сколько ходов часть урона по хозяину достаётся противнику и какая, в процентах.</summary>
+    public int ShareTurns { get; init; }
+
+    public int SharePercent { get; init; }
+
+    /// <summary>Какая доля всей воли, потерянной за бой, прибавляется к урону, в процентах.</summary>
+    public int LostAsDamage { get; init; }
+
+    /// <summary>Больше этого числа потерянная воля к урону не прибавит.</summary>
+    public int LostLimit { get; init; }
+
+    /// <summary>Противник сделает не то, что готовил, а случайное другое.</summary>
+    public bool Scatters { get; init; }
+
+    /// <summary>Хозяин закрывается вместе с приёмом.</summary>
+    public bool Guards { get; init; }
+
+    /// <summary>Сколько следующих защит подряд лечат хозяина и насколько. Другое действие это обрывает.</summary>
+    public int VigilTurns { get; init; }
+
+    public int VigilHeal { get; init; }
+
+    /// <summary>Сколько ходов приёмы хозяина ничего не стоят, считая этот.</summary>
+    public int FreeSkillTurns { get; init; }
+
+    /// <summary>Сколько ходов хозяин может только бить, считая этот.</summary>
+    public int StrikeOnlyTurns { get; init; }
+
+    /// <summary>Отложенное лечение не придёт, если хозяин вылечится раньше.</summary>
+    public bool LaterBreaksOnHeal { get; init; }
+
+    /// <summary>На сколько процентов слабее противник бьёт с каждым ходом и до какого предела.</summary>
+    public int FadeStep { get; init; }
+
+    public int FadeLimit { get; init; }
+
+    /// <summary>До конца боя дурные эффекты противника на хозяина не ложатся.</summary>
+    public bool Steadfast { get; init; }
+
+    /// <summary>До какой доли полной воли она падает у обоих, в процентах; 0 — не падает.</summary>
+    public int DropsWillTo { get; init; }
+
+    /// <summary>Насколько приём снижает предел воли противника, если тот не закрылся.</summary>
+    public int CutsMaxWill { get; init; }
+
     /// <summary>Отложенный удар забирает всё, что хозяин успел вылечить противнику.</summary>
     public bool LaterTakesBack { get; init; }
 

@@ -6,6 +6,9 @@ public enum QuestOutcome
     None,
     Light,
     Dark,
+
+    /// <summary>Второй тёмный исход: есть у книг, где ошибиться можно в обе стороны.</summary>
+    OtherDark,
 }
 
 /// <summary>Квест одной книги: дверь в мире писателя, приёмы и противник.</summary>
@@ -18,6 +21,7 @@ public enum QuestOutcome
 /// <param name="Dark">Ульта за тёмный исход.</param>
 /// <param name="Enemy">Противник, бой с которым можно повторить в памяти.</param>
 /// <param name="Scene">Место этого боя.</param>
+/// <param name="OtherDark">Ульта за второй тёмный исход; null, если он один.</param>
 public sealed record Quest(
     string Id,
     string Author,
@@ -27,9 +31,10 @@ public sealed record Quest(
     string? Light,
     string? Dark,
     string? Enemy,
-    string Scene)
+    string Scene,
+    string? OtherDark = null)
 {
     /// <summary>Все приёмы книги.</summary>
     public IEnumerable<string> Skills =>
-        Phases.Concat(new[] { Light, Dark }.OfType<string>());
+        Phases.Concat(new[] { Light, Dark, OtherDark }.OfType<string>());
 }

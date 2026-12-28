@@ -51,7 +51,7 @@ public sealed partial class Duel
     private string Repeat(bool guardedLastTurn) => _lastAction switch
     {
         { Kind: ActionKind.Guard } when !guardedLastTurn => GuardHabit,
-        { Kind: ActionKind.Skill, SkillId: { } id } => id,
+        { Kind: ActionKind.Skill, SkillId: { } id } when Enemy.Effects.NoSkillTurns == 0 => id,
         _ => StrikeHabit,
     };
 

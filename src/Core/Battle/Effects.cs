@@ -107,6 +107,53 @@ public sealed record Effects
 
     public int AllyDamage { get; init; }
 
+    /// <summary>Сколько ходов каждая атака бойца ранит его самого и насколько.</summary>
+    public int RecoilTurns { get; init; }
+
+    public int RecoilDamage { get; init; }
+
+    /// <summary>Сколько ходов боец теряет волю, если не нападает, и сколько.</summary>
+    public int IdleTurns { get; init; }
+
+    public int IdleDamage { get; init; }
+
+    /// <summary>Сколько ходов часть урона по бойцу достаётся противнику и какая, в процентах.</summary>
+    public int ShareTurns { get; init; }
+
+    public int SharePercent { get; init; }
+
+    /// <summary>Сколько ещё защит подряд лечат бойца и насколько.</summary>
+    public int VigilTurns { get; init; }
+
+    public int VigilHeal { get; init; }
+
+    /// <summary>Сколько ходов воля бойца не падает ниже единицы.</summary>
+    public int UndyingTurns { get; init; }
+
+    /// <summary>Сколько ходов боец не может применять приёмы.</summary>
+    public int NoSkillTurns { get; init; }
+
+    /// <summary>Сколько ходов приёмы бойца ничего не стоят.</summary>
+    public int FreeSkillTurns { get; init; }
+
+    /// <summary>Сколько ходов боец может только бить.</summary>
+    public int StrikeOnlyTurns { get; init; }
+
+    /// <summary>До конца боя боец обходится без приёмов.</summary>
+    public bool NoSkills { get; init; }
+
+    /// <summary>Сколько воли за ход забирает тот, кто бьётся рядом.</summary>
+    public int AllyToll { get; init; }
+
+    /// <summary>На сколько процентов слабее бьёт боец, на сколько это растёт за ход и до какого предела.</summary>
+    public int FadePercent { get; init; }
+
+    public int FadeStep { get; init; }
+    public int FadeLimit { get; init; }
+
+    /// <summary>До конца боя дурные эффекты противника на бойца не ложатся.</summary>
+    public bool Steadfast { get; init; }
+
     /// <summary>Тот же набор после атаки: усиление тратится, а за ним приходит усталость.</summary>
     internal Effects AfterAttack() => BoostHits switch
     {
@@ -131,7 +178,11 @@ public sealed record Effects
         { SkillToll: > 0 } => this with { SkillToll = 0 },
         { SwarmTurns: > 0 } => this with { SwarmTurns = 0, SwarmDamage = 0 },
         { GuardOnlyTurns: > 0 } => this with { GuardOnlyTurns = 0 },
+        { NoSkillTurns: > 0 } => this with { NoSkillTurns = 0 },
         { WeakTurns: > 0 } => this with { WeakTurns = 0 },
+        { FadeStep: > 0 } => this with { FadePercent = 0, FadeStep = 0, FadeLimit = 0 },
+        { RecoilTurns: > 0 } => this with { RecoilTurns = 0, RecoilDamage = 0 },
+        { IdleTurns: > 0 } => this with { IdleTurns = 0, IdleDamage = 0 },
         _ => this,
     };
 
@@ -149,6 +200,15 @@ public sealed record Effects
         PuppetDamage = 0,
         NoHealingTurns = 0,
         SilentTurns = 0,
+        NoSkillTurns = 0,
+        NoSkills = false,
+        FadePercent = 0,
+        FadeStep = 0,
+        FadeLimit = 0,
+        RecoilTurns = 0,
+        RecoilDamage = 0,
+        IdleTurns = 0,
+        IdleDamage = 0,
     };
 
     /// <summary>Соединяет два набора, оставляя сильнейшее.</summary>
@@ -187,6 +247,24 @@ public sealed record Effects
         SilentTurns = Math.Max(SilentTurns, other.SilentTurns),
         AllyTurns = Math.Max(AllyTurns, other.AllyTurns),
         AllyDamage = Math.Max(AllyDamage, other.AllyDamage),
+        RecoilTurns = Math.Max(RecoilTurns, other.RecoilTurns),
+        RecoilDamage = Math.Max(RecoilDamage, other.RecoilDamage),
+        IdleTurns = Math.Max(IdleTurns, other.IdleTurns),
+        IdleDamage = Math.Max(IdleDamage, other.IdleDamage),
+        ShareTurns = Math.Max(ShareTurns, other.ShareTurns),
+        SharePercent = Math.Max(SharePercent, other.SharePercent),
+        VigilTurns = Math.Max(VigilTurns, other.VigilTurns),
+        VigilHeal = Math.Max(VigilHeal, other.VigilHeal),
+        UndyingTurns = Math.Max(UndyingTurns, other.UndyingTurns),
+        NoSkillTurns = Math.Max(NoSkillTurns, other.NoSkillTurns),
+        FreeSkillTurns = Math.Max(FreeSkillTurns, other.FreeSkillTurns),
+        StrikeOnlyTurns = Math.Max(StrikeOnlyTurns, other.StrikeOnlyTurns),
+        NoSkills = NoSkills || other.NoSkills,
+        AllyToll = Math.Max(AllyToll, other.AllyToll),
+        FadePercent = Math.Max(FadePercent, other.FadePercent),
+        FadeStep = Math.Max(FadeStep, other.FadeStep),
+        FadeLimit = Math.Max(FadeLimit, other.FadeLimit),
+        Steadfast = Steadfast || other.Steadfast,
     };
 
     /// <summary>Отсчитывает прошедший ход; закончившееся исчезает.</summary>
@@ -213,5 +291,19 @@ public sealed record Effects
         SilentTurns = Math.Max(0, SilentTurns - 1),
         AllyTurns = Math.Max(0, AllyTurns - 1),
         AllyDamage = AllyTurns > 1 ? AllyDamage : 0,
+        RecoilTurns = Math.Max(0, RecoilTurns - 1),
+        RecoilDamage = RecoilTurns > 1 ? RecoilDamage : 0,
+        IdleTurns = Math.Max(0, IdleTurns - 1),
+        IdleDamage = IdleTurns > 1 ? IdleDamage : 0,
+        ShareTurns = Math.Max(0, ShareTurns - 1),
+        SharePercent = ShareTurns > 1 ? SharePercent : 0,
+        VigilTurns = Math.Max(0, VigilTurns - 1),
+        VigilHeal = VigilTurns > 1 ? VigilHeal : 0,
+        UndyingTurns = Math.Max(0, UndyingTurns - 1),
+        NoSkillTurns = Math.Max(0, NoSkillTurns - 1),
+        FreeSkillTurns = Math.Max(0, FreeSkillTurns - 1),
+        StrikeOnlyTurns = Math.Max(0, StrikeOnlyTurns - 1),
+        AllyToll = AllyTurns > 1 ? AllyToll : 0,
+        FadePercent = Math.Min(FadeLimit, FadePercent + FadeStep),
     };
 }

@@ -9,7 +9,7 @@ public class StoryTests
     private const int MaxLineLength = 260;
     private const int MaxOptionLength = 48;
     private static readonly string[] Commands =
-        ["scene", "title", "black", "phase", "recall"];
+        ["scene", "title", "black", "phase", "recall", "veil", "quiet"];
 
     public static TheoryData<string, string> Routes()
     {
@@ -36,14 +36,15 @@ public class StoryTests
             var skills = Walk(quest.Start, new Random(seed), battleResult, "ending");
             Assert.Equal(quest.Phases, skills.Take(quest.Phases.Count));
             Assert.Equal(quest.Phases.Count + 1, skills.Count);
-            Assert.Contains(skills[^1], new[] { quest.Light, quest.Dark });
+            Assert.Contains(skills[^1], quest.Skills.Skip(quest.Phases.Count));
             ultimates.Add(skills[^1]);
         }
 
         // У «Преступления», «Вия» и «Анны Карениной» исход решает бой, у остальных — выборы в сценах
         var decidedInBattle = (id == "crime" && battleResult != "talked") || id is "viy" or "anna"
             || (id == "izergil" && battleResult == "alike");
-        Assert.Equal(decidedInBattle ? 1 : 2, ultimates.Count);
+        var outcomes = quest.OtherDark is null ? 2 : 3;
+        Assert.Equal(decidedInBattle ? 1 : outcomes, ultimates.Count);
     }
 
     public static TheoryData<string> OpenAuthors() =>
@@ -212,7 +213,21 @@ public class StoryTests
     [InlineData("sg_storm", "sg_seen", 2, 1, "icarus")]
     [InlineData("iz_choice", "iz_guests", 0, 0, "danko_heart")]
     [InlineData("iz_choice", "iz_guests", 3, 1, "alone")]
-    public void Книги_Горького_решает_последний_выбор_и_то_что_было_до_него(
+    [InlineData("rl_house", "rl_tilt", 0, 0, "on_the_edge")]
+    [InlineData("rl_house", "rl_tilt", 1, 0, "i_laugh")]
+    [InlineData("rl_house", "rl_tilt", 2, 2, "on_the_edge")]
+    [InlineData("rl_house", "rl_tilt", 2, 1, "on_the_edge")]
+    [InlineData("rl_house", "rl_tilt", 3, 2, "i_laugh")]
+    [InlineData("rl_house", "rl_tilt", -1, 1, "not_a_sound")]
+    [InlineData("rl_house", "rl_tilt", -2, 2, "on_the_edge")]
+    [InlineData("rl_house", "rl_tilt", -3, 2, "not_a_sound")]
+    [InlineData("bm_fire", "bm_known", 1, 0, "no_snakes")]
+    [InlineData("bm_fire", "bm_known", 2, 0, "my_shadow")]
+    [InlineData("bm_fire", "bm_known", 4, 1, "no_snakes")]
+    [InlineData("th_after", "th_hard", 1, 0, "my_castle")]
+    [InlineData("th_after", "th_hard", 2, 0, "in_spite")]
+    [InlineData("th_after", "th_hard", 4, 1, "my_castle")]
+    public void Книгу_решает_последний_выбор_и_то_что_было_до_него(
         string knot, string counter, int count, int answer, string skill)
     {
         var story = TestData.Story();
@@ -235,6 +250,73 @@ public class StoryTests
 
         Assert.Equal(skill, ((StoryCommand)step).Argument);
     }
+
+    [Theory]
+    [InlineData(2, "stillness")]
+    [InlineData(0, "laugh_silence")]
+    [InlineData(-2, "laughter")]
+    public void На_пороге_встречает_то_от_чего_отвернулись(int tilt, string enemy)
+    {
+        var story = TestData.Story();
+        story.Start("rl_house");
+        // Последний шаг делают туда же, куда и клонило
+        story.Set("rl_tilt", tilt);
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            if (step is StoryChoices)
+            {
+                story.Choose(tilt > 0 ? 0 : tilt < 0 ? 1 : 2);
+            }
+        }
+        while (step is not StoryCommand { Name: "battle" });
+
+        Assert.Equal(enemy, BattleRequest.Parse(((StoryCommand)step).Argument).Enemy);
+    }
+
+    [Theory]
+    [InlineData(true, true, 1, "no_miracle")]
+    [InlineData(true, false, 1, "arise")]
+    [InlineData(false, true, 1, "arise")]
+    [InlineData(true, true, 0, "arise")]
+    public void Показать_можно_только_то_что_заметили(bool box, bool butterfly, int answer, string skill)
+    {
+        var story = TestData.Story();
+        story.Start("el_church");
+        story.Set("el_box", box);
+        story.Set("el_butterfly", butterfly);
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            if (step is StoryChoices)
+            {
+                story.Choose(answer);
+            }
+            else if (step is StoryCommand { Name: "battle" })
+            {
+                story.Set("battle_result", "won");
+            }
+        }
+        while (step is not StoryCommand { Name: "unlock" });
+
+        Assert.Equal(skill, ((StoryCommand)step).Argument);
+    }
+
+    [Theory]
+    [InlineData("laugh 3", VeilKind.Laugh, 3)]
+    [InlineData("hush 99", VeilKind.Hush, VeilRequest.Strongest)]
+    [InlineData("bars 0", VeilKind.None, 0)]
+    [InlineData("none 0", VeilKind.None, 0)]
+    public void Завеса_понимает_вид_и_силу(string argument, VeilKind kind, int power) =>
+        Assert.Equal(new VeilRequest(kind, power), VeilRequest.Parse(argument));
+
+    [Theory]
+    [InlineData("laugh")]
+    [InlineData("fog 2")]
+    public void Непонятная_завеса_называет_ошибку(string argument) =>
+        Assert.Throws<InvalidDataException>(() => VeilRequest.Parse(argument));
 
     [Fact]
     public void У_разных_рутов_разные_автосохранения()
@@ -273,6 +355,11 @@ public class StoryTests
     [InlineData("lo_fight")]
     [InlineData("ck_fight_gavrila")]
     [InlineData("ck_fight_chelkash")]
+    [InlineData("rl_fight_both")]
+    [InlineData("rl_fight_hush")]
+    [InlineData("rl_fight_laugh")]
+    [InlineData("th_fight")]
+    [InlineData("el_fight")]
     public void Проиграть_можно_сколько_угодно_раз(string knot)
     {
         var story = TestData.Story();
@@ -428,6 +515,11 @@ public class StoryTests
                     return skills;
                 case StoryCommand command:
                     Assert.Contains(command.Name, Commands);
+                    if (command.Name == "veil")
+                    {
+                        VeilRequest.Parse(command.Argument);
+                    }
+
                     break;
                 case StoryEnd:
                     Assert.Fail($"Сцена оборвалась: {start}");

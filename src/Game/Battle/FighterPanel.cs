@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using DoomedMasters.Core.Battle;
 using DoomedMasters.Core.State;
@@ -38,7 +39,7 @@ public partial class FighterPanel : Control
         _resource = Kit.Text("", 26).At(24, 80, 340, 36).In(this);
         _conviction = Kit.Text("", 26, null, null, HorizontalAlignment.Right)
             .At(270, 80, 306, 36).In(this);
-        _conviction.Visible = _isEnemy && _profile.Conviction > 0;
+        _conviction.Visible = (_isEnemy && _profile.Conviction > 0) || _profile.CandleTurns > 0;
         _state = Kit.Text("", 22, Kit.Gold, Kit.Italic).At(24, 116, 552, _isEnemy ? 34 : 64).In(this);
     }
 
@@ -56,54 +57,75 @@ public partial class FighterPanel : Control
 
         _resource.Text = $"{_profile.ResourceName} "
             + Pips(fighter.Resource, Fighter.MaxResource);
-        _conviction.Text = $"{_data.Text("battle.conviction")} "
-            + Pips(fighter.Conviction, _profile.Conviction);
+        _conviction.Text = fighter.Candle switch
+        {
+            null => $"{_data.Text("battle.conviction")} " + Pips(fighter.Conviction, _profile.Conviction),
+            0 => string.Format(_data.Text("battle.candle.out"), _profile.CandleDamage),
+            var left => string.Format(_data.Text("battle.candle"), left),
+        };
+        var effects = fighter.Effects;
         _state.Text = string.Join(" · ", ((string[])
         [
             fighter.Guarding ? _data.Text("battle.guarding") : "",
             fighter.Effects.ReflectPercent > 0 ? _data.Text("battle.reflecting") : "",
             fighter.Daze switch
             {
-                Daze.NoAttack => _data.Text("battle.state.no_attack"),
-                Daze.WholeTurn => _data.Text("battle.state.lost"),
+                Daze.NoAttack => Own("battle.state.no_attack"),
+                Daze.WholeTurn => Own("battle.state.lost"),
                 _ => "",
             },
             Turns("battle.state.guard_only", fighter.Effects.GuardOnlyTurns),
             Turns("battle.state.regen", fighter.Effects.RegenTurns),
             Turns("battle.state.swarm", fighter.Effects.SwarmTurns),
-            fighter.Effects.PuppetTurns > 0 ? _data.Text("battle.state.puppets") : "",
+            fighter.Effects.PuppetTurns > 0 ? Own("battle.state.puppets") : "",
             Turns("battle.state.circle", fighter.Effects.CircleTurns),
-            fighter.Effects.DodgeHits > 0 ? _data.Text("battle.state.dodge") : "",
-            fighter.Effects.WeakTurns > 0 ? _data.Text("battle.state.weak") : "",
-            fighter.Effects.NoHealing ? _data.Text("battle.state.no_healing") : "",
+            fighter.Effects.DodgeHits > 0 ? Own("battle.state.dodge") : "",
+            fighter.Effects.WeakTurns > 0 ? Own("battle.state.weak") : "",
+            fighter.Effects.NoHealing ? Own("battle.state.no_healing") : "",
             Turns("battle.state.skill_toll", fighter.Effects.SkillToll),
             Turns("battle.state.sure", fighter.SureHits),
             .. fighter.Pending.Select(l => $"{_data.Skills[l.SkillId].Name}: {l.Turns}"),
-            fighter.Effects.ReviveWill > 0 ? _data.Text("battle.state.revive") : "",
-            fighter.Effects.HealingWounds ? _data.Text("battle.state.wounds") : "",
+            fighter.Effects.ReviveWill > 0 ? Own("battle.state.revive") : "",
+            fighter.Effects.HealingWounds ? Own("battle.state.wounds") : "",
             Turns("battle.state.armor", fighter.Effects.Armor?.Percent ?? 0),
-            fighter.Effects.MirrorTurns > 0 ? _data.Text("battle.state.mirror") : "",
+            fighter.Effects.MirrorTurns > 0 ? Own("battle.state.mirror") : "",
             Turns("battle.state.truce", fighter.Effects.TruceTurns),
             fighter.Effects.DeferTurns > 0
-                ? string.Format(_data.Text("battle.state.defer"),
+                ? string.Format(Own("battle.state.defer"),
                     fighter.Effects.DeferredDamage, fighter.Effects.DeferTurns)
                 : "",
-            fighter.Effects.UntouchedTurns > 0 ? _data.Text("battle.state.untouched") : "",
+            fighter.Effects.UntouchedTurns > 0 ? Own("battle.state.untouched") : "",
             fighter.Effects.NoHealing ? "" : Turns("battle.state.no_healing_turns", fighter.Effects.NoHealingTurns),
             Turns("battle.state.bonus", fighter.Bonus),
             Turns("battle.state.boost", fighter.Effects.BoostHits),
-            fighter.Effects.SoloBook is null ? "" : _data.Text("battle.state.solo"),
+            fighter.Effects.SoloBook is null ? "" : Own("battle.state.solo"),
             Turns("battle.state.silent", fighter.Effects.SilentTurns),
             Turns("battle.state.ally", fighter.Effects.AllyTurns),
             Turns("battle.state.drowsy", fighter.Drowsiness),
             Turns("battle.state.lent", fighter.Lent),
-            fighter.Slips ? _data.Text("battle.state.slips") : "",
+            fighter.Slips ? Own("battle.state.slips") : "",
+            Turns("battle.state.recoil", Left(effects.RecoilTurns)),
+            Turns("battle.state.idle", Left(effects.IdleTurns)),
+            Turns("battle.state.no_skills_turns", effects.NoSkillTurns),
+            effects.FadeStep > 0 ? string.Format(Own("battle.state.fade"), effects.FadePercent) : "",
+            Turns("battle.state.undying", effects.UndyingTurns),
+            Turns("battle.state.share", effects.ShareTurns),
+            Turns("battle.state.vigil", Left(effects.VigilTurns, true)),
+            Turns("battle.state.free", effects.FreeSkillTurns),
+            Turns("battle.state.strike_only", effects.StrikeOnlyTurns),
+            effects.NoSkills ? Own("battle.state.no_skills") : "",
+            effects.Steadfast ? Own("battle.state.steadfast") : "",
             Turns("battle.state.secrets", fighter.Secrets),
             Turns("battle.state.rises", fighter.RisesLeft),
         ]).Where(s => s.Length > 0));
 
+        // Противнику срок ставят с запасом на ход: отсчёт начнётся с начала его хода
+        int Left(int turns, bool always = false) => _isEnemy || always ? Math.Max(0, turns - 1) : turns;
+
+        string Own(string key) => _data.Text(key, _profile.Id);
+
         string Turns(string key, int turns) =>
-            turns > 0 ? string.Format(_data.Text(key), turns) : "";
+            turns > 0 ? string.Format(Own(key), turns) : "";
     }
 
     private static string Pips(int filled, int total) =>

@@ -16,6 +16,7 @@ public sealed partial class Duel
         }
 
         actor.AfterAttack();
+        Recoil(side);
     }
 
     private void RaiseGuard(Side side)
@@ -24,6 +25,7 @@ public sealed partial class Duel
         Of(side).Guarding = true;
         Of(side).BreakStreak();
         Add(BattleEventKind.GuardRaised, side);
+        KeepVigil(side);
     }
 
     /// <summary>Хватает ли бойцу сил на приём и есть ли, что повторять.</summary>
@@ -37,16 +39,23 @@ public sealed partial class Duel
         var actor = Of(side);
         var paid = actor.Pay(skill);
         Add(BattleEventKind.SkillUsed, side, 0, skill.Id);
+        if (side == Side.Player && Mood is { MutesFor: > 0 and var mute })
+        {
+            actor.Mute(skill, mute);
+        }
+
         if (actor.Effects.SkillToll > 0)
         {
             ReportToll(side, actor.PayToll(actor.Effects.SkillToll));
         }
 
-        var damage = skill.Damage + (skill.DamagePerResource * paid) + SpendWill(side, skill);
+        var damage = skill.Damage + (skill.DamagePerResource * paid) + SpendWill(side, skill)
+            + Math.Min(skill.LostLimit, actor.LostInBattle * skill.LostAsDamage / 100);
         var hitWeakness = Perform(side, skill with { Damage = Strengthen(actor, damage) });
         if (skill.IsAttack)
         {
             actor.AfterAttack();
+            Recoil(side);
         }
 
         if (skill.CopyPercent == 0 || actor.Will <= 0 || Of(Other(side)).Will <= 0)
@@ -98,7 +107,7 @@ public sealed partial class Duel
     private void ReachFoe(Side side, Skill skill)
     {
         var (actor, target) = (Of(side), Of(Other(side)));
-        if (target.Profile.Untouchable || target.Effects.CircleTurns > 0)
+        if (target.Profile.Untouchable || target.Effects.CircleTurns > 0 || target.Effects.Steadfast)
         {
             Shrug(Other(side), skill);
             return;
@@ -156,6 +165,7 @@ public sealed partial class Duel
             Add(BattleEventKind.EffectsErased, side);
         }
 
+        Unsettle(side, skill);
         TakeResource(side, skill);
         RethinkIntent(side);
     }
@@ -165,7 +175,9 @@ public sealed partial class Duel
     {
         if (skill.PassesEffects || skill.SwarmTurns > 0 || skill.Daze != Daze.None
             || skill.WeakTurns > 0 || skill.Steals > 0 || skill.EmptiesFoe
-            || skill.FoeNoHealingTurns > 0 || skill.SilentTurns > 0)
+            || skill.FoeNoHealingTurns > 0 || skill.SilentTurns > 0 || skill.RecoilTurns > 0
+            || skill.IdleTurns > 0 || skill.FoeNoSkillTurns > 0 || skill.FadeStep > 0
+            || skill.CutsMaxWill > 0 || skill.DropsWillTo > 0 || skill.Scatters)
         {
             Add(BattleEventKind.Unshaken, side);
         }
@@ -203,7 +215,7 @@ public sealed partial class Duel
         }
         else if (_skills.TryGetValue(EnemyIntent, out var planned) && !CanUse(Side.Enemy, planned))
         {
-            EnemyIntent = Enemy.CanStrike ? StrikeHabit : GuardHabit;
+            EnemyIntent = LastResort;
         }
     }
 
@@ -267,14 +279,23 @@ public sealed partial class Duel
             SoloBook = skill.SoloPercent > 0 ? skill.Book : null,
             AllyTurns = skill.AllyTurns,
             AllyDamage = skill.AllyDamage,
+            AllyToll = skill.AllyToll,
+            UndyingTurns = skill.UndyingTurns,
+            NoSkills = skill.NoSkills,
+            ShareTurns = skill.ShareTurns,
+            SharePercent = skill.SharePercent,
+            FreeSkillTurns = skill.FreeSkillTurns,
+            StrikeOnlyTurns = skill.StrikeOnlyTurns,
+            Steadfast = skill.Steadfast,
         });
+        ShutIn(side, skill);
         actor.LosesNextTurn |= skill.LosesNextTurn;
         actor.Gain(skill.Gives);
         if (skill.LaterTurns > 0)
         {
             var taken = skill.LaterTakesBack ? actor.TakeLent() : 0;
             actor.Await(new Later(skill.Id, skill.LaterTurns, skill.LaterDamage + taken, skill.LaterHeal,
-                skill.LaterBackfires, skill.Theme));
+                skill.LaterBackfires, skill.Theme, skill.LaterBreaksOnHeal));
         }
 
         if (skill.ReflectPercent > 0 || skill.MirrorTurns > 0)
@@ -338,6 +359,7 @@ public sealed partial class Duel
     {
         Add(BattleEventKind.PuppetsFought, Side.Player);
         Hit(Side.Player, Player.Effects.PuppetDamage, Theme.None);
+        Recoil(Side.Player);
         if (CheckEnd())
         {
             return;
@@ -383,8 +405,15 @@ public sealed partial class Duel
         else if (fighter.Heal(amount) is > 0 and var healed)
         {
             Add(BattleEventKind.Healed, side, healed);
+            foreach (var lost in fighter.LoseFragile())
+            {
+                Add(BattleEventKind.LaterLost, side, 0, lost.SkillId);
+            }
         }
     }
+
+    private bool IsAttack(PlayerAction action) => action.Kind == ActionKind.Strike
+        || (action.Kind == ActionKind.Skill && _skills[action.SkillId!].IsAttack);
 
     private bool IsAttack(string habit) =>
         habit == StrikeHabit || (_skills.TryGetValue(habit, out var skill) && skill.IsAttack);
@@ -405,7 +434,9 @@ public sealed partial class Duel
             return default(Hit);
         }
 
-        damage = actor.PowerOf(actor.Effects.WeakTurns > 0 ? damage / 2 : damage);
+        damage = actor.PowerOf(actor.Effects.WeakTurns > 0 ? damage / 2 : damage)
+            * (100 - actor.Effects.FadePercent) / 100;
+        damage = _isForeseen && side == Side.Player ? damage / 2 : damage;
         if (target.Effects.MirrorTurns > 0)
         {
             var mirrored = damage * target.Effects.MirrorPercent / 100;
@@ -446,6 +477,7 @@ public sealed partial class Duel
     private void Suffer(Side side, int damage)
     {
         var target = Of(side);
+        damage -= Share(side, damage);
         if (target.Effects.DeferTurns > 0)
         {
             target.Effects = target.Effects with

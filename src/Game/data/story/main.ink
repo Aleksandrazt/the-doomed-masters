@@ -1,4 +1,4 @@
-// Руты Достоевского, Гоголя, Толстого и Горького. Все тексты — ЧЕРНОВИК.
+// Руты Достоевского, Гоголя, Толстого, Горького и Андреева. Все тексты — ЧЕРНОВИК.
 //
 // Как править:
 //   Имя: слова         — реплика персонажа (имена перечислены в characters.json)
@@ -81,6 +81,22 @@ VAR ck_left = ""
 // Песни: сколько раз назвали вслух соколиное
 VAR sg_seen = 0
 
+// Андреев. «Красный смех» и «Молчание»: куда клонит, плюс к смеху, минус к тишине
+VAR rl_tilt = 0
+
+// «Чёрные маски»: сколько масок узнали и сколько выгнали
+VAR bm_known = 0
+VAR bm_gone = 0
+
+// «Мысль» и «Мои записки»: сколько трудных мыслей выбрали и сколько удобных
+VAR th_hard = 0
+VAR th_easy = 0
+
+// «Елеазар» и «Василий Фивейский»: заметили ли то, что дано, и сколько раз требовали чуда
+VAR el_box = false
+VAR el_butterfly = false
+VAR el_demands = 0
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -104,3 +120,8 @@ INCLUDE story/izergil.ink
 INCLUDE story/lower_depths.ink
 INCLUDE story/chelkash.ink
 INCLUDE story/songs.ink
+INCLUDE story/andreev.ink
+INCLUDE story/red_laugh.ink
+INCLUDE story/black_masks.ink
+INCLUDE story/thought.ink
+INCLUDE story/eleazar.ink

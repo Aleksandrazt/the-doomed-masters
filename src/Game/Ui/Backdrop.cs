@@ -111,9 +111,10 @@ public partial class Backdrop : Control
     /// <summary>Зажигает и гасит окна поверх двора.</summary>
     public void ShowWindows(IEnumerable<BookMark> windows)
     {
-        foreach (var (_, place, isLit) in windows)
+        foreach (var window in windows)
         {
-            var center = place * DriftScale;
+            var isLit = window.IsLight;
+            var center = window.Place * DriftScale;
             var size = new Vector2(52, 82);
             new ColorRect
             {
@@ -138,24 +139,29 @@ public partial class Backdrop : Control
     /// <summary>Оставляет у дверей тени: свои стоят, чужие шевелятся.</summary>
     public void ShowShadows(IEnumerable<BookMark> shadows)
     {
-        foreach (var (_, place, isOwn) in shadows)
+        foreach (var shadow in shadows)
         {
-            new StreetShadow(isOwn).At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
+            Mark(new StreetShadow(shadow.IsLight), shadow.Place);
         }
     }
 
     /// <summary>Разжигает на берегу огни пройденных книг.</summary>
     public void ShowFires(IEnumerable<BookMark> fires)
     {
-        foreach (var (_, place, isShared) in fires)
+        foreach (var fire in fires)
         {
-            new ShoreFire(isShared).At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
+            Mark(new ShoreFire(fire.IsLight), fire.Place);
         }
     }
 
     /// <summary>Ставит в зал вещь; пустое имя оставляет чистое место.</summary>
-    public void ShowThing(string thing, Vector2 place) =>
-        new HallThing(thing).At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
+    public void ShowThing(string thing, Vector2 place) => Mark(new HallThing(thing), place);
+
+    /// <summary>Вешает зеркало: в нём видны и пройденные книги, и те, что ещё ждут.</summary>
+    public void ShowMirror(IEnumerable<BookMark> marks, Vector2 place) => Mark(new StudyMirror(marks), place);
+
+    private void Mark(Control mark, Vector2 place) =>
+        mark.At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
 
     /// <summary>Затемняет картинку, чтобы на ней лучше читались бойцы.</summary>
     public void Dim(float brightness) =>
