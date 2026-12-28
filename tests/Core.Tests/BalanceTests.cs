@@ -175,6 +175,34 @@ public class BalanceTests(ITestOutputHelper output)
         Assert.InRange(turns, 5, 24);
     }
 
+    public static TheoryData<string, string[], int> ChekhovBosses() => new()
+    {
+        { "natalya", ["all_same", "clock"], 0 },
+        { "natalya", ["all_same", "clock"], 3 },
+        { "natalya", ["gull", "stuffed_gull", "curtain", "keys", "forgotten", "came_back", "all_same", "clock"], 1 },
+        { "natalya", ["cordial", "wall_gun", "left", "gull", "stuffed_gull", "empty_hall", "all_same", "clock"], 2 },
+        { "natalya", ["cordial", "wall_gun", "he_hit", "keys", "forgotten", "sent_away", "all_same", "clock"], 3 },
+        { "vanya", ["cordial", "wall_gun"], 0 },
+        { "vanya", ["cordial", "wall_gun"], 3 },
+        { "vanya", ["gull", "stuffed_gull", "curtain", "all_same", "clock", "sisters", "cordial", "wall_gun"], 2 },
+        { "vanya", ["all_same", "clock", "flowers", "keys", "forgotten", "came_back", "cordial", "wall_gun"], 3 },
+    };
+
+    [Theory]
+    [MemberData(nameof(ChekhovBosses))]
+    public void Боссов_Чехова_побеждают_умом_при_любых_ошибках_в_сценах(
+        string enemy, string[] skills, int edge)
+    {
+        var (strikes, _) = Play(enemy, skills, 1, d => d.CanAct(Strike) ? Strike : Guard, edge);
+        var (careful, turns) = Play(enemy, skills, 1, Patient, edge);
+        output.WriteLine($"удары {strikes}, с умом {careful}, ходов {turns}");
+        // Ваня сам промахивается, поэтому везение в этом бою весомее
+        var (luck, least) = enemy == "vanya" ? (25, 65) : (15, 70);
+        Assert.True(strikes <= luck, $"одними ударами {strikes}%");
+        Assert.InRange(careful, least, 100);
+        Assert.InRange(turns, 5, 24);
+    }
+
     [Fact]
     public void Ларру_нельзя_переговорить_не_закрываясь_если_у_костра_никого()
     {
@@ -374,6 +402,51 @@ public class BalanceTests(ITestOutputHelper output)
             worth += s.DropsWillTo > 0 ? enemy.Will - enemy.WillAfterDrop(25) - (hero.Will - hero.WillAfterDrop(25)) : 0;
             // Приёмы ещё пригодятся: отказываться от них стоит только ради последнего удара
             return worth - (s.NoSkills && enemy.Will > s.Damage ? 60 : 0);
+        }
+    }
+
+    /// <summary>
+    /// Чехов выигрывает ожиданием: повесил ружьё или ранил, потом закрывается и лечится, пока время работает.
+    /// Наташе не уступает того, без чего не обойтись.
+    /// </summary>
+    private static PlayerAction Patient(Duel duel)
+    {
+        var (hero, enemy) = (duel.Player, duel.Enemy);
+        var danger = TestData.Game.Skills.TryGetValue(duel.EnemyIntent, out var planned) && planned.Damage > 20;
+        var hits = danger || duel.EnemyIntent == Duel.StrikeHabit;
+        var hidden = hero.Effects.Unnoticed || hero.Effects.DodgeHits > 0;
+        var refuse = duel.Asked is null ? 0 : 12;
+        // До сильного приёма осталось чуть-чуть: на мелочи запас уже не тратят
+        var saves = hero.Resource >= 3 && hero.Profile.Skills.Select(id => TestData.Game.Skills[id])
+            .Any(s => s.OncePerBattle && !hero.HasSpent(s) && !hero.IsGone(s));
+        return hero.Profile.Skills
+            .Select(id => (Action: new PlayerAction(ActionKind.Skill, id), Worth: Worth(TestData.Game.Skills[id])))
+            .Append((Action: Strike, Worth: Blow(hero.Effects.WeakTurns > 0 ? 4 : 8) + refuse))
+            .Append((Action: Guard, Worth: hidden ? 6 : danger ? planned!.Damage / (enemy.Effects.WeakTurns > 0 ? 4.0 : 2.0) * (100 - enemy.MissPercent) / 100 : hits ? 5 : 2))
+            .Where(a => duel.CanAct(a.Action))
+            .MaxBy(a => a.Worth).Action;
+
+        double Blow(double damage) => damage * (enemy.Guarding ? 0.5 : 1) * (100 + hero.Bonus) / 100
+            * (hero.Effects.UnsteadyPercent > 0 ? 0.6 : 1) - (hero.Effects.Unnoticed ? 12 : 0);
+
+        double Worth(Skill s)
+        {
+            var lost = hero.MaxWill - hero.Will;
+            var damage = s.Damage + duel.MemoryDamage(Side.Player, s);
+            var worth = damage > 0 ? Blow(damage * (s.Theme == enemy.Profile.Weakness ? 1.5 : 1)) + refuse : 0;
+            worth += s.WoundDamage > 0 && enemy.Effects.WoundDamage == 0 ? 16 : 0;
+            worth += s.LaterDamage > 0 && hero.Pending.Count == 0 ? 40 : 0;
+            worth += s.Heal > 0 && lost > s.Heal ? s.Heal * (hero.Will < 45 ? 1.6 : 0.8) : 0;
+            worth += s.OwnWeakTurns > 0 && hits && enemy.Effects.WeakTurns == 0 ? danger ? 18 : 9 : 0;
+            worth += s.SkipTurns > 0 ? 2 * enemy.Effects.WoundDamage + (hero.Pending.Any(l => l.Damage > 0) ? 18 : 0) : 0;
+            worth += s.UnnoticedTurns * (danger ? 18 : hits ? 9 : 3) * (100 - enemy.MissPercent) / 100;
+            worth += s.DodgeHits > 0 && danger ? 28 : 0;
+            worth += s.Brings.Count > 0 ? 45 : 0;
+            worth += s.TakesSkills > 0 ? 40 : 0;
+            worth += s.LockTurns > 0 && danger && planned!.Cost > 1 ? 10 : 0;
+            worth -= s.DrainDamage > 0 && enemy.Will > damage ? 20 : 0;
+            worth -= saves && !s.OncePerBattle && s.Theme != enemy.Profile.Weakness ? 6 : 0;
+            return worth - (s.Cost * 1.5);
         }
     }
 

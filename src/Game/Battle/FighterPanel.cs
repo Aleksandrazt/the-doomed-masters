@@ -94,7 +94,7 @@ public partial class FighterPanel : Control
                 ? string.Format(Own("battle.state.defer"),
                     fighter.Effects.DeferredDamage, fighter.Effects.DeferTurns)
                 : "",
-            fighter.Effects.UntouchedTurns > 0 ? Own("battle.state.untouched") : "",
+            effects is { UntouchedTurns: > 0, Unnoticed: false } ? Own("battle.state.untouched") : "",
             fighter.Effects.NoHealing ? "" : Turns("battle.state.no_healing_turns", fighter.Effects.NoHealingTurns),
             Turns("battle.state.bonus", fighter.Bonus),
             Turns("battle.state.boost", fighter.Effects.BoostHits),
@@ -115,6 +115,17 @@ public partial class FighterPanel : Control
             Turns("battle.state.strike_only", effects.StrikeOnlyTurns),
             effects.NoSkills ? Own("battle.state.no_skills") : "",
             effects.Steadfast ? Own("battle.state.steadfast") : "",
+            Turns("battle.state.aim", fighter.Aim ?? 0),
+            Turns("battle.state.wound", effects.WoundDamage),
+            effects.WoundDamage == 0 ? Turns("battle.state.wound_taken", effects.WoundTaken) : "",
+            Turns("battle.state.unsteady", effects.UnsteadyPercent),
+            Turns("battle.state.drain", effects.DrainDamage),
+            Turns("battle.state.lock", effects.LockTurns),
+            effects.Habit is { } habit
+                ? string.Format(Own("battle.state.habit"),
+                    _data.Skills.TryGetValue(habit, out var repeated) ? $"«{repeated.Name}»" : _data.Text("battle.strike"))
+                : "",
+            effects.Unnoticed ? Turns("battle.state.unnoticed", effects.UntouchedTurns) : "",
             Turns("battle.state.secrets", fighter.Secrets),
             Turns("battle.state.rises", fighter.RisesLeft),
         ]).Where(s => s.Length > 0));

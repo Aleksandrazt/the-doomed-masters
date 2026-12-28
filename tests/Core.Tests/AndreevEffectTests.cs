@@ -461,7 +461,7 @@ public class AndreevEffectTests
     [InlineData("not_a_sound", QuestOutcome.OtherDark)]
     public void Третий_исход_книги_переживает_сохранение(string ultimate, QuestOutcome outcome)
     {
-        var quest = TestData.Game.Quests.Single(q => q.OtherDark is not null);
+        var quest = TestData.Game.Quests.Single(q => q.Id == "red_laugh_book");
         var progress = new RouteProgress("andreev");
         progress.Unlock(ultimate);
         progress.Finish(quest.Id);

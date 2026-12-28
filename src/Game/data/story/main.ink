@@ -1,4 +1,4 @@
-// Руты Достоевского, Гоголя, Толстого, Горького и Андреева. Все тексты — ЧЕРНОВИК.
+// Руты Достоевского, Гоголя, Толстого, Горького, Андреева и Чехова. Все тексты — ЧЕРНОВИК.
 //
 // Как править:
 //   Имя: слова         — реплика персонажа (имена перечислены в characters.json)
@@ -97,6 +97,23 @@ VAR el_box = false
 VAR el_butterfly = false
 VAR el_demands = 0
 
+// Чехов. «Чайка»: сколько раз пошутили и сколько раз удержались
+VAR cs_jokes = 0
+VAR cs_held = 0
+
+// «Дядя Ваня»: верные строки, строки, зря записанные на профессора, и узнали ли, что продажа правда его
+VAR uv_true = 0
+VAR uv_blame = 0
+VAR uv_sale = false
+
+// «Три сестры»: сколько осколков про прошлое и сколько про то, что идёт сейчас
+VAR ts_past = 0
+VAR ts_now = 0
+
+// «Вишнёвый сад»: сколько раз рассмотрели мелочь с краю и сколько раз красивое посередине
+VAR co_small = 0
+VAR co_lovely = 0
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -125,3 +142,8 @@ INCLUDE story/red_laugh.ink
 INCLUDE story/black_masks.ink
 INCLUDE story/thought.ink
 INCLUDE story/eleazar.ink
+INCLUDE story/chekhov.ink
+INCLUDE story/seagull.ink
+INCLUDE story/uncle_vanya.ink
+INCLUDE story/three_sisters.ink
+INCLUDE story/cherry_orchard.ink

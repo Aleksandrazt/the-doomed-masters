@@ -219,5 +219,62 @@
     "dark": "arise",
     "enemy": "eleazar",
     "scene": "coffin_church"
+  },
+  {
+    "id": "seagull",
+    "author": "chekhov",
+    "name": "Чайка",
+    "start": "cs_start",
+    "phases": [
+      "gull",
+      "stuffed_gull"
+    ],
+    "light": "curtain",
+    "dark": "empty_hall",
+    "enemy": "vanya",
+    "scene": "old_stage"
+  },
+  {
+    "id": "uncle_vanya",
+    "author": "chekhov",
+    "name": "Дядя Ваня",
+    "start": "uv_start",
+    "phases": [
+      "cordial",
+      "wall_gun"
+    ],
+    "light": "left",
+    "dark": "he_hit",
+    "otherDark": "as_before",
+    "enemy": "vanya",
+    "scene": "country_station"
+  },
+  {
+    "id": "three_sisters",
+    "author": "chekhov",
+    "name": "Три сестры",
+    "start": "ts_start",
+    "phases": [
+      "all_same",
+      "clock"
+    ],
+    "light": "sisters",
+    "dark": "flowers",
+    "enemy": "natalya",
+    "scene": "fir_avenue"
+  },
+  {
+    "id": "cherry_orchard",
+    "author": "chekhov",
+    "name": "Вишнёвый сад",
+    "start": "co_start",
+    "phases": [
+      "keys",
+      "forgotten"
+    ],
+    "light": "came_back",
+    "dark": "sent_away",
+    "enemy": "natalya",
+    "scene": "boarded_house"
   }
 ]
