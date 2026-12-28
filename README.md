@@ -4,7 +4,7 @@
 
 Сюжетная игра о русских писателях, чьи идеи стали оружием: визуальная новелла и пошаговые бои. Действие происходит в культурном слое коллективного бессознательного, где образы одиннадцати писателей спорят за право объяснить человека. Их борьба держит мир в равновесии. Игрок выбирает писателя и с каждым из остальных либо заключает союз, либо уничтожает его.
 
-**Сейчас:** есть играбельные черновики рутов Достоевского, Гоголя и Толстого: по четыре книги у каждого и сохранения. Чтобы поиграть, запустите `play.cmd`. Как менять тексты и числа: [Демка](docs/DEMO.md#как-править).
+**Сейчас:** есть играбельные черновики рутов Достоевского, Гоголя, Толстого и Горького: по четыре книги у каждого и сохранения. Чтобы поиграть, запустите `play.cmd`. Как менять тексты и числа: [Демка](docs/DEMO.md#как-править).
 
 ## Писатели
 
@@ -21,6 +21,7 @@
 | [Рут Достоевского](docs/routes/dostoevsky.md) | Квесты четырёх романов: [«Преступление и наказание»](docs/routes/dostoevsky/crime-and-punishment.md), [«Братья Карамазовы»](docs/routes/dostoevsky/brothers-karamazov.md), [«Бесы»](docs/routes/dostoevsky/demons.md) и [«Идиот»](docs/routes/dostoevsky/idiot.md) |
 | [Рут Гоголя](docs/routes/gogol.md) | Четыре книги: [«Вий»](docs/routes/gogol/viy.md), [«Ночь перед Рождеством»](docs/routes/gogol/christmas-eve.md), [«Мёртвые души»](docs/routes/gogol/dead-souls.md) и [петербургские рассказы](docs/routes/gogol/petersburg-tales.md) |
 | [Рут Толстого](docs/routes/tolstoy.md) | Четыре книги: [«Анна Каренина»](docs/routes/tolstoy/anna-karenina.md), [«Война и мир»](docs/routes/tolstoy/war-and-peace.md), [«Воскресение»](docs/routes/tolstoy/resurrection.md) и [«Смерть Ивана Ильича»](docs/routes/tolstoy/ivan-ilyich.md) |
+| [Рут Горького](docs/routes/gorky.md) | Четыре книги: [«Старуха Изергиль»](docs/routes/gorky/old-izergil.md), [«На дне»](docs/routes/gorky/lower-depths.md), [«Челкаш»](docs/routes/gorky/chelkash.md) и [песни о Соколе и Буревестнике](docs/routes/gorky/songs.md) |
 | [Бой](docs/BATTLE.md) | Ход, темы, личные споры, первые два бойца |
 | [Демка](docs/DEMO.md) | Что есть в игре сейчас, как запустить и править |
 | [План](docs/ROADMAP.md) | Этапы и порядок добавления писателей |

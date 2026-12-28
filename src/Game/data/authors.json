@@ -2,7 +2,7 @@
   { "id": "dostoevsky", "name": "Достоевский", "idea": "Раскаяние", "route": { "prologue": "prologue", "farDoor": "far_door", "yard": "yard", "autoSave": "auto" }, "description": "Верит, что дорога назад открыта каждому. Не знает, что делать с теми, кто не может по ней идти." },
   { "id": "gogol", "name": "Гоголь", "idea": "Изнанка", "route": { "prologue": "go_prologue", "farDoor": "go_road", "yard": "street", "autoSave": "auto_gogol" }, "description": "Видит то, что прячется за обычными вещами. Иногда оно видит его." },
   { "id": "tolstoy", "name": "Толстой", "idea": "Опрощение", "route": { "prologue": "to_prologue", "farDoor": "to_porch", "yard": "hall", "autoSave": "auto_tolstoy" }, "description": "Ищет простую жизнь, в которой нечего стыдиться. Отказывается от лишнего и всё чаще не может остановиться." },
-  { "id": "gorky", "name": "Горький", "idea": "Гордый человек", "description": "Зовёт человека встать во весь рост. На тех, кто не встал, старается не смотреть." },
+  { "id": "gorky", "name": "Горький", "idea": "Гордый человек", "route": { "prologue": "gk_prologue", "farDoor": "gk_boat", "yard": "shore", "autoSave": "auto_gorky" }, "description": "Зовёт человека встать во весь рост. На тех, кто не встал, старается не смотреть." },
   { "id": "andreev", "name": "Андреев", "idea": "Безумие", "description": "Слышит, как трещит рассудок. Боится, что смеётся он сам." },
   { "id": "chekhov", "name": "Чехов", "idea": "Упущенная жизнь", "description": "Замечает, как мимо проходит жизнь. Говорит об этом так тихо, что его не слышат." },
   { "id": "pushkin", "name": "Пушкин", "idea": "Гармония", "description": "Находит меру и красоту во всём. Там, где красоты нет, ему трудно дышать." },

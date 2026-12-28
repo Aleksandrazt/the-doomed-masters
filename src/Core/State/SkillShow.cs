@@ -113,6 +113,36 @@ public enum ShowKind
 
     /// <summary>Рты без лиц шепчут со всех сторон.</summary>
     Whisper,
+
+    /// <summary>Сердце поднимают над головой, и оно горит.</summary>
+    Heart,
+
+    /// <summary>Высокий костёр, у которого никого нет.</summary>
+    Blaze,
+
+    /// <summary>Ступени поднимаются из подвала.</summary>
+    Stairs,
+
+    /// <summary>Ноты гаснут одна за другой.</summary>
+    Notes,
+
+    /// <summary>Весло описывает дугу.</summary>
+    Oar,
+
+    /// <summary>Монеты разлетаются.</summary>
+    Coins,
+
+    /// <summary>Плечом к плечу встаёт второй.</summary>
+    Ally,
+
+    /// <summary>Лодка проходит по тёмной воде.</summary>
+    Boat,
+
+    /// <summary>Уж сворачивается кольцами вокруг хозяина.</summary>
+    Snake,
+
+    /// <summary>Крылья раскрываются и бьют.</summary>
+    Wings,
 }
 
 /// <summary>Один слой зрелища.</summary>

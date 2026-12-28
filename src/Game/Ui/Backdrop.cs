@@ -44,7 +44,7 @@ public partial class Backdrop : Control
         """;
 
     private static readonly HashSet<string> Outdoors =
-        ["yard", "yard_lazarus", "yard_spider", "square", "stairs", "dacha"];
+        ["yard", "yard_lazarus", "yard_spider", "square", "stairs", "dacha", "storm"];
 
     private static readonly HashSet<string> Snowy = ["night_square", "village"];
 
@@ -141,6 +141,15 @@ public partial class Backdrop : Control
         foreach (var (_, place, isOwn) in shadows)
         {
             new StreetShadow(isOwn).At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
+        }
+    }
+
+    /// <summary>Разжигает на берегу огни пройденных книг.</summary>
+    public void ShowFires(IEnumerable<BookMark> fires)
+    {
+        foreach (var (_, place, isShared) in fires)
+        {
+            new ShoreFire(isShared).At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
         }
     }
 

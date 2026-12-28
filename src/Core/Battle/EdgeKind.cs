@@ -31,4 +31,7 @@ public enum EdgeKind
 
     /// <summary>Столько раз игрок увидит настоящее намерение лжеца.</summary>
     Truths,
+
+    /// <summary>Разговор короче: за противника уже поговорили другие.</summary>
+    FewerTalks,
 }

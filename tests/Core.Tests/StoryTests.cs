@@ -16,7 +16,7 @@ public class StoryTests
         var routes = new TheoryData<string, string>();
         foreach (var quest in TestData.Game.Quests)
         {
-            foreach (var result in new[] { "lost", "won", "talked", "spared", "killed", "looked", "endured" })
+            foreach (var result in new[] { "lost", "won", "talked", "spared", "killed", "looked", "endured", "alike" })
             {
                 routes.Add(quest.Id, result);
             }
@@ -41,7 +41,8 @@ public class StoryTests
         }
 
         // У «Преступления», «Вия» и «Анны Карениной» исход решает бой, у остальных — выборы в сценах
-        var decidedInBattle = (id == "crime" && battleResult != "talked") || id is "viy" or "anna";
+        var decidedInBattle = (id == "crime" && battleResult != "talked") || id is "viy" or "anna"
+            || (id == "izergil" && battleResult == "alike");
         Assert.Equal(decidedInBattle ? 1 : 2, ultimates.Count);
     }
 
@@ -198,6 +199,43 @@ public class StoryTests
         Assert.Equal(skill, ((StoryCommand)step).Argument);
     }
 
+    [Theory]
+    [InlineData("lo_ladder", "lo_deeds", 0, 0, "spoiled_song")]
+    [InlineData("lo_ladder", "lo_deeds", 1, 0, "stood_up")]
+    [InlineData("lo_ladder", "lo_deeds", 1, 1, "spoiled_song")]
+    [InlineData("lo_ladder", "lo_deeds", 2, 1, "stood_up")]
+    [InlineData("ck_night", "ck_refused", 0, 1, "one_more")]
+    [InlineData("ck_night", "ck_refused", 1, 1, "sworn_brother")]
+    [InlineData("ck_night", "ck_refused", 2, 0, "one_more")]
+    [InlineData("sg_storm", "sg_seen", 0, 0, "icarus")]
+    [InlineData("sg_storm", "sg_seen", 1, 0, "open_sky")]
+    [InlineData("sg_storm", "sg_seen", 2, 1, "icarus")]
+    [InlineData("iz_choice", "iz_guests", 0, 0, "danko_heart")]
+    [InlineData("iz_choice", "iz_guests", 3, 1, "alone")]
+    public void Книги_Горького_решает_последний_выбор_и_то_что_было_до_него(
+        string knot, string counter, int count, int answer, string skill)
+    {
+        var story = TestData.Story();
+        story.Start(knot);
+        story.Set(counter, count);
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            if (step is StoryChoices)
+            {
+                story.Choose(answer);
+            }
+            else if (step is StoryCommand { Name: "battle" })
+            {
+                story.Set("battle_result", "won");
+            }
+        }
+        while (step is not StoryCommand { Name: "unlock" });
+
+        Assert.Equal(skill, ((StoryCommand)step).Argument);
+    }
+
     [Fact]
     public void У_разных_рутов_разные_автосохранения()
     {
@@ -231,6 +269,10 @@ public class StoryTests
     [InlineData("wp_fight")]
     [InlineData("re_fight")]
     [InlineData("iv_fight")]
+    [InlineData("iz_fight")]
+    [InlineData("lo_fight")]
+    [InlineData("ck_fight_gavrila")]
+    [InlineData("ck_fight_chelkash")]
     public void Проиграть_можно_сколько_угодно_раз(string knot)
     {
         var story = TestData.Story();

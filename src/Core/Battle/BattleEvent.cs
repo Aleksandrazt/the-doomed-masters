@@ -56,6 +56,18 @@ public enum BattleEventKind
     EffectsErased,
     Rewound,
     Risen,
+
+    /// <summary>Игрок заговорил, а противник услышал; величина — сколько ещё говорить.</summary>
+    TalkTried,
+    TalkHeard,
+
+    /// <summary>После удара разговор начинается заново.</summary>
+    TalkBroken,
+    Silenced,
+    GuardBroken,
+    AllyStruck,
+    Drowsed,
+    FellAsleep,
     Finished,
 }
 
@@ -71,7 +83,20 @@ public sealed record FighterSnapshot(
     int SureHits,
     IReadOnlyList<Later> Pending,
     int Secrets,
-    int RisesLeft);
+    int RisesLeft)
+{
+    /// <summary>На сколько процентов сильнее следующая атака.</summary>
+    public int Bonus { get; init; }
+
+    /// <summary>Насколько бойца клонит в сон.</summary>
+    public int Drowsiness { get; init; }
+
+    /// <summary>Сколько воли боец вылечил противнику и ещё не забрал.</summary>
+    public int Lent { get; init; }
+
+    /// <summary>Увернётся ли боец от следующего удара.</summary>
+    public bool Slips { get; init; }
+}
 
 /// <summary>Событие боя: экран проигрывает их по порядку.</summary>
 /// <param name="Kind">Что случилось.</param>

@@ -147,6 +147,62 @@ public sealed record Skill
     /// <summary>Приём произносит то, что игрок утаил: каждую тайну один раз.</summary>
     public bool TellsSecret { get; init; }
 
+    /// <summary>Сколько ходов хозяина ничто не ранит.</summary>
+    public int UntouchedTurns { get; init; }
+
+    /// <summary>Сколько своих следующих ходов хозяин не может лечиться.</summary>
+    public int NoHealingTurns { get; init; }
+
+    /// <summary>Сколько ходов не может лечиться противник.</summary>
+    public int FoeNoHealingTurns { get; init; }
+
+    /// <summary>Снимает с противника защиту до удара.</summary>
+    public bool BreaksGuard { get; init; }
+
+    /// <summary>Сколько следующих атак хозяина станут сильнее и на сколько процентов.</summary>
+    public int BoostHits { get; init; }
+
+    public int BoostPercent { get; init; }
+
+    /// <summary>Сколько ходов после усиленных атак хозяин бьёт вдвое слабее.</summary>
+    public int BoostTires { get; init; }
+
+    /// <summary>
+    /// На сколько процентов сильнее хозяин бьёт до конца боя, если откажется от приёмов других книг.
+    /// </summary>
+    public int SoloPercent { get; init; }
+
+    /// <summary>Сколько воли хозяин отдаёт за удар; последнюю единицу он оставляет себе.</summary>
+    public int SpendsWill { get; init; }
+
+    /// <summary>Какая доля отданной воли прибавляется к урону, в процентах.</summary>
+    public int SpentAsDamage { get; init; }
+
+    /// <summary>Сколько ходов подряд пропускает противник.</summary>
+    public int SilentTurns { get; init; }
+
+    /// <summary>Не больше одного раза за ход.</summary>
+    public bool OncePerTurn { get; init; }
+
+    /// <summary>
+    /// Сколько ресурса возвращает каждый удар, попавший в цель. У кого есть запас, у того он и берётся.
+    /// </summary>
+    public int GainsPerHit { get; init; }
+
+    /// <summary>Сколько ходов рядом с хозяином бьётся второй и с каким уроном.</summary>
+    public int AllyTurns { get; init; }
+
+    public int AllyDamage { get; init; }
+
+    /// <summary>С каждым применением за бой <see cref="WillToll"/> растёт на столько же.</summary>
+    public bool TollGrows { get; init; }
+
+    /// <summary>Клонит противника в сон: третий раз подряд отнимает у него ход.</summary>
+    public bool Lulls { get; init; }
+
+    /// <summary>Отложенный удар забирает всё, что хозяин успел вылечить противнику.</summary>
+    public bool LaterTakesBack { get; init; }
+
     /// <summary>Нападает ли приём: такой нельзя применить, когда нападать запрещено.</summary>
     public bool IsAttack => Damage > 0 || DamagePerResource > 0 || LaterDamage > 0 || CopyPercent > 0;
 

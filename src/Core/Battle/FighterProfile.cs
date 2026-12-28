@@ -51,8 +51,26 @@ public sealed record FighterProfile
     /// </summary>
     public int EnduresFor { get; init; }
 
-    /// <summary>Неуязвим: победить нельзя, можно только выстоять.</summary>
-    public bool Untouchable => EnduresFor > 0;
+    /// <summary>Неуязвим: победить нельзя, можно только выстоять или договориться.</summary>
+    public bool Untouchable => EnduresFor > 0 || Talks > 0;
+
+    /// <summary>Сколько раз с бойцом нужно заговорить; 0 — это обычный бой.</summary>
+    public int Talks { get; init; }
+
+    /// <summary>После скольких ударов говорить с бойцом уже поздно.</summary>
+    public int BlowsBeforeBreak { get; init; }
+
+    /// <summary>Черта «Человек»: на сколько процентов каждая атака подряд сильнее прошлой.</summary>
+    public int StreakPercent { get; init; }
+
+    /// <summary>Больше этого числа процентов черта не даёт.</summary>
+    public int StreakLimit { get; init; }
+
+    /// <summary>На сколько сильнее боец бьёт за каждую единицу запаса.</summary>
+    public int PowerPerResource { get; init; }
+
+    /// <summary>От какого по счёту удара боец уворачивается: 2 — от каждого второго; 0 — ни от какого.</summary>
+    public int SlipsEvery { get; init; }
 
     /// <summary>Насколько крепче боец за каждый приём игрока сверх <see cref="ExpectedSkills"/>.</summary>
     public int WillPerExtraSkill { get; init; }
@@ -129,6 +147,7 @@ public sealed record FighterProfile
         },
         EdgeKind.Rises => this with { Rises = Rises + edge },
         EdgeKind.Truths => this with { Truths = edge },
+        EdgeKind.FewerTalks => this with { Talks = Math.Max(1, Talks - edge) },
         _ => this,
     };
 

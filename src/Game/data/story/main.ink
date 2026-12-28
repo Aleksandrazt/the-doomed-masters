@@ -1,4 +1,4 @@
-// Руты Достоевского, Гоголя и Толстого. Все тексты — ЧЕРНОВИК.
+// Руты Достоевского, Гоголя, Толстого и Горького. Все тексты — ЧЕРНОВИК.
 //
 // Как править:
 //   Имя: слова         — реплика персонажа (имена перечислены в characters.json)
@@ -67,6 +67,20 @@ VAR re_asked = 0
 VAR iv_true = 0
 VAR iv_harsh = 0
 
+// Горький. «Старуха Изергиль»: скольких пустили к огню
+VAR iz_guests = 0
+
+// «На дне»: сколько раз молча работали
+VAR lo_deeds = 0
+
+// «Челкаш»: от скольких дел отказались, на сколько согласились и кто остался на берегу
+VAR ck_refused = 0
+VAR ck_jobs = 0
+VAR ck_left = ""
+
+// Песни: сколько раз назвали вслух соколиное
+VAR sg_seen = 0
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -85,3 +99,8 @@ INCLUDE story/anna.ink
 INCLUDE story/war_peace.ink
 INCLUDE story/resurrection.ink
 INCLUDE story/ivan_ilyich.ink
+INCLUDE story/gorky.ink
+INCLUDE story/izergil.ink
+INCLUDE story/lower_depths.ink
+INCLUDE story/chelkash.ink
+INCLUDE story/songs.ink

@@ -79,11 +79,55 @@ public sealed record Effects
     /// <summary>Сколько ресурса будет у бойца, когда он встанет снова.</summary>
     public int ReviveResource { get; init; }
 
+    /// <summary>Сколько ходов бойца ничто не ранит.</summary>
+    public int UntouchedTurns { get; init; }
+
+    /// <summary>Сколько ходов боец не может лечиться.</summary>
+    public int NoHealingTurns { get; init; }
+
+    /// <summary>Нельзя ли бойцу лечиться сейчас.</summary>
+    public bool CannotHeal => NoHealing || NoHealingTurns > 0;
+
+    /// <summary>Сколько ещё атак усилено, на сколько процентов и сколько ходов усталости после них.</summary>
+    public int BoostHits { get; init; }
+
+    public int BoostPercent { get; init; }
+    public int BoostTires { get; init; }
+
+    /// <summary>На сколько процентов сильнее бьёт тот, кто остался при одной книге, и какая она.</summary>
+    public int SoloPercent { get; init; }
+
+    public string? SoloBook { get; init; }
+
+    /// <summary>Сколько ходов боец молчит и ничего не делает.</summary>
+    public int SilentTurns { get; init; }
+
+    /// <summary>Сколько ходов рядом бьётся второй и с каким уроном.</summary>
+    public int AllyTurns { get; init; }
+
+    public int AllyDamage { get; init; }
+
+    /// <summary>Тот же набор после атаки: усиление тратится, а за ним приходит усталость.</summary>
+    internal Effects AfterAttack() => BoostHits switch
+    {
+        0 => this,
+        // Отсчёт идёт с начала следующего хода, поэтому текущий прибавляем
+        1 => this with
+        {
+            BoostHits = 0,
+            BoostPercent = 0,
+            BoostTires = 0,
+            WeakTurns = Math.Max(WeakTurns, BoostTires + 1),
+        },
+        _ => this with { BoostHits = BoostHits - 1 },
+    };
+
     /// <summary>Тот же набор без одного вредного эффекта, начиная с самого тяжёлого.</summary>
     internal Effects WithoutWorst() => this switch
     {
         { HealingWounds: true } => this with { HealingWounds = false },
         { NoHealing: true } => this with { NoHealing = false },
+        { NoHealingTurns: > 0 } => this with { NoHealingTurns = 0 },
         { SkillToll: > 0 } => this with { SkillToll = 0 },
         { SwarmTurns: > 0 } => this with { SwarmTurns = 0, SwarmDamage = 0 },
         { GuardOnlyTurns: > 0 } => this with { GuardOnlyTurns = 0 },
@@ -103,6 +147,8 @@ public sealed record Effects
         SkillToll = 0,
         PuppetTurns = 0,
         PuppetDamage = 0,
+        NoHealingTurns = 0,
+        SilentTurns = 0,
     };
 
     /// <summary>Соединяет два набора, оставляя сильнейшее.</summary>
@@ -131,6 +177,16 @@ public sealed record Effects
         DeferredDamage = DeferredDamage + other.DeferredDamage,
         TruceTurns = Math.Max(TruceTurns, other.TruceTurns),
         ReviveResource = Math.Max(ReviveResource, other.ReviveResource),
+        UntouchedTurns = Math.Max(UntouchedTurns, other.UntouchedTurns),
+        NoHealingTurns = Math.Max(NoHealingTurns, other.NoHealingTurns),
+        BoostHits = Math.Max(BoostHits, other.BoostHits),
+        BoostPercent = Math.Max(BoostPercent, other.BoostPercent),
+        BoostTires = Math.Max(BoostTires, other.BoostTires),
+        SoloPercent = Math.Max(SoloPercent, other.SoloPercent),
+        SoloBook = other.SoloBook ?? SoloBook,
+        SilentTurns = Math.Max(SilentTurns, other.SilentTurns),
+        AllyTurns = Math.Max(AllyTurns, other.AllyTurns),
+        AllyDamage = Math.Max(AllyDamage, other.AllyDamage),
     };
 
     /// <summary>Отсчитывает прошедший ход; закончившееся исчезает.</summary>
@@ -152,5 +208,10 @@ public sealed record Effects
         DeferTurns = Math.Max(0, DeferTurns - 1),
         DeferredDamage = DeferTurns > 1 ? DeferredDamage : 0,
         TruceTurns = Math.Max(0, TruceTurns - 1),
+        UntouchedTurns = Math.Max(0, UntouchedTurns - 1),
+        NoHealingTurns = Math.Max(0, NoHealingTurns - 1),
+        SilentTurns = Math.Max(0, SilentTurns - 1),
+        AllyTurns = Math.Max(0, AllyTurns - 1),
+        AllyDamage = AllyTurns > 1 ? AllyDamage : 0,
     };
 }

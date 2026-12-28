@@ -88,6 +88,16 @@ public partial class FighterPanel : Control
                 ? string.Format(_data.Text("battle.state.defer"),
                     fighter.Effects.DeferredDamage, fighter.Effects.DeferTurns)
                 : "",
+            fighter.Effects.UntouchedTurns > 0 ? _data.Text("battle.state.untouched") : "",
+            fighter.Effects.NoHealing ? "" : Turns("battle.state.no_healing_turns", fighter.Effects.NoHealingTurns),
+            Turns("battle.state.bonus", fighter.Bonus),
+            Turns("battle.state.boost", fighter.Effects.BoostHits),
+            fighter.Effects.SoloBook is null ? "" : _data.Text("battle.state.solo"),
+            Turns("battle.state.silent", fighter.Effects.SilentTurns),
+            Turns("battle.state.ally", fighter.Effects.AllyTurns),
+            Turns("battle.state.drowsy", fighter.Drowsiness),
+            Turns("battle.state.lent", fighter.Lent),
+            fighter.Slips ? _data.Text("battle.state.slips") : "",
             Turns("battle.state.secrets", fighter.Secrets),
             Turns("battle.state.rises", fighter.RisesLeft),
         ]).Where(s => s.Length > 0));

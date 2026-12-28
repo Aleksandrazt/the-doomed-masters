@@ -11,6 +11,9 @@ public enum ActionKind
     /// <summary>Взглянуть на того, на кого смотреть нельзя.</summary>
     Look,
 
+    /// <summary>Заговорить с тем, кого не взять силой.</summary>
+    Talk,
+
     Argue,
     Speak,
     Spare,

@@ -5,7 +5,12 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 {
     public const int MaxResource = 5;
 
+    // Столько раз подряд нужно убаюкать бойца, чтобы он уснул
+    private const int SleepsAt = 3;
+
     private readonly HashSet<string> _spentUltimates = [];
+    private readonly HashSet<string> _usedThisTurn = [];
+    private readonly Dictionary<string, int> _uses = [];
     private List<Later> _pending = [];
 
     public FighterProfile Profile { get; } = profile;
@@ -40,6 +45,26 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>На сколько вырос его удар.</summary>
     public int Grown { get; private set; }
 
+    /// <summary>Сколько атак боец провёл, ни разу не закрывшись.</summary>
+    public int Streak { get; private set; }
+
+    /// <summary>Насколько бойца клонит в сон.</summary>
+    public int Drowsiness { get; private set; }
+
+    /// <summary>Сколько воли боец вылечил противнику и ещё не забрал.</summary>
+    public int Lent { get; private set; }
+
+    // Сколько ударов по бойцу уже нанесли: ловкий считает их
+    private int _blowsMet;
+
+    /// <summary>Увернётся ли боец от следующего удара.</summary>
+    public bool Slips => Profile.SlipsEvery > 0 && (_blowsMet + 1) % Profile.SlipsEvery == 0;
+
+    /// <summary>На сколько процентов сильнее следующая атака.</summary>
+    public int Bonus => Math.Min(Streak * Profile.StreakPercent, Profile.StreakLimit)
+        + (Effects.BoostHits > 0 ? Effects.BoostPercent : 0)
+        + Effects.SoloPercent;
+
     // Сколько ходов черта «Непротивление» ещё отдыхает
     private int _nonResistanceRest;
 
@@ -64,6 +89,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         && !_spentUltimates.Contains(skill.Id)
         && Effects.GuardOnlyTurns == 0
         && (!skill.TellsSecret || Secrets > 0)
+        && !_usedThisTurn.Contains(skill.Id)
+        && (Effects.SoloBook is null || Effects.SoloBook == skill.Book)
         && (Daze == Daze.None || !skill.IsAttack);
 
     /// <summary>Может ли боец ударить.</summary>
@@ -85,7 +112,61 @@ public sealed class Fighter(FighterProfile profile, int startResource)
             _spentUltimates.Add(skill.Id);
         }
 
+        if (skill.OncePerTurn)
+        {
+            _usedThisTurn.Add(skill.Id);
+        }
+
+        _uses[skill.Id] = _uses.GetValueOrDefault(skill.Id) + 1;
         return paid;
+    }
+
+    /// <summary>Сколько предела воли стоит только что применённый приём.</summary>
+    internal int TollOf(Skill skill) =>
+        skill.TollGrows ? skill.WillToll * _uses.GetValueOrDefault(skill.Id, 1) : skill.WillToll;
+
+    /// <summary>Отдаёт свою волю, но последнюю единицу оставляет: её ещё можно вылечить.</summary>
+    internal int SpendWill(int amount)
+    {
+        var spent = Math.Min(amount, Will - 1);
+        Hurt(spent);
+        return spent;
+    }
+
+    internal void BeginTurn() => _usedThisTurn.Clear();
+
+    /// <summary>Атака закончена: натиск растёт, усиление тратится, сон проходит.</summary>
+    internal void AfterAttack()
+    {
+        Streak++;
+        Drowsiness = 0;
+        Effects = Effects.AfterAttack();
+    }
+
+    internal void BreakStreak() => Streak = 0;
+
+    /// <summary>Клонит бойца в сон. Возвращает true, если он уснул.</summary>
+    internal bool Drowse()
+    {
+        Drowsiness = (Drowsiness + 1) % SleepsAt;
+        return Drowsiness == 0;
+    }
+
+    internal void Lend(int amount) => Lent += amount;
+
+    internal int TakeLent()
+    {
+        var lent = Lent;
+        Lent = 0;
+        return lent;
+    }
+
+    /// <summary>Считает удар по ловкому бойцу и отвечает, увернулся ли он.</summary>
+    internal bool SlipAway()
+    {
+        var slips = Slips;
+        _blowsMet++;
+        return slips;
     }
 
     internal void Await(Later later) => _pending.Add(later);
@@ -132,9 +213,11 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     }
 
     /// <summary>Удар с учётом того, что боец разошёлся или, наоборот, стал меньше.</summary>
-    internal int PowerOf(int damage) => Profile.Rises > 0
-        ? (damage + Grown) * (100 + MaxWill * 100 / Profile.Will) / 200
-        : damage + Grown;
+    internal int PowerOf(int damage)
+    {
+        var power = damage + Grown + (Resource * Profile.PowerPerResource);
+        return Profile.Rises > 0 ? power * (100 + MaxWill * 100 / Profile.Will) / 200 : power;
+    }
 
     internal void Grow() => Grown += Profile.GrowsBy;
 
@@ -156,13 +239,15 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     /// <summary>Запоминает всё, что возвращает отмотка. Потраченные ульты не возвращаются.</summary>
     internal FighterMemory Remember() =>
-        new(Will, MaxWill, Resource, Conviction, Effects, _pending, RisesLeft, Secrets, Grown);
+        new(Will, MaxWill, Resource, Conviction, Effects, _pending, RisesLeft, Secrets, Grown,
+            Streak, Drowsiness, Lent, _blowsMet);
 
     internal void Return(FighterMemory past)
     {
         (Will, MaxWill, Resource, Conviction) = (past.Will, past.MaxWill, past.Resource, past.Conviction);
         (Effects, _pending) = (past.Effects, [.. past.Pending]);
-        (RisesLeft, Secrets, Grown) = (past.RisesLeft, past.Secrets, past.Grown);
+        (RisesLeft, Secrets, Grown, Streak) = (past.RisesLeft, past.Secrets, past.Grown, past.Streak);
+        (Drowsiness, Lent, _blowsMet) = (past.Drowsiness, past.Lent, past.BlowsMet);
         (Guarding, Daze, LosesNextTurn, LostLately) = (false, Daze.None, false, 0);
     }
 
@@ -190,7 +275,13 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Показатели на этот момент.</summary>
     public FighterSnapshot Snapshot() =>
         new(Will, MaxWill, Resource, Conviction, Guarding, Daze, Effects, SureHits, [.. _pending],
-            Secrets, RisesLeft);
+            Secrets, RisesLeft)
+        {
+            Bonus = Bonus,
+            Drowsiness = Drowsiness,
+            Lent = Lent,
+            Slips = Slips,
+        };
 }
 
 /// <summary>Состояние бойца в начале одного из прошлых ходов.</summary>
@@ -203,4 +294,8 @@ internal sealed record FighterMemory(
     IReadOnlyList<Later> Pending,
     int RisesLeft,
     int Secrets,
-    int Grown);
+    int Grown,
+    int Streak,
+    int Drowsiness,
+    int Lent,
+    int BlowsMet);
