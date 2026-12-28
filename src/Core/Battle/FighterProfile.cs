@@ -147,6 +147,45 @@ public sealed record FighterProfile
     /// <summary>Чем боец объясняет просьбу: по виду действия, «strike», «guard», «read» или «skill».</summary>
     public IReadOnlyDictionary<string, string> Asks { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>Черта «Многоголосие»: на сколько процентов сильнее приём, если его тема не та, что у прошлого.</summary>
+    public int VoicePercent { get; init; }
+
+    /// <summary>Сколько сундуков принимают урон вместо бойца и сколько выдерживает каждый.</summary>
+    public int Coffers { get; init; }
+
+    public int CofferWill { get; init; }
+
+    /// <summary>На сколько сильнее боец бьёт за каждый открытый сундук.</summary>
+    public int CofferAnger { get; init; }
+
+    /// <summary>На сколько процентов сильнее удары по бойцу, когда сундуков не осталось.</summary>
+    public int BarePercent { get; init; }
+
+    /// <summary>Действия бойца по порядку и по кругу. Пусто — он выбирает по <see cref="Habits"/>.</summary>
+    public IReadOnlyList<string> Pattern { get; init; } = [];
+
+    /// <summary>Сколько подарков он успеет сделать.</summary>
+    public int Gifts { get; init; }
+
+    /// <summary>Кто выходит от лица бойца, по одному за ход. Последний остаётся до конца.</summary>
+    public IReadOnlyList<Face> Faces { get; init; } = [];
+
+    /// <summary>У скольких первых из них слабость не видна.</summary>
+    public int HiddenFaces { get; init; }
+
+    /// <summary>Сколько ходов бойца можно держать, если схватить; 0 — он не летает.</summary>
+    public int HoldTurns { get; init; }
+
+    /// <summary>Сколько воли за ход теряет схваченный и сколько тот, кто его держит.</summary>
+    public int DragDamage { get; init; }
+
+    public int DragToll { get; init; }
+
+    /// <summary>Сколько воли и запаса он даёт за то, чтобы его отпустили.</summary>
+    public int DealWill { get; init; }
+
+    public int DealResource { get; init; }
+
     /// <summary>Подсказка, как с ним драться.</summary>
     public string Hint { get; init; } = "";
 
@@ -183,6 +222,10 @@ public sealed record FighterProfile
         EdgeKind.Will => this with { Will = Will + (WillPerEdge * edge) },
         EdgeKind.Aim => this with { MissPercent = Math.Max(0, MissPercent - (AimPerEdge * edge)) },
         EdgeKind.Asks => this with { ExtraAsks = edge, Returns = Math.Max(0, Returns - edge) },
+        EdgeKind.Coffers => this with { Coffers = Math.Max(0, Coffers - edge) },
+        EdgeKind.Gifts => this with { Gifts = Math.Max(0, Gifts - edge) },
+        EdgeKind.Masks => this with { HiddenFaces = edge },
+        EdgeKind.Air => this with { Pattern = [.. Enumerable.Repeat(Pattern[0], edge), .. Pattern] },
         EdgeKind.FewerTalks => this with { Talks = Math.Max(1, Talks - edge) },
         _ => this,
     };

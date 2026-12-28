@@ -63,6 +63,7 @@ public sealed partial class Duel
     {
         _skills = skills;
         _random = random;
+        _dream = player.Skills.Any(id => skills[id].Dreams) ? ShuffleDream(random) : [];
         Player = new Fighter(player, startResource);
         Enemy = new Fighter(enemy, enemy.StartResource);
         TurnsLeft = enemy.EnduresFor;
@@ -71,6 +72,8 @@ public sealed partial class Duel
         BlowsLeft = enemy.BlowsBeforeBreak;
         _moodTurns = Mood?.Turns ?? 0;
         (_extraAsks, ReturnsLeft) = (enemy.ExtraAsks, enemy.Returns);
+        GiftsLeft = enemy.Gifts;
+        Flight = enemy.HoldTurns > 0 ? Flight.Air : Flight.None;
         Remember();
         PlanFirst();
         Foresee();
@@ -110,7 +113,10 @@ public sealed partial class Duel
             && Player.Profile.Skills.Contains(id)
             && Mood is not { MutesAll: true }
             && CanUse(Side.Player, _skills[id])
-            && CanGive(action, _skills[id]),
+            && CanGive(action, _skills[id])
+            && CanPick(action, _skills[id]),
+        (BattlePhase.PlayerTurn, ActionKind.Grab) => Flight == Flight.Grounded,
+        (BattlePhase.PlayerTurn, ActionKind.Release) => Flight == Flight.Held,
         (BattlePhase.LastWord, ActionKind.Argue or ActionKind.Speak) => true,
         (BattlePhase.FinalChoice, ActionKind.Spare or ActionKind.Finish) => true,
         _ => false,
@@ -149,6 +155,7 @@ public sealed partial class Duel
         _lastAction = action;
         _isForeseen = _foreseen == action;
         _hasAttacked |= IsAttack(action);
+        Player.Repeat(action.SkillId ?? action.Kind.ToString());
         if (action.Kind != ActionKind.Guard)
         {
             Player.Effects = Player.Effects with { VigilTurns = 0, VigilHeal = 0 };
@@ -174,6 +181,12 @@ public sealed partial class Duel
             case ActionKind.Talk:
                 Talk();
                 break;
+            case ActionKind.Grab:
+                Grab();
+                break;
+            case ActionKind.Release:
+                Release();
+                return;
         }
 
         AnswerForeseen();
@@ -266,6 +279,9 @@ public sealed partial class Duel
             case LostHabit:
                 Add(BattleEventKind.TurnLost, Side.Enemy);
                 break;
+            case WaitHabit when Flight is Flight.Grounded or Flight.Held:
+                Struggle();
+                break;
             case WaitHabit:
                 Add(BattleEventKind.Waited, Side.Enemy);
                 break;
@@ -349,6 +365,7 @@ public sealed partial class Duel
     private bool BeginPlayerTurn()
     {
         Player.TickMuted();
+        Player.GrowChest();
         if (!Endure(Side.Player) || !MeetPending(Side.Player) || !BurnCandle())
         {
             return false;
@@ -380,6 +397,11 @@ public sealed partial class Duel
         if (effects.RegenTurns > 0 && fighter.Will > 0)
         {
             Restore(side, effects.RegenAmount);
+        }
+
+        if (effects.SpringHeal > 0 && fighter.Will > 0)
+        {
+            Restore(side, effects.SpringHeal);
         }
 
         return !CheckEnd();
@@ -496,6 +518,7 @@ public sealed partial class Duel
     private bool IsPossible(string habit, bool guardedLastTurn) => habit switch
     {
         StrikeHabit => Enemy.CanStrike,
+        WaitHabit => true,
         GuardHabit => !guardedLastTurn && Enemy.Resource < Fighter.MaxResource,
         _ => CanUse(Side.Enemy, _skills[habit])
             && !(Enemy.Reflecting && _skills[habit].ReflectPercent > 0)

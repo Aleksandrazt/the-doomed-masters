@@ -227,6 +227,42 @@ public enum ShowKind
 
     /// <summary>Вилка втыкается в скамью.</summary>
     Fork,
+
+    /// <summary>Крышка сундука поднимается, и изнутри светит золото.</summary>
+    Chest,
+
+    /// <summary>Кубки поднимают все сразу.</summary>
+    Goblets,
+
+    /// <summary>Птица падает на противника или кружит над хозяином.</summary>
+    Bird,
+
+    /// <summary>Стекло встаёт перед лицом, и по нему бежит трещина.</summary>
+    Glass,
+
+    /// <summary>Конверт с печатью улетает: придёт потом.</summary>
+    Envelope,
+
+    /// <summary>Гости из сна выскакивают по одному.</summary>
+    Dreamers,
+
+    /// <summary>Перо проводит ровную черту по строке.</summary>
+    Quill,
+
+    /// <summary>Шапка опускается, и под ней никого.</summary>
+    Hat,
+
+    /// <summary>Два кувшина льют по очереди.</summary>
+    Jugs,
+
+    /// <summary>Золотая цепь рассыпается по звену.</summary>
+    Chain,
+
+    /// <summary>Крылья мельницы раскручиваются.</summary>
+    Mill,
+
+    /// <summary>Борода разматывается через весь экран.</summary>
+    Beard,
 }
 
 /// <summary>Один слой зрелища.</summary>

@@ -87,6 +87,22 @@ public partial class BattleScreen : Control
         [BattleEventKind.ActionTaken] = ("battle.pop.taken", Kit.Blood),
         [BattleEventKind.ActionReturned] = ("battle.pop.given_back", Kit.Gold),
         [BattleEventKind.WoundBled] = ("battle.pop.wound", Kit.Blood),
+        [BattleEventKind.ChestHidden] = ("battle.pop.chest_hidden", Kit.Amethyst),
+        [BattleEventKind.ChestOpened] = ("battle.pop.chest_opened", Kit.Gold),
+        [BattleEventKind.PoisonMixed] = ("battle.pop.poison_mixed", Kit.Amethyst),
+        [BattleEventKind.Poisoned] = ("battle.pop.poisoned", Kit.Amethyst),
+        [BattleEventKind.Blunted] = ("battle.pop.blunted", Kit.Gold),
+        [BattleEventKind.HandStayed] = ("battle.pop.hand_stayed", Kit.Gold),
+        [BattleEventKind.LetterSent] = ("battle.pop.letter_sent", Kit.Amethyst),
+        [BattleEventKind.GlassBroken] = ("battle.pop.glass_broken", Kit.Blood),
+        [BattleEventKind.CofferStruck] = ("battle.pop.coffer_struck", Kit.Faded),
+        [BattleEventKind.CofferOpened] = ("battle.pop.coffer_opened", Kit.Gold),
+        [BattleEventKind.GiftTaken] = ("battle.pop.gift_taken", Kit.Blood),
+        [BattleEventKind.GiftRefused] = ("battle.pop.gift_refused", Kit.Gold),
+        [BattleEventKind.DiveMissed] = ("battle.pop.dive_missed", Kit.Gold),
+        [BattleEventKind.Grabbed] = ("battle.pop.grabbed", Kit.Gold),
+        [BattleEventKind.FlewUp] = ("battle.pop.flew_up", Kit.Faded),
+        [BattleEventKind.DealTaken] = ("battle.pop.deal_taken", Kit.Gold),
     };
 
     private static readonly Dictionary<BattleEventKind, string> Sounds = new()
@@ -133,6 +149,22 @@ public partial class BattleScreen : Control
         [BattleEventKind.AskRefused] = "choice",
         [BattleEventKind.ActionTaken] = "guard",
         [BattleEventKind.ActionReturned] = "tick",
+        [BattleEventKind.ChestHidden] = "guard",
+        [BattleEventKind.ChestOpened] = "weakness",
+        [BattleEventKind.Poisoned] = "strike",
+        [BattleEventKind.Blunted] = "guard",
+        [BattleEventKind.HandStayed] = "guard",
+        [BattleEventKind.LetterSent] = "choice",
+        [BattleEventKind.GlassBroken] = "axe",
+        [BattleEventKind.CofferStruck] = "guard",
+        [BattleEventKind.CofferOpened] = "weakness",
+        [BattleEventKind.GiftTaken] = "choice",
+        [BattleEventKind.GiftRefused] = "guard",
+        [BattleEventKind.DiveMissed] = "axe",
+        [BattleEventKind.Grabbed] = "weakness",
+        [BattleEventKind.FlewUp] = "bell",
+        [BattleEventKind.DealTaken] = "choice",
+        [BattleEventKind.Dragged] = "strike",
     };
 
     // Какая реплика противника отвечает на событие
@@ -150,6 +182,13 @@ public partial class BattleScreen : Control
         [(BattleEventKind.TalkHeard, Side.Enemy)] = "talkHeard",
         [(BattleEventKind.TalkBroken, Side.Enemy)] = "talkBroken",
         [(BattleEventKind.LaterCame, Side.Enemy)] = "later",
+        [(BattleEventKind.CofferOpened, Side.Enemy)] = "coffer",
+        [(BattleEventKind.GiftTaken, Side.Player)] = "giftTaken",
+        [(BattleEventKind.GiftRefused, Side.Player)] = "giftRefused",
+        [(BattleEventKind.DiveMissed, Side.Enemy)] = "diveMissed",
+        [(BattleEventKind.Grabbed, Side.Enemy)] = "grabbed",
+        [(BattleEventKind.Dragged, Side.Enemy)] = "dragged",
+        [(BattleEventKind.FlewUp, Side.Enemy)] = "flewUp",
     };
 
     // А это говорит сам писатель, раньше противника
@@ -209,7 +248,7 @@ public partial class BattleScreen : Control
         // Кто становится меньше, тот не должен уйти под панель действий: она начинается с 800
         _enemy.PivotOffset = new Vector2(310, 610);
         _player.Show(_duel.Player.Profile.Id);
-        _enemy.Show(_duel.Enemy.Profile.Id);
+        _enemy.Show(EnemyPicture);
         _player.Speak(true);
         _enemy.Speak(true);
 
@@ -298,6 +337,8 @@ public partial class BattleScreen : Control
                 _data.Text("battle.resistance"), Known(_duel.ResistanceKnown, p => p.Resistance));
 
         ShowRule();
+        _enemy.Show(EnemyPicture);
+        _enemy.Speak(true);
         switch (_duel.Phase)
         {
             case BattlePhase.PlayerTurn:
@@ -319,6 +360,9 @@ public partial class BattleScreen : Control
         }
     }
 
+    /// <summary>Когда противников много, на экране стоит тот, чей сейчас ход.</summary>
+    private string EnemyPicture => _duel.Face?.Id ?? _duel.Enemy.Profile.Id;
+
     /// <summary>Правило, которое навязал противник: чем оно грозит и когда сменится или чего он ждёт.</summary>
     private void ShowRule()
     {
@@ -332,10 +376,24 @@ public partial class BattleScreen : Control
                 _data.Text("battle.rule.turns"), mood.Name, mood.About, _duel.MoodTurnsLeft, next.Name),
             ({ } mood, _) => string.Format(_data.Text("battle.rule"), mood.Name, mood.About),
             (_, { } foreseen) => string.Format(_data.Text("battle.foreseen"), ActionName(foreseen)),
+            _ when _duel.Face is { } face => _duel.NextFace is { } next
+                ? string.Format(_data.Text("battle.face"), face.Name, next.Name)
+                : string.Format(_data.Text("battle.face.last"), face.Name),
+            _ when _duel.Flight != Flight.None => FlightText(),
+            _ when _duel.GiftsLeft > 0 => string.Format(_data.Text("battle.gifts"), _duel.GiftsLeft),
             _ => "",
         };
         _rulePlate.Visible = _rule.Text.Length > 0;
     }
+
+    private string FlightText() => _duel.Flight switch
+    {
+        Flight.Air => _data.Text("battle.flight.air"),
+        Flight.Grounded => _data.Text("battle.flight.grounded"),
+        _ when _duel.OffersDeal => string.Format(_data.Text("battle.flight.deal"),
+            _duel.Enemy.Profile.DealWill, _duel.Enemy.Profile.DealResource, _duel.HoldLeft),
+        _ => string.Format(_data.Text("battle.flight.held"), _duel.HoldLeft),
+    };
 
     private static string AskKey(PlayerAction asked) => asked.Kind.ToString().ToLowerInvariant();
 
@@ -358,6 +416,7 @@ public partial class BattleScreen : Control
 
     private string IntentName() => _duel.ShownIntent switch
     {
+        Duel.WaitHabit when _duel.Flight is Flight.Grounded or Flight.Held => _data.Text("battle.wait.flight"),
         Duel.WaitHabit => _data.Text("battle.wait"),
         Duel.StrikeHabit => _data.Text("battle.strike"),
         Duel.GuardHabit => _data.Text("battle.guard"),
@@ -385,6 +444,14 @@ public partial class BattleScreen : Control
         else if (_duel.Enemy.Profile.Talks > 0)
         {
             Add("battle.talk", ActionKind.Talk);
+        }
+        else if (_duel.Flight == Flight.Grounded)
+        {
+            Add("battle.grab", ActionKind.Grab);
+        }
+        else if (_duel.Flight == Flight.Held)
+        {
+            Add("battle.release", ActionKind.Release);
         }
         else
         {
@@ -454,6 +521,12 @@ public partial class BattleScreen : Control
     /// <summary>Кто отдаёт за приём книгу, сначала выбирает какую. Если книга одна, выбирать не из чего.</summary>
     private void Choose(PlayerAction action)
     {
+        if (action.SkillId is { } chosen && _data.Skills[chosen].NeedsPick)
+        {
+            ChoosePick(action, _data.Skills[chosen]);
+            return;
+        }
+
         var books = action.SkillId is { } id && _data.Skills[id].LosesBook
             ? _books.Where(b => b.Skills.Any(s => Owned(s) && !_duel.Player.IsGone(_data.Skills[s]))).ToArray()
             : [];
@@ -481,6 +554,32 @@ public partial class BattleScreen : Control
                 .At(610, 450 + index * (height + 4), 700, height).In(_modal));
     }
 
+    /// <summary>Приём с выбором: какой из вариантов применить, отправить или отдать.</summary>
+    private void ChoosePick(PlayerAction action, Skill skill)
+    {
+        const int columns = 3;
+        const float width = 242;
+        const float height = 76;
+        var key = skill.GivesSkill ? "battle.pick.give" : skill.SendTurns > 0 ? "battle.pick.send" : "battle.pick.way";
+        var picks = _duel.PicksFor(skill);
+        OpenModal(skill.Name, _data.Text(key));
+        foreach (var (index, pick) in picks.Index())
+        {
+            Option($"{index + 1}. {_data.Skills[pick].Name}\n{_data.Skills[pick].Short}",
+                () => Act(action with { Pick = pick }), index);
+        }
+
+        Option(_data.Text("common.back"), () =>
+        {
+            _modal.Visible = false;
+            DrawActions();
+        }, picks.Count);
+
+        void Option(string text, Action pressed, int index) =>
+            _buttons.Add(Kit.Button(text, pressed, 19)
+                .At(590 + index % columns * (width + 8), 440 + index / columns * (height + 4), width, height).In(_modal));
+    }
+
     private bool Owned(string skill) => _duel.Player.Profile.Skills.Contains(skill);
 
     private bool Knows(Quest book) => book.Skills.Any(Owned);
@@ -506,6 +605,8 @@ public partial class BattleScreen : Control
             ? _data.Text("battle.skill.taken")
         : _duel.Player.HasSpent(skill)
             ? _data.Text("battle.skill.spent")
+        : skill.ChestLimit > 0 && _duel.Player.Chest is { } kept
+            ? string.Format(_data.Text("battle.skill.chest"), kept)
         : skill.DamagePerResource > 0
             ? _data.Text("battle.skill.all")
         : _duel.Player.MutedFor(skill) is > 0 and var muted
@@ -522,7 +623,13 @@ public partial class BattleScreen : Control
     /// <summary>Приём, который помнит бой, говорит, сколько он стоит прямо сейчас.</summary>
     private string MemoryAbout(Skill skill)
     {
-        if (skill.WoundAsDamage > 0 || skill.PlayedDamage > 0)
+        if (skill.Dreams)
+        {
+            return " " + string.Format(_data.Text("battle.skill.dream"), string.Join(", ",
+                _duel.DreamThemes.Select(t => _data.Text($"theme.{t.ToString().ToLowerInvariant()}"))));
+        }
+
+        if (skill.WoundAsDamage > 0 || skill.PlayedDamage > 0 || skill.LostAsDamage > 0 || skill.HealedLimit > 0)
         {
             return " " + string.Format(
                 _data.Text("battle.skill.hits"), skill.Damage + _duel.MemoryDamage(Side.Player, skill));
@@ -712,7 +819,7 @@ public partial class BattleScreen : Control
                 or BattleEventKind.Backfired or BattleEventKind.DeferredCame or BattleEventKind.Recoiled
                 or BattleEventKind.Idled or BattleEventKind.Shared or BattleEventKind.MaxWillCut
                 or BattleEventKind.WillDropped or BattleEventKind.Foreseen or BattleEventKind.CandleBurned
-                or BattleEventKind.WoundBled:
+                or BattleEventKind.WoundBled or BattleEventKind.Poisoned or BattleEventKind.Dragged:
                 portrait.Shake(new Color(1.8f, 0.5f, 0.5f));
                 Pop(happened.Subject, $"-{happened.Amount}", Kit.Blood.Lightened(0.25f), 72);
                 break;

@@ -29,12 +29,17 @@ public sealed partial class Duel
         && _taken.Any(t => t.Action.Kind == action.Kind
             && (action.SkillId is not { } id || _skills[id].Book == t.Action.Book));
 
-    /// <summary>Сколько урона добавят приёму рана и всё сыгранное за бой.</summary>
+    /// <summary>Сколько урона добавит приёму память о бое: рана, сыгранное, потерянное и вылеченное.</summary>
     public int MemoryDamage(Side side, Skill skill)
     {
         var wound = Of(Other(side)).Effects.WoundTaken * skill.WoundAsDamage / 100;
         var played = Of(side).PlayedWith(skill) * skill.PlayedDamage;
-        return Math.Min(skill.WoundLimit, wound) + Math.Min(skill.PlayedLimit, played);
+        var lost = Of(side).LostInBattle * skill.LostAsDamage / 100;
+        var healed = Math.Min(skill.HealedLimit, Of(Other(side)).HealedInBattle);
+        return Math.Min(skill.WoundLimit, wound) + Math.Min(skill.PlayedLimit, played)
+            + Math.Min(skill.LostLimit, lost)
+            // Вылеченное не прибавляется к удару, а становится им, если его набралось больше
+            + Math.Max(0, healed - skill.Damage);
     }
 
     /// <summary>То, что рана отняла, бьёт один раз: дальше считаем заново.</summary>

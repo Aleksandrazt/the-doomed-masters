@@ -42,7 +42,15 @@ public sealed partial class Duel
     {
         var actor = Of(side);
         var paid = actor.Pay(skill);
+        // У некоторых приёмов два лица: платят за один, а случается выбранный
+        skill = skill.Choices.Count > 0 ? _skills[Picked(skill)] : skill;
         Add(BattleEventKind.SkillUsed, side, 0, skill.Id);
+        DrinkPoison(side, paid);
+        if (actor.Will <= 0 || MissesDive(side, skill))
+        {
+            return false;
+        }
+
         if (side == Side.Player && Mood is { MutesFor: > 0 and var mute })
         {
             actor.Mute(skill, mute);
@@ -54,10 +62,10 @@ public sealed partial class Duel
         }
 
         var damage = skill.Damage + (skill.DamagePerResource * paid) + SpendWill(side, skill)
-            + Math.Min(skill.LostLimit, actor.LostInBattle * skill.LostAsDamage / 100)
             + MemoryDamage(side, skill);
         SpendMemory(side, skill);
-        var hitWeakness = Perform(side, skill with { Damage = Strengthen(actor, damage) });
+        var strength = Strengthen(actor, damage, actor.Voice(skill.Theme));
+        var hitWeakness = Perform(side, skill with { Damage = strength });
         // Ружьё на стене ещё не выстрел: усиление подождёт настоящего удара
         if (skill.IsAttack && (skill.HitsNow || actor.Effects.BoostHits == 0))
         {
@@ -88,7 +96,9 @@ public sealed partial class Duel
         var hits = skill.Damage > 0 ? Math.Max(1, skill.Hits + actor.Profile.ExtraHits) : 0;
         for (var i = 0; i < hits && Of(Other(side)).Will > 0 && actor.Will > 0; i++)
         {
-            if (Hit(side, skill.Damage, skill.Theme, i == 0, sure: skill.NeverMisses) is { } hit)
+            // У каждого чудовища из сна своя тема, поэтому каждое бьёт как первое
+            var theme = skill.Dreams ? DreamThemes[i % DreamSize] : skill.Theme;
+            if (Hit(side, skill.Damage, theme, i == 0 || skill.Dreams, sure: skill.NeverMisses) is { } hit)
             {
                 landed = true;
                 hitWeakness |= hit.HitsWeakness;
@@ -174,6 +184,7 @@ public sealed partial class Duel
 
         Unsettle(side, skill);
         Haunt(side, skill);
+        Enchant(side, skill);
         TakeResource(side, skill);
         RethinkIntent(side);
     }
@@ -186,7 +197,8 @@ public sealed partial class Duel
             || skill.FoeNoHealingTurns > 0 || skill.SilentTurns > 0 || skill.RecoilTurns > 0
             || skill.IdleTurns > 0 || skill.FoeNoSkillTurns > 0 || skill.FadeStep > 0
             || skill.CutsMaxWill > 0 || skill.DropsWillTo > 0 || skill.Scatters
-            || skill.WoundDamage > 0 || skill.LockTurns > 0 || skill.TakesSkills > 0)
+            || skill.WoundDamage > 0 || skill.LockTurns > 0 || skill.TakesSkills > 0
+            || skill.PoisonTurns > 0 || skill.Blunts)
         {
             Add(BattleEventKind.Unshaken, side);
         }
@@ -303,13 +315,15 @@ public sealed partial class Duel
         });
         ShutIn(side, skill);
         KeepStage(side, skill);
+        KeepVoice(side, skill);
         actor.LosesNextTurn |= skill.LosesNextTurn;
         actor.Gain(skill.Gives);
         if (skill.LaterTurns > 0)
         {
             var taken = skill.LaterTakesBack ? actor.TakeLent() : 0;
             actor.Await(new Later(skill.Id, skill.LaterTurns, skill.LaterDamage + taken, skill.LaterHeal,
-                skill.LaterBackfires, skill.Theme, skill.LaterBreaksOnHeal));
+                skill.LaterBackfires, skill.Theme, skill.LaterBreaksOnHeal,
+                SpoiledByAttack: skill.LaterSpoils));
         }
 
         if (skill.ReflectPercent > 0 || skill.MirrorTurns > 0)
@@ -335,6 +349,11 @@ public sealed partial class Duel
         foreach (var later in Of(side).TakeDue())
         {
             Add(BattleEventKind.LaterCame, side, 0, later.SkillId);
+            if (later.Casts)
+            {
+                Deliver(side, _skills[later.SkillId]);
+            }
+
             if (later.Heal > 0)
             {
                 Restore(side, later.Heal);
@@ -427,7 +446,7 @@ public sealed partial class Duel
     }
 
     private bool IsAttack(PlayerAction action) => action.Kind == ActionKind.Strike
-        || (action.Kind == ActionKind.Skill && _skills[action.SkillId!].IsAttack);
+        || (action.SkillId is { } id && Attacks(_skills[id], action.Pick));
 
     private bool IsAttack(string habit) =>
         habit == StrikeHabit || (_skills.TryGetValue(habit, out var skill) && skill.IsAttack);
@@ -443,13 +462,20 @@ public sealed partial class Duel
         Side side, int damage, Theme theme, bool first = true, bool sure = false, bool steady = false)
     {
         var (actor, target) = (Of(side), Of(Other(side)));
+        if (actor.Effects.Blunted && !steady)
+        {
+            Add(BattleEventKind.HandStayed, side);
+            return null;
+        }
+
         if ((!steady && Falters(actor) && !sure) || (!sure && Misses(actor, target)))
         {
             Add(BattleEventKind.Missed, side);
             return null;
         }
 
-        if (target.Profile.Untouchable || target.Effects.UntouchedTurns > 0)
+        if (target.Profile.Untouchable || target.Effects.UntouchedTurns > 0
+            || (side == Side.Player && Flight == Flight.Air))
         {
             Add(BattleEventKind.Untouched, Other(side));
             return default(Hit);
@@ -479,12 +505,19 @@ public sealed partial class Duel
             damage, theme, actor.Profile, target.Profile,
             target.Guarding || target.Effects.CircleTurns > 0);
         hit = hit with { Damage = hit.Damage * (100 - (target.Effects.Armor?.Percent ?? 0)) / 100 };
+        hit = hit with { Damage = BreakGlass(Other(side), hit.Damage) };
         if (first)
         {
             AddHitDetails(hit, side);
         }
 
-        Suffer(Other(side), hit.Damage);
+        hit = hit with { Damage = FillCoffers(Other(side), hit.Damage) };
+        // Удар, который целиком ушёл в сундук, хозяина не касается
+        if (hit.Damage > 0 || Of(Other(side)).Profile.Coffers == 0)
+        {
+            Suffer(Other(side), hit.Damage);
+        }
+
         if (first)
         {
             ShakeConviction(hit, side, theme);

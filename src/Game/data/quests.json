@@ -276,5 +276,61 @@
     "dark": "sent_away",
     "enemy": "natalya",
     "scene": "boarded_house"
+  },
+  {
+    "id": "little_tragedies",
+    "author": "pushkin",
+    "name": "Маленькие трагедии",
+    "start": "lt_start",
+    "phases": [
+      "chest",
+      "poison"
+    ],
+    "light": "no_rhyme",
+    "dark": "plague_hymn",
+    "enemy": "baron",
+    "scene": "baron_vault"
+  },
+  {
+    "id": "captains_daughter",
+    "author": "pushkin",
+    "name": "Капитанская дочка",
+    "start": "cd_start",
+    "phases": [
+      "coat",
+      "eagle_raven"
+    ],
+    "light": "masha_story",
+    "dark": "behind_glass",
+    "enemy": "pugachev",
+    "scene": "maiden_room"
+  },
+  {
+    "id": "eugene_onegin",
+    "author": "pushkin",
+    "name": "Евгений Онегин",
+    "start": "eo_start",
+    "phases": [
+      "letter",
+      "dream"
+    ],
+    "light": "ever_true",
+    "dark": "betrayal",
+    "enemy": "monsters",
+    "scene": "dream_hut"
+  },
+  {
+    "id": "fairy_tales",
+    "author": "pushkin",
+    "name": "Сказки",
+    "start": "ft_start",
+    "phases": [
+      "unseen",
+      "living_water"
+    ],
+    "light": "off_chain",
+    "dark": "eternal_spring",
+    "enemy": "chernomor",
+    "scene": "chernomor_garden"
   }
 ]

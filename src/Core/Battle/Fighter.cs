@@ -18,7 +18,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     private List<Later> _pending = [];
     private Dictionary<string, int> _muted = [];
 
-    public FighterProfile Profile { get; } = profile;
+    public FighterProfile Profile { get; private set; } = profile;
     public int Will { get; private set; } = profile.Will;
     public int MaxWill { get; private set; } = profile.Will;
     public int Resource { get; private set; } = Math.Clamp(startResource, 0, MaxResource);
@@ -65,6 +65,25 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Сколько ходов осталось гореть свече; null, если свечи у бойца нет.</summary>
     public int? Candle { get; private set; } = profile.CandleTurns > 0 ? profile.CandleTurns : null;
 
+    /// <summary>Сколько воли боец вылечил за весь бой.</summary>
+    public int HealedInBattle { get; private set; }
+
+    /// <summary>Сколько запаса лежит в сундуке; null, если сундука нет.</summary>
+    public int? Chest { get; private set; }
+
+    /// <summary>Сколько сундуков ещё закрыто.</summary>
+    public int Coffers { get; private set; } = profile.Coffers;
+
+    private int _chestLimit;
+
+    // Сколько урона принял сундук, который сейчас открывают
+    private int _cofferDamage;
+
+    // Чем боец говорил в прошлый раз и сколько раз подряд повторил одно действие
+    private Theme _voice;
+    private string? _lastAct;
+    private int _repeats;
+
     // Сколько ударов по бойцу уже нанесли: ловкий считает их
     private int _blowsMet;
 
@@ -74,7 +93,10 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>На сколько процентов сильнее следующая атака.</summary>
     public int Bonus => Math.Min(Streak * Profile.StreakPercent, Profile.StreakLimit)
         + (Effects.BoostHits > 0 ? Effects.BoostPercent : 0)
-        + Effects.SoloPercent;
+        + Effects.SoloPercent
+        + (Effects.DespairPercent * (100 - WillPercent) / 100)
+        + Math.Min(Effects.RepeatLimit, _repeats * Effects.RepeatPercent)
+        - Effects.SoftPercent;
 
     // Сколько ходов черта «Непротивление» ещё отдыхает
     private int _nonResistanceRest;
@@ -91,8 +113,14 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     public int WillPercent => Will * 100 / Profile.Will;
 
     /// <summary>Цена приёма с учётом «Подполья».</summary>
-    public int CostOf(Skill skill) => Effects.FreeSkillTurns > 0 ? 0
-        : Profile.Underground && Wounded ? Math.Max(1, skill.Cost - 1) : skill.Cost;
+    public int CostOf(Skill skill) => IsFree(skill) ? 0
+        : Math.Clamp(
+            skill.Cost - Effects.Discount - (Profile.Underground && Wounded ? 1 : 0), Math.Min(1, skill.Cost), skill.Cost);
+
+    private bool IsFree(Skill skill) => Effects.FreeSkillTurns > 0
+        || (Effects.FreePhaseTurns > 0 && !skill.OncePerBattle)
+        // Своё из сундука забирают даром
+        || (skill.ChestLimit > 0 && Chest is not null);
 
     /// <summary>Хватает ли ресурса, не потрачена ли ульта и не запрещено ли это эффектами.</summary>
     public bool CanUse(Skill skill) =>
@@ -186,6 +214,56 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     internal void BeginTurn() => _usedThisTurn.Clear();
 
+    /// <summary>Кто выходит теперь вместо бойца: у каждого своя слабость.</summary>
+    internal void TurnInto(Face face) => Profile = Profile with { Weakness = face.Weakness };
+
+    /// <summary>Прячет весь запас в сундук.</summary>
+    internal void Hide(int limit)
+    {
+        (Chest, _chestLimit) = (Math.Min(limit, Resource), limit);
+        Resource = 0;
+    }
+
+    internal void GrowChest() => Chest = Chest is { } amount ? Math.Min(_chestLimit, amount + 1) : null;
+
+    /// <summary>Забирает всё из сундука и отвечает, сколько там было. Что не удержать в руках, пропадёт.</summary>
+    internal int TakeChest()
+    {
+        var amount = Chest ?? 0;
+        Chest = null;
+        Gain(amount);
+        return amount;
+    }
+
+    /// <summary>Ломает сундуки по одному и отвечает, сколько открылось.</summary>
+    internal int StrikeCoffers(int damage)
+    {
+        _cofferDamage += damage;
+        var opened = Math.Min(Coffers, _cofferDamage / Profile.CofferWill);
+        Coffers -= opened;
+        _cofferDamage -= opened * Profile.CofferWill;
+        return opened;
+    }
+
+    /// <summary>Злится: до конца боя бьёт сильнее.</summary>
+    internal void Anger(int amount) => Grown += amount;
+
+    /// <summary>Считает, сколько раз подряд повторено одно действие.</summary>
+    internal void Repeat(string act)
+    {
+        _repeats = act == _lastAct ? _repeats + 1 : 0;
+        _lastAct = act;
+    }
+
+    /// <summary>Сколько процентов прибавит «Многоголосие», если заговорить теперь на эту тему.</summary>
+    internal int Voice(Theme theme)
+    {
+        var changed = _voice != Theme.None && _voice != theme;
+        _voice = theme;
+        // Кто выбрал верность одному, тот от многоголосия отказался
+        return changed && Effects.RepeatPercent == 0 ? Profile.VoicePercent : 0;
+    }
+
     /// <summary>Замолчавшие приёмы ждут на ход меньше.</summary>
     internal void TickMuted() =>
         _muted = _muted.Where(m => m.Value > 1).ToDictionary(m => m.Key, m => m.Value - 1);
@@ -229,6 +307,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         Streak++;
         Drowsiness = 0;
         Effects = Effects.AfterAttack();
+        _pending = [.. _pending.Select(l =>
+            l.SpoiledByAttack ? l with { Heal = l.Heal / 2, SpoiledByAttack = false } : l)];
     }
 
     internal void BreakStreak() => Streak = 0;
@@ -285,6 +365,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     {
         var before = Will;
         Will = Math.Min(MaxWill, Will + amount);
+        HealedInBattle += Will - before;
         return Will - before;
     }
 
@@ -333,7 +414,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Запоминает всё, что возвращает отмотка. Потраченные ульты не возвращаются.</summary>
     internal FighterMemory Remember() =>
         new(Will, MaxWill, Resource, Conviction, Effects, _pending, RisesLeft, Secrets, Grown,
-            Streak, Drowsiness, Lent, _blowsMet, LostInBattle, Candle, _muted, MissPercent);
+            Streak, Drowsiness, Lent, _blowsMet, LostInBattle, Candle, _muted, MissPercent,
+            HealedInBattle, Chest, Coffers);
 
     internal void Return(FighterMemory past)
     {
@@ -343,6 +425,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         (Drowsiness, Lent, _blowsMet) = (past.Drowsiness, past.Lent, past.BlowsMet);
         (LostInBattle, Candle, _muted) = (past.LostInBattle, past.Candle, new(past.Muted));
         MissPercent = past.MissPercent;
+        (HealedInBattle, Chest, Coffers) = (past.HealedInBattle, past.Chest, past.Coffers);
         (Guarding, Daze, LosesNextTurn, LostLately) = (false, Daze.None, false, 0);
     }
 
@@ -377,6 +460,9 @@ public sealed class Fighter(FighterProfile profile, int startResource)
             Lent = Lent,
             Slips = Slips,
             Candle = Candle,
+            Chest = Chest,
+            Anger = Profile.GrowsBy == 0 ? Grown : 0,
+            Coffers = Profile.Coffers > 0 ? Coffers : null,
             Aim = Profile.AimsBy > 0 ? 100 - MissPercent : null,
         };
 }
@@ -399,4 +485,7 @@ internal sealed record FighterMemory(
     int LostInBattle,
     int? Candle,
     IReadOnlyDictionary<string, int> Muted,
-    int MissPercent);
+    int MissPercent,
+    int HealedInBattle,
+    int? Chest,
+    int Coffers);

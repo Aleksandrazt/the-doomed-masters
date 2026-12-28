@@ -174,8 +174,40 @@ public sealed record Effects
     /// <summary>Бойца не замечают, пока он сам не ударит.</summary>
     public bool Unnoticed { get; init; }
 
+    /// <summary>Сколько ходов каждая потраченная единица запаса отнимает волю и сколько.</summary>
+    public int PoisonTurns { get; init; }
+
+    public int PoisonDamage { get; init; }
+
+    /// <summary>Ближайшая атака бойца никого не ранит.</summary>
+    public bool Blunted { get; init; }
+
+    /// <summary>На сколько процентов сильнее бьёт боец без воли; с полной волей прибавки нет.</summary>
+    public int DespairPercent { get; init; }
+
+    /// <summary>На сколько процентов сильнее будет первый удар, который достанет бойца.</summary>
+    public int BrittlePercent { get; init; }
+
+    /// <summary>На сколько процентов сильнее каждый повтор одного действия подряд и до какого предела.</summary>
+    public int RepeatPercent { get; init; }
+
+    public int RepeatLimit { get; init; }
+
+    /// <summary>Сколько ходов приёмы бойца, кроме ульт, ничего не стоят.</summary>
+    public int FreePhaseTurns { get; init; }
+
+    /// <summary>На сколько до конца боя дешевле приёмы.</summary>
+    public int Discount { get; init; }
+
+    /// <summary>Сколько воли боец лечит каждый ход до конца боя и на сколько процентов слабее бьёт.</summary>
+    public int SpringHeal { get; init; }
+
+    public int SoftPercent { get; init; }
+
     /// <summary>Тот же набор после атаки: усиление тратится, а за ним приходит усталость.</summary>
-    internal Effects AfterAttack() => BoostHits switch
+    internal Effects AfterAttack() => (this with { Blunted = false }).SpendBoost();
+
+    private Effects SpendBoost() => BoostHits switch
     {
         0 => this,
         // Отсчёт идёт с начала следующего хода, поэтому текущий прибавляем
@@ -189,13 +221,17 @@ public sealed record Effects
         _ => this with { BoostHits = BoostHits - 1 },
     };
 
+    /// <summary>Запрет лечиться — плата за силу или за стекло. Пока они действуют, его не снять.</summary>
+    private bool PaysWithHealing => DespairPercent > 0 || BrittlePercent > 0;
+
     /// <summary>Тот же набор без одного вредного эффекта, начиная с самого тяжёлого.</summary>
     internal Effects WithoutWorst() => this switch
     {
         { HealingWounds: true } => this with { HealingWounds = false },
-        { NoHealing: true } => this with { NoHealing = false },
-        { NoHealingTurns: > 0 } => this with { NoHealingTurns = 0 },
+        { NoHealing: true, PaysWithHealing: false } => this with { NoHealing = false },
+        { NoHealingTurns: > 0, PaysWithHealing: false } => this with { NoHealingTurns = 0 },
         { SkillToll: > 0 } => this with { SkillToll = 0 },
+        { PoisonTurns: > 0 } => this with { PoisonTurns = 0, PoisonDamage = 0 },
         { DrainDamage: > 0 } => this with { DrainDamage = 0 },
         { WoundDamage: > 0 } => this with { WoundDamage = 0, WoundTaken = 0 },
         { SwarmTurns: > 0 } => this with { SwarmTurns = 0, SwarmDamage = 0 },
@@ -218,11 +254,11 @@ public sealed record Effects
         HealingWounds = false,
         GuardOnlyTurns = 0,
         WeakTurns = 0,
-        NoHealing = false,
+        NoHealing = NoHealing && PaysWithHealing,
         SkillToll = 0,
         PuppetTurns = 0,
         PuppetDamage = 0,
-        NoHealingTurns = 0,
+        NoHealingTurns = PaysWithHealing ? NoHealingTurns : 0,
         SilentTurns = 0,
         NoSkillTurns = 0,
         NoSkills = false,
@@ -238,6 +274,9 @@ public sealed record Effects
         UnsteadyPercent = 0,
         DrainDamage = 0,
         LockTurns = 0,
+        PoisonTurns = 0,
+        PoisonDamage = 0,
+        Blunted = false,
         Habit = null,
     };
 
@@ -302,6 +341,17 @@ public sealed record Effects
         LockTurns = Math.Max(LockTurns, other.LockTurns),
         Habit = other.Habit ?? Habit,
         Unnoticed = Unnoticed || other.Unnoticed,
+        PoisonTurns = Math.Max(PoisonTurns, other.PoisonTurns),
+        PoisonDamage = Math.Max(PoisonDamage, other.PoisonDamage),
+        Blunted = Blunted || other.Blunted,
+        DespairPercent = Math.Max(DespairPercent, other.DespairPercent),
+        BrittlePercent = Math.Max(BrittlePercent, other.BrittlePercent),
+        RepeatPercent = Math.Max(RepeatPercent, other.RepeatPercent),
+        RepeatLimit = Math.Max(RepeatLimit, other.RepeatLimit),
+        FreePhaseTurns = Math.Max(FreePhaseTurns, other.FreePhaseTurns),
+        Discount = Math.Max(Discount, other.Discount),
+        SpringHeal = Math.Max(SpringHeal, other.SpringHeal),
+        SoftPercent = Math.Max(SoftPercent, other.SoftPercent),
     };
 
     /// <summary>Отсчитывает прошедший ход; закончившееся исчезает.</summary>
@@ -344,5 +394,8 @@ public sealed record Effects
         FadePercent = Math.Min(FadeLimit, FadePercent + FadeStep),
         LockTurns = Math.Max(0, LockTurns - 1),
         Unnoticed = Unnoticed && UntouchedTurns > 1,
+        PoisonTurns = Math.Max(0, PoisonTurns - 1),
+        PoisonDamage = PoisonTurns > 1 ? PoisonDamage : 0,
+        FreePhaseTurns = Math.Max(0, FreePhaseTurns - 1),
     };
 }

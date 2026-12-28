@@ -30,6 +30,7 @@ public partial class NovelScreen : Control
     private VeiledPortrait _recalled = null!;
     private SceneVeil _veil = null!;
     private MotherClock _clock = null!;
+    private PageGloss _gloss = null!;
     private Label _hint = null!;
     private Label _speaker = null!;
     private Label _text = null!;
@@ -76,6 +77,7 @@ public partial class NovelScreen : Control
         this.At(0, 0, Kit.Screen.X, Kit.Screen.Y);
         // Щелчок в любом месте должен дойти до _UnhandledInput
         MouseFilter = MouseFilterEnum.Ignore;
+        _gloss = new PageGloss().In(this);
         _own = new Portrait().At(20, 130, 690, 920).In(this);
         _other = new Portrait().At(1210, 130, 690, 920).In(this);
         _recalled = new VeiledPortrait().At(745, 90, 430, 573).In(this);
@@ -239,6 +241,9 @@ public partial class NovelScreen : Control
                 return false;
             case "clock":
                 _clock.Show(ClockRequest.Parse(command.Argument));
+                return false;
+            case "gloss":
+                _gloss.Show(GlossRequest.Parse(command.Argument));
                 return false;
             case "quiet":
                 FallSilent();

@@ -954,5 +954,209 @@
       "keys",
       "forgotten"
     ]
+  },
+  {
+    "group": "Маленькие трагедии",
+    "name": "Вступление: клякса",
+    "knot": "pu_prologue",
+    "skills": []
+  },
+  {
+    "group": "Маленькие трагедии",
+    "name": "Часть 1: подвал",
+    "knot": "lt_start",
+    "skills": []
+  },
+  {
+    "group": "Маленькие трагедии",
+    "name": "Бой: Барон",
+    "knot": "lt_fight",
+    "skills": [
+      "chest"
+    ]
+  },
+  {
+    "group": "Маленькие трагедии",
+    "name": "Часть 2: трактир",
+    "knot": "lt_tavern",
+    "skills": [
+      "chest"
+    ]
+  },
+  {
+    "group": "Маленькие трагедии",
+    "name": "Часть 3: пир",
+    "knot": "lt_feast",
+    "skills": [
+      "chest",
+      "poison"
+    ]
+  },
+  {
+    "group": "Маленькие трагедии",
+    "name": "Исход: без рифмы",
+    "knot": "lt_light",
+    "skills": [
+      "chest",
+      "poison"
+    ]
+  },
+  {
+    "group": "Маленькие трагедии",
+    "name": "Исход: лучший пир",
+    "knot": "lt_dark",
+    "skills": [
+      "chest",
+      "poison"
+    ]
+  },
+  {
+    "group": "Капитанская дочка",
+    "name": "Часть 1: метель",
+    "knot": "cd_start",
+    "skills": []
+  },
+  {
+    "group": "Капитанская дочка",
+    "name": "Часть 2: крепость",
+    "knot": "cd_fortress",
+    "skills": [
+      "coat"
+    ]
+  },
+  {
+    "group": "Капитанская дочка",
+    "name": "Часть 3: светлица",
+    "knot": "cd_room",
+    "skills": [
+      "coat",
+      "eagle_raven"
+    ]
+  },
+  {
+    "group": "Капитанская дочка",
+    "name": "Бой: Пугачёв",
+    "knot": "cd_fight",
+    "skills": [
+      "coat",
+      "eagle_raven"
+    ]
+  },
+  {
+    "group": "Капитанская дочка",
+    "name": "Исход: Маша рассказала",
+    "knot": "cd_light",
+    "skills": [
+      "coat",
+      "eagle_raven"
+    ]
+  },
+  {
+    "group": "Капитанская дочка",
+    "name": "Исход: предание",
+    "knot": "cd_dark",
+    "skills": [
+      "coat",
+      "eagle_raven"
+    ]
+  },
+  {
+    "group": "Евгений Онегин",
+    "name": "Часть 1: комната",
+    "knot": "eo_start",
+    "skills": []
+  },
+  {
+    "group": "Евгений Онегин",
+    "name": "Часть 2: избушка",
+    "knot": "eo_dream",
+    "skills": [
+      "letter"
+    ]
+  },
+  {
+    "group": "Евгений Онегин",
+    "name": "Бой: чудовища",
+    "knot": "eo_fight",
+    "skills": [
+      "letter",
+      "dream"
+    ]
+  },
+  {
+    "group": "Евгений Онегин",
+    "name": "Часть 3: могила",
+    "knot": "eo_grave",
+    "skills": [
+      "letter",
+      "dream"
+    ]
+  },
+  {
+    "group": "Евгений Онегин",
+    "name": "Исход: у могилы",
+    "knot": "eo_light",
+    "skills": [
+      "letter",
+      "dream"
+    ]
+  },
+  {
+    "group": "Евгений Онегин",
+    "name": "Исход: счастливый конец",
+    "knot": "eo_dark",
+    "skills": [
+      "letter",
+      "dream"
+    ]
+  },
+  {
+    "group": "Сказки",
+    "name": "Часть 1: сад",
+    "knot": "ft_start",
+    "skills": []
+  },
+  {
+    "group": "Сказки",
+    "name": "Бой: Черномор",
+    "knot": "ft_fight",
+    "skills": [
+      "unseen"
+    ]
+  },
+  {
+    "group": "Сказки",
+    "name": "Часть 2: столица",
+    "knot": "ft_capital",
+    "skills": [
+      "unseen"
+    ]
+  },
+  {
+    "group": "Сказки",
+    "name": "Часть 3: лукоморье",
+    "knot": "ft_oak",
+    "skills": [
+      "unseen",
+      "living_water"
+    ]
+  },
+  {
+    "group": "Сказки",
+    "name": "Исход: с цепи",
+    "knot": "ft_light",
+    "skills": [
+      "unseen",
+      "living_water"
+    ]
+  },
+  {
+    "group": "Сказки",
+    "name": "Исход: вечная весна",
+    "knot": "ft_dark",
+    "skills": [
+      "unseen",
+      "living_water"
+    ]
   }
 ]

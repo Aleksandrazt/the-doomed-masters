@@ -46,7 +46,7 @@ public partial class Backdrop : Control
     private static readonly HashSet<string> Outdoors =
         ["yard", "yard_lazarus", "yard_spider", "square", "stairs", "dacha", "storm"];
 
-    private static readonly HashSet<string> Snowy = ["night_square", "village"];
+    private static readonly HashSet<string> Snowy = ["night_square", "village", "mill_field"];
 
     private static readonly GradientTexture2D Halo = new()
     {
@@ -166,6 +166,15 @@ public partial class Backdrop : Control
         foreach (var set in sets)
         {
             Mark(new StageSet(set.Book, set.Outcome), set.Place);
+        }
+    }
+
+    /// <summary>Выпускает на набережную прохожих: у каждой книги свой.</summary>
+    public void ShowPassers(IEnumerable<BookMark> passers)
+    {
+        foreach (var passer in passers)
+        {
+            Mark(new PaperPasser(passer.Book, passer.Outcome), passer.Place);
         }
     }
 
