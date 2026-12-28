@@ -65,6 +65,7 @@ public sealed class RouteProgress(string hero)
     public QuestOutcome OutcomeOf(Quest quest) =>
         !IsFinished(quest.Id) ? QuestOutcome.None
         : quest.Dark is { } dark && _skills.Contains(dark) ? QuestOutcome.Dark
+        : quest.OtherDark is { } other && _skills.Contains(other) ? QuestOutcome.OtherDark
         : QuestOutcome.Light;
 
     /// <summary>Данные для файла сохранения.</summary>

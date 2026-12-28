@@ -34,4 +34,7 @@ public enum EdgeKind
 
     /// <summary>Разговор короче: за противника уже поговорили другие.</summary>
     FewerTalks,
+
+    /// <summary>У противника больше воли, и только.</summary>
+    Will,
 }

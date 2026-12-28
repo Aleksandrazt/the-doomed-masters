@@ -64,6 +64,18 @@ public partial class BattleScreen : Control
         [BattleEventKind.AllyStruck] = ("battle.pop.ally", Kit.Gold),
         [BattleEventKind.Drowsed] = ("battle.pop.drowsed", Kit.Amethyst),
         [BattleEventKind.FellAsleep] = ("battle.pop.asleep", Kit.Amethyst),
+        [BattleEventKind.Recoiled] = ("battle.pop.recoiled", Kit.Blood),
+        [BattleEventKind.Idled] = ("battle.pop.idled", Kit.Blood),
+        [BattleEventKind.Shared] = ("battle.pop.shared", Kit.Amethyst),
+        [BattleEventKind.Scattered] = ("battle.pop.scattered", Kit.Amethyst),
+        [BattleEventKind.MaxWillCut] = ("battle.pop.max_will", Kit.Blood),
+        [BattleEventKind.LookedAway] = ("battle.pop.looked_away", Kit.Gold),
+        [BattleEventKind.WillDropped] = ("battle.pop.will_dropped", Kit.Amethyst),
+        [BattleEventKind.MoodChanged] = ("battle.pop.mood", Kit.Gold),
+        [BattleEventKind.Foreseen] = ("battle.pop.foreseen", Kit.Blood),
+        [BattleEventKind.Surprised] = ("battle.pop.surprised", Kit.Gold),
+        [BattleEventKind.CandleBurned] = ("battle.pop.candle", Kit.Blood),
+        [BattleEventKind.LaterLost] = ("battle.pop.later_lost", Kit.Blood),
     };
 
     private static readonly Dictionary<BattleEventKind, string> Sounds = new()
@@ -93,6 +105,14 @@ public partial class BattleScreen : Control
         [BattleEventKind.GuardBroken] = "axe",
         [BattleEventKind.AllyStruck] = "strike",
         [BattleEventKind.FellAsleep] = "bell",
+        [BattleEventKind.Recoiled] = "strike",
+        [BattleEventKind.Shared] = "strike",
+        [BattleEventKind.Scattered] = "weakness",
+        [BattleEventKind.MaxWillCut] = "bell",
+        [BattleEventKind.WillDropped] = "bell",
+        [BattleEventKind.MoodChanged] = "bell",
+        [BattleEventKind.Foreseen] = "axe",
+        [BattleEventKind.Surprised] = "choice",
     };
 
     // Какая реплика противника отвечает на событие
@@ -141,6 +161,9 @@ public partial class BattleScreen : Control
     private Label _speech = null!;
     private Label _about = null!;
     private Label _hint = null!;
+    private Label _rule = null!;
+    private Control _rulePlate = null!;
+    private CandleView? _candle;
     private Control _showsBehind = null!;
     private Control _shows = null!;
     private Control _actions = null!;
@@ -190,6 +213,14 @@ public partial class BattleScreen : Control
         _hint = Kit.Text("", 25, Kit.Paper, null, HorizontalAlignment.Center)
             .At(670, 38, 580, 170).In(this);
         _hint.Text = _isMemory ? _data.Text("battle.memory.about") : "";
+
+        _rulePlate = Kit.Plate(0.8f, new Color(Kit.Blood, 0.5f)).At(650, 222, 620, 70).In(this);
+        _rule = Kit.Text("", 24, Kit.Paper, Kit.Italic, HorizontalAlignment.Center).At(664, 224, 592, 66).In(this);
+        _rule.VerticalAlignment = VerticalAlignment.Center;
+        if (_duel.Player.Profile.CandleTurns > 0)
+        {
+            _candle = new CandleView(_duel.Player.Profile.CandleTurns).At(960, 782, 0, 0).In(this);
+        }
 
         Kit.Plate(0.92f).At(30, 800, 1860, 268).In(this);
         _about = Kit.Text("", 24, Kit.Faded, null, HorizontalAlignment.Center)
@@ -246,6 +277,7 @@ public partial class BattleScreen : Control
             + string.Format(
                 _data.Text("battle.resistance"), Known(_duel.ResistanceKnown, p => p.Resistance));
 
+        ShowRule();
         switch (_duel.Phase)
         {
             case BattlePhase.PlayerTurn:
@@ -266,6 +298,24 @@ public partial class BattleScreen : Control
                 break;
         }
     }
+
+    /// <summary>Правило, которое навязал противник: чем оно грозит и когда сменится или чего он ждёт.</summary>
+    private void ShowRule()
+    {
+        _rule.Text = (_duel.Mood, _duel.Foreseen) switch
+        {
+            ({ } mood, _) when _duel.NextMood is { } next => string.Format(
+                _data.Text("battle.rule.turns"), mood.Name, mood.About, _duel.MoodTurnsLeft, next.Name),
+            ({ } mood, _) => string.Format(_data.Text("battle.rule"), mood.Name, mood.About),
+            (_, { } foreseen) => string.Format(_data.Text("battle.foreseen"), ActionName(foreseen)),
+            _ => "",
+        };
+        _rulePlate.Visible = _rule.Text.Length > 0;
+    }
+
+    private string ActionName(PlayerAction action) => action.SkillId is { } skill
+        ? $"«{_data.Skills[skill].Name}»"
+        : _data.Text($"battle.{action.Kind.ToString().ToLowerInvariant()}");
 
     /// <summary>Подпись, которая у каждого писателя своя: ресурсы называются по-разному.</summary>
     private string Own(string key) => _data.Text(key, _duel.Player.Profile.Id);
@@ -397,14 +447,21 @@ public partial class BattleScreen : Control
         ? _data.Text("battle.skill.spent")
         : skill.DamagePerResource > 0
             ? _data.Text("battle.skill.all")
+        : _duel.Player.MutedFor(skill) is > 0 and var muted
+            ? string.Format(_data.Text("battle.skill.muted"), muted)
             : string.Format(_data.Text("battle.skill.cost"), _duel.Player.CostOf(skill));
 
     private string SkillAbout(Skill skill)
     {
         var theme = _data.Text($"theme.{skill.Theme.ToString().ToLowerInvariant()}");
         return $"{string.Format(_data.Text("battle.theme"), theme)}. "
-            + skill.Description;
+            + skill.Description + DropAbout(skill);
     }
+
+    /// <summary>Приём, который роняет волю обоим, опасно применять вслепую.</summary>
+    private string DropAbout(Skill skill) => skill.DropsWillTo == 0 ? "" : " " + string.Format(
+        _data.Text("battle.skill.drop"),
+        _duel.Player.WillAfterDrop(skill.DropsWillTo), _duel.Enemy.WillAfterDrop(skill.DropsWillTo));
 
     private void ShowTurnHint()
     {
@@ -472,6 +529,7 @@ public partial class BattleScreen : Control
 
         ClearActions();
         _intent.Text = "";
+        (_rule.Text, _rulePlate.Visible) = ("", false);
         _speaker.Text = "";
         _speech.Text = _data.Text(
             _duel.Outcome == BattleOutcome.Lost ? "battle.lost" : "battle.won");
@@ -513,6 +571,7 @@ public partial class BattleScreen : Control
     {
         _playerPanel.Render(happened.Player);
         _enemyPanel.Render(happened.Enemy);
+        _candle?.Burn(happened.Player.Candle ?? 0);
         if (Sounds.TryGetValue(happened.Kind, out var sound))
         {
             SoundBank.Play(sound, (float)GD.RandRange(0.92, 1.08));
@@ -521,7 +580,7 @@ public partial class BattleScreen : Control
         Move(happened);
         if (Popups.TryGetValue(happened.Kind, out var popup))
         {
-            Pop(happened.Subject, string.Format(_data.Text(popup.Text), happened.Amount), popup.Color, 38);
+            Pop(happened.Subject, string.Format(Own(popup.Text), happened.Amount), popup.Color, 38);
         }
 
         var spoke = Speak(happened);
@@ -568,7 +627,9 @@ public partial class BattleScreen : Control
                 break;
             case BattleEventKind.Damaged or BattleEventKind.Reflected or BattleEventKind.Argued
                 or BattleEventKind.TollPaid or BattleEventKind.Swarmed or BattleEventKind.HealingHurt
-                or BattleEventKind.Backfired or BattleEventKind.DeferredCame:
+                or BattleEventKind.Backfired or BattleEventKind.DeferredCame or BattleEventKind.Recoiled
+                or BattleEventKind.Idled or BattleEventKind.Shared or BattleEventKind.MaxWillCut
+                or BattleEventKind.WillDropped or BattleEventKind.Foreseen or BattleEventKind.CandleBurned:
                 portrait.Shake(new Color(1.8f, 0.5f, 0.5f));
                 Pop(happened.Subject, $"-{happened.Amount}", Kit.Blood.Lightened(0.25f), 72);
                 break;

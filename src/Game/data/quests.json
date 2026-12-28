@@ -174,5 +174,50 @@
     "dark": "icarus",
     "enemy": "luka",
     "scene": "cliff"
+  },
+  {
+    "id": "red_laugh_book",
+    "author": "andreev",
+    "name": "Красный смех и Молчание",
+    "start": "rl_start",
+    "phases": ["red_laugh", "silence"],
+    "light": "on_the_edge",
+    "dark": "i_laugh",
+    "otherDark": "not_a_sound",
+    "enemy": "laugh_silence",
+    "scene": "dark_house"
+  },
+  {
+    "id": "black_masks",
+    "author": "andreev",
+    "name": "Чёрные маски",
+    "start": "bm_start",
+    "phases": ["uninvited", "double"],
+    "light": "my_shadow",
+    "dark": "no_snakes",
+    "enemy": "thought",
+    "scene": "ball"
+  },
+  {
+    "id": "thought_book",
+    "author": "andreev",
+    "name": "Мысль и Мои записки",
+    "start": "th_start",
+    "phases": ["thought", "cell"],
+    "light": "in_spite",
+    "dark": "my_castle",
+    "enemy": "thought",
+    "scene": "own_cell"
+  },
+  {
+    "id": "eleazar_book",
+    "author": "andreev",
+    "name": "Елеазар и Фивейский",
+    "start": "el_start",
+    "phases": ["credo", "gaze"],
+    "light": "no_miracle",
+    "dark": "arise",
+    "enemy": "eleazar",
+    "scene": "coffin_church"
   }
 ]

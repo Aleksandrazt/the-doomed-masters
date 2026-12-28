@@ -23,9 +23,7 @@ public sealed partial class Duel
     /// <summary>Удар начинает разговор заново. Возвращает true, если говорить больше не с кем.</summary>
     private bool BreakTalk(PlayerAction action)
     {
-        var isBlow = action.Kind == ActionKind.Strike
-            || (action.Kind == ActionKind.Skill && _skills[action.SkillId!].IsAttack);
-        if (Enemy.Profile.Talks == 0 || !isBlow)
+        if (Enemy.Profile.Talks == 0 || !IsAttack(action))
         {
             return false;
         }
@@ -144,6 +142,7 @@ public sealed partial class Duel
 
         Add(BattleEventKind.AllyStruck, Side.Player);
         Hit(Side.Player, Player.Effects.AllyDamage, Theme.None);
+        ReportToll(Side.Player, Player.SpendWill(Player.Effects.AllyToll));
         return !CheckEnd() && !OfferLastWord();
     }
 }

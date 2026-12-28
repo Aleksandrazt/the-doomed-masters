@@ -12,6 +12,9 @@ public partial class YardScreen : Control
 {
     private static readonly Color Quiet = new(0.62f, 0.6f, 0.7f);
 
+    // У Андреева зеркало одно на все книги, каждой в нём достался осколок
+    private static readonly Vector2 Mirror = new(906, 300);
+
     // Двери, окна над ними и места для теней нарисованы на фоне именно здесь
     private static readonly Dictionary<string, (Vector2 Door, Vector2 Mark)> Places = new()
     {
@@ -31,6 +34,10 @@ public partial class YardScreen : Control
         ["lower_depths"] = (new(500, 712), new(640, 644)),
         ["chelkash"] = (new(1190, 712), new(1300, 632)),
         ["songs"] = (new(1560, 712), new(1690, 372)),
+        ["red_laugh_book"] = (new(60, 712), Mirror),
+        ["black_masks"] = (new(420, 660), Mirror),
+        ["thought_book"] = (new(1250, 660), Mirror),
+        ["eleazar_book"] = (new(1610, 712), Mirror),
     };
 
     private static readonly Dictionary<string, Vector2> FarDoors = new()
@@ -39,6 +46,7 @@ public partial class YardScreen : Control
         ["gogol"] = new(830, 560),
         ["tolstoy"] = new(850, 700),
         ["gorky"] = new(850, 762),
+        ["andreev"] = new(850, 762),
     };
 
     // Что Толстой решил не выносить во вступлении и где это стоит
@@ -56,6 +64,7 @@ public partial class YardScreen : Control
         ["gogol"] = (backdrop, _, marks) => backdrop.ShowShadows(marks),
         ["tolstoy"] = FurnishHall,
         ["gorky"] = (backdrop, _, marks) => backdrop.ShowFires(marks),
+        ["andreev"] = (backdrop, _, marks) => backdrop.ShowMirror(marks, Mirror),
     };
 
     private readonly GameData _data;
@@ -83,7 +92,7 @@ public partial class YardScreen : Control
         Marks[progress.Hero](backdrop, progress, data.QuestsOf(progress.Hero)
             .Where(q => progress.IsFinished(q.Id))
             .Select(q => new BookMark(
-                q.Id, Places[q.Id].Mark, progress.OutcomeOf(q) == QuestOutcome.Light)));
+                q.Id, Places[q.Id].Mark, progress.OutcomeOf(q))));
 
     private static void FurnishHall(Backdrop backdrop, RouteProgress progress, IEnumerable<BookMark> marks)
     {
@@ -155,8 +164,14 @@ public partial class YardScreen : Control
         var enter = ("yard.enter", (Action)(() => EmitSignal(SignalName.Entered, quest.Id)));
         if (_progress.IsFinished(quest.Id))
         {
-            var state = _progress.OutcomeOf(quest) == QuestOutcome.Light ? "yard.light" : "yard.dark";
-            Say(state, quest.Name);
+            Say(
+                _progress.OutcomeOf(quest) switch
+                {
+                    QuestOutcome.Light => "yard.light",
+                    QuestOutcome.OtherDark => "yard.other_dark",
+                    _ => "yard.dark",
+                },
+                quest.Name);
             if (quest.Enemy is not null)
             {
                 Offer(("yard.memory", () => EmitSignal(SignalName.MemoryChosen, quest.Id)));

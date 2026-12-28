@@ -146,6 +146,35 @@ public class BalanceTests(ITestOutputHelper output)
         Assert.InRange(turns, 5, 24);
     }
 
+    public static TheoryData<string, string[], int> AndreevBosses() => new()
+    {
+        { "laughter", ["red_laugh", "silence"], 0 },
+        { "laughter", ["thought", "cell", "in_spite", "credo", "gaze", "no_miracle", "red_laugh", "silence"], 0 },
+        { "stillness", ["red_laugh", "silence"], 0 },
+        { "stillness", ["uninvited", "double", "my_shadow", "credo", "gaze", "arise", "red_laugh", "silence"], 0 },
+        { "laugh_silence", ["red_laugh", "silence"], 0 },
+        { "laugh_silence", ["uninvited", "double", "no_snakes", "thought", "cell", "my_castle", "red_laugh", "silence"], 0 },
+        { "thought", ["thought", "cell"], 0 },
+        { "thought", ["thought", "cell"], 3 },
+        { "thought", ["red_laugh", "silence", "i_laugh", "uninvited", "double", "my_shadow", "thought", "cell"], 1 },
+        { "eleazar", ["credo", "gaze"], 0 },
+        { "eleazar", ["credo", "gaze"], 3 },
+        { "eleazar", ["red_laugh", "silence", "not_a_sound", "thought", "cell", "in_spite", "credo", "gaze"], 1 },
+    };
+
+    [Theory]
+    [MemberData(nameof(AndreevBosses))]
+    public void Боссов_Андреева_побеждают_умом_при_любых_ошибках_в_сценах(
+        string enemy, string[] skills, int edge)
+    {
+        var (strikes, _) = Play(enemy, skills, 0, d => d.CanAct(Strike) ? Strike : Guard, edge);
+        var (careful, turns) = Play(enemy, skills, 0, Uneasy, edge);
+        output.WriteLine($"удары {strikes}, с умом {careful}, ходов {turns}");
+        Assert.True(strikes <= 15, $"одними ударами {strikes}%");
+        Assert.InRange(careful, 70, 100);
+        Assert.InRange(turns, 5, 24);
+    }
+
     [Fact]
     public void Ларру_нельзя_переговорить_не_закрываясь_если_у_костра_никого()
     {
@@ -299,6 +328,53 @@ public class BalanceTests(ITestOutputHelper output)
 
         var safe = !TestData.Game.Skills.ContainsKey(duel.EnemyIntent);
         return enemy.Slips && safe ? Strike : Thoughtful(duel);
+    }
+
+    /// <summary>
+    /// Против Андреева дерутся правила: от взгляда отводят глаза через раз, с Мыслью не делают того,
+    /// что написано, при Смехе бьют редко, а при Молчании копят.
+    /// </summary>
+    private static PlayerAction Uneasy(Duel duel)
+    {
+        var (hero, enemy) = (duel.Player, duel.Enemy);
+        if (hero.Effects.StrikeOnlyTurns > 0)
+        {
+            return Strike;
+        }
+
+        var danger = TestData.Game.Skills.ContainsKey(duel.EnemyIntent);
+        var actions = hero.Profile.Skills
+            .Select(id => (Action: new PlayerAction(ActionKind.Skill, id), Worth: Worth(TestData.Game.Skills[id])))
+            .Append((Action: Strike, Worth: enemy.Guarding ? 5 : 9 - (duel.Mood?.Recoil ?? 0) - (danger ? 6 : 0)))
+            .Append((Action: Guard, Worth: Shelter()));
+        return actions.Where(a => duel.CanAct(a.Action))
+            .MaxBy(a => a.Action == duel.Foreseen ? (a.Worth / 2) - enemy.Profile.ForeseenDamage : a.Worth).Action;
+
+        // Сколько спасает защита: половину удара или весь взгляд
+        double Shelter() => (hero.Effects.VigilTurns > 0 && hero.Will < hero.MaxWill - 10 ? 12 : 0)
+            + (enemy.Profile.StrikeDamage == 0 ? enemy.Grown > 3 ? 20 : 4
+                : danger ? 12 : hero.Resource < 2 ? 7 : 5);
+
+        double Worth(Skill s)
+        {
+            var hits = duel.EnemyIntent is Duel.StrikeHabit || danger;
+            var worth = s.Damage * (enemy.Guarding ? 0.5 : 1) * (s.Theme == enemy.Profile.Weakness ? 1.5 : 1)
+                - (s.IsAttack ? duel.Mood?.Recoil ?? 0 : 0) - (s.Cost * 1.5);
+            worth += s.RecoilTurns > 0 && enemy.Effects.RecoilTurns == 0 && hits ? 11 : 0;
+            worth += s.IdleTurns > 0 && enemy.Effects.IdleTurns <= 1
+                ? enemy.Profile.StrikeDamage == 0 ? 24 : hits ? 0 : 13 : 0;
+            worth += s.AllyTurns > 0 && hero.Effects.AllyTurns == 0 ? 26 : 0;
+            worth += s.ShareTurns > 0 && hits && hero.Effects.ShareTurns == 0 ? 12 : 0;
+            worth += s.Scatters && danger ? 14 : 0;
+            worth += s.FadeStep > 0 && enemy.Effects.FadeStep == 0 && enemy.Profile.StrikeDamage > 0 ? 14 : 0;
+            worth += s.Guards ? hero.Will < hero.MaxWill - 20 ? (hero.MaxWill - hero.Will) * 0.8 : -20 : 0;
+            worth += s.LaterHeal > 0 && hero.Pending.Count == 0 && hero.Will < hero.MaxWill - 25 ? 24 : 0;
+            worth += s.FreeSkillTurns > 0 || s.FoeNoSkillTurns > 0 ? 24 : 0;
+            worth += s.UntouchedTurns > 0 && hero.Will < 40 ? 50 : 0;
+            worth += s.DropsWillTo > 0 ? enemy.Will - enemy.WillAfterDrop(25) - (hero.Will - hero.WillAfterDrop(25)) : 0;
+            // Приёмы ещё пригодятся: отказываться от них стоит только ради последнего удара
+            return worth - (s.NoSkills && enemy.Will > s.Damage ? 60 : 0);
+        }
     }
 
     private static PlayerAction? BestSkill(Duel duel) => duel.Player.Profile.Skills

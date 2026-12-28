@@ -35,7 +35,8 @@ public partial class ShowLayerView : Control
     public static bool IsBehind(ShowKind kind) =>
         kind is ShowKind.Wash or ShowKind.Rays or ShowKind.Shadow or ShowKind.Gaze or ShowKind.Moon
             or ShowKind.Oak or ShowKind.Sky or ShowKind.Door
-            or ShowKind.Blaze or ShowKind.Wings or ShowKind.Ally or ShowKind.Boat;
+            or ShowKind.Blaze or ShowKind.Wings or ShowKind.Ally or ShowKind.Boat
+            or ShowKind.Edge or ShowKind.Masks or ShowKind.LongShadow;
 
     public override void _Process(double delta)
     {
@@ -198,6 +199,39 @@ public partial class ShowLayerView : Control
                 break;
             case ShowKind.Wings:
                 DrawWings();
+                break;
+            case ShowKind.Grins:
+                DrawGrins();
+                break;
+            case ShowKind.Hush:
+                DrawHush();
+                break;
+            case ShowKind.Edge:
+                DrawEdge();
+                break;
+            case ShowKind.Masks:
+                DrawMasks();
+                break;
+            case ShowKind.Double:
+                DrawDouble();
+                break;
+            case ShowKind.Bars:
+                DrawBars();
+                break;
+            case ShowKind.Scrawl:
+                DrawScrawl();
+                break;
+            case ShowKind.LongShadow:
+                DrawLongShadow();
+                break;
+            case ShowKind.Butterfly:
+                DrawButterfly();
+                break;
+            case ShowKind.Box:
+                DrawBox();
+                break;
+            case ShowKind.Coffin:
+                DrawCoffin();
                 break;
             case ShowKind.Wash:
                 DrawRect(new Rect2(Vector2.Zero, Kit.Screen), new Color(_color, 0.62f * _seen));

@@ -68,6 +68,40 @@ public enum BattleEventKind
     AllyStruck,
     Drowsed,
     FellAsleep,
+
+    /// <summary>Собственная атака ранила того, кто бил.</summary>
+    Recoiled,
+
+    /// <summary>Не напал и поплатился за это.</summary>
+    Idled,
+
+    /// <summary>Часть урона досталась тому, кто бил.</summary>
+    Shared,
+
+    /// <summary>Вместо задуманного сделает другое.</summary>
+    Scattered,
+
+    /// <summary>Предел воли упал; величина — насколько.</summary>
+    MaxWillCut,
+
+    /// <summary>Отвёл глаза, и предел воли не упал.</summary>
+    LookedAway,
+
+    /// <summary>Воля упала до доли от полной; величина — сколько потеряно.</summary>
+    WillDropped,
+
+    /// <summary>Правило боя сменилось.</summary>
+    MoodChanged,
+
+    /// <summary>Игрок сделал то, что было написано, или поступил иначе.</summary>
+    Foreseen,
+    Surprised,
+
+    /// <summary>Свеча догорела, и величина — сколько воли она уносит.</summary>
+    CandleBurned,
+
+    /// <summary>Отложенное лечение пропало: его не дождались.</summary>
+    LaterLost,
     Finished,
 }
 
@@ -96,6 +130,9 @@ public sealed record FighterSnapshot(
 
     /// <summary>Увернётся ли боец от следующего удара.</summary>
     public bool Slips { get; init; }
+
+    /// <summary>Сколько ходов осталось гореть свече; null, если свечи нет.</summary>
+    public int? Candle { get; init; }
 }
 
 /// <summary>Событие боя: экран проигрывает их по порядку.</summary>

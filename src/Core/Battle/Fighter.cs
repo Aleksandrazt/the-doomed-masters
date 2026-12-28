@@ -12,6 +12,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     private readonly HashSet<string> _usedThisTurn = [];
     private readonly Dictionary<string, int> _uses = [];
     private List<Later> _pending = [];
+    private Dictionary<string, int> _muted = [];
 
     public FighterProfile Profile { get; } = profile;
     public int Will { get; private set; } = profile.Will;
@@ -54,6 +55,12 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Сколько воли боец вылечил противнику и ещё не забрал.</summary>
     public int Lent { get; private set; }
 
+    /// <summary>Сколько воли боец потерял за весь бой.</summary>
+    public int LostInBattle { get; private set; }
+
+    /// <summary>Сколько ходов осталось гореть свече; null, если свечи у бойца нет.</summary>
+    public int? Candle { get; private set; } = profile.CandleTurns > 0 ? profile.CandleTurns : null;
+
     // Сколько ударов по бойцу уже нанесли: ловкий считает их
     private int _blowsMet;
 
@@ -80,18 +87,22 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     public int WillPercent => Will * 100 / Profile.Will;
 
     /// <summary>Цена приёма с учётом «Подполья».</summary>
-    public int CostOf(Skill skill) =>
-        Profile.Underground && Wounded ? Math.Max(1, skill.Cost - 1) : skill.Cost;
+    public int CostOf(Skill skill) => Effects.FreeSkillTurns > 0 ? 0
+        : Profile.Underground && Wounded ? Math.Max(1, skill.Cost - 1) : skill.Cost;
 
     /// <summary>Хватает ли ресурса, не потрачена ли ульта и не запрещено ли это эффектами.</summary>
     public bool CanUse(Skill skill) =>
         Resource >= CostOf(skill)
         && !_spentUltimates.Contains(skill.Id)
-        && Effects.GuardOnlyTurns == 0
+        && Effects is { GuardOnlyTurns: 0, NoSkillTurns: 0, StrikeOnlyTurns: 0, NoSkills: false }
+        && MutedFor(skill) == 0
         && (!skill.TellsSecret || Secrets > 0)
         && !_usedThisTurn.Contains(skill.Id)
         && (Effects.SoloBook is null || Effects.SoloBook == skill.Book)
         && (Daze == Daze.None || !skill.IsAttack);
+
+    /// <summary>Сколько ходов приём ещё молчит.</summary>
+    public int MutedFor(Skill skill) => _muted.GetValueOrDefault(skill.Id);
 
     /// <summary>Может ли боец ударить.</summary>
     public bool CanStrike => Effects.GuardOnlyTurns == 0 && Daze == Daze.None;
@@ -134,6 +145,43 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     }
 
     internal void BeginTurn() => _usedThisTurn.Clear();
+
+    /// <summary>Замолчавшие приёмы ждут на ход меньше.</summary>
+    internal void TickMuted() =>
+        _muted = _muted.Where(m => m.Value > 1).ToDictionary(m => m.Key, m => m.Value - 1);
+
+    /// <summary>Приём замолкает: столько следующих ходов применить его нельзя.</summary>
+    internal void Mute(Skill skill, int turns) =>
+        // Отсчёт идёт с начала следующего хода, поэтому текущий прибавляем
+        _muted[skill.Id] = turns + 1;
+
+    /// <summary>Свеча прогорает на ход. Возвращает true, если она уже догорела.</summary>
+    internal bool BurnCandle()
+    {
+        Candle = Candle is > 0 and var left ? left - 1 : Candle;
+        return Candle == 0;
+    }
+
+    /// <summary>Снижает предел воли, и сама она не может быть выше. Возвращает, на сколько он упал.</summary>
+    internal int CutMaxWill(int amount)
+    {
+        var least = Effects.UndyingTurns > 0 ? 1 : 0;
+        var cut = Math.Min(amount, MaxWill - least);
+        MaxWill -= cut;
+        Hurt(Math.Max(0, Will - MaxWill));
+        return cut;
+    }
+
+    /// <summary>Сколько воли останется, если она упадёт до этой доли от полной.</summary>
+    public int WillAfterDrop(int percent) => Math.Min(Will, Profile.Will * percent / 100);
+
+    /// <summary>Лечение, которого не дождались, пропадает.</summary>
+    internal IReadOnlyList<Later> LoseFragile()
+    {
+        var lost = _pending.Where(l => l.BreaksOnHeal).ToArray();
+        _pending = [.. _pending.Except(lost)];
+        return lost;
+    }
 
     /// <summary>Атака закончена: натиск растёт, усиление тратится, сон проходит.</summary>
     internal void AfterAttack()
@@ -185,7 +233,10 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     internal void Hurt(int amount)
     {
+        // «По грани»: последнюю единицу отнять нельзя
+        amount = Effects.UndyingTurns > 0 ? Math.Min(amount, Math.Max(0, Will - 1)) : amount;
         LostLately += Math.Min(Will, amount);
+        LostInBattle += Math.Min(Will, amount);
         Will = Math.Max(0, Will - amount);
         Wounded |= amount > 0;
     }
@@ -221,6 +272,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     internal void Grow() => Grown += Profile.GrowsBy;
 
+    internal void CalmDown() => Grown = 0;
+
     internal void ForgetLosses() => LostLately = 0;
 
     internal void RestNonResistance() => _nonResistanceRest = Math.Max(0, _nonResistanceRest - 1);
@@ -240,7 +293,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Запоминает всё, что возвращает отмотка. Потраченные ульты не возвращаются.</summary>
     internal FighterMemory Remember() =>
         new(Will, MaxWill, Resource, Conviction, Effects, _pending, RisesLeft, Secrets, Grown,
-            Streak, Drowsiness, Lent, _blowsMet);
+            Streak, Drowsiness, Lent, _blowsMet, LostInBattle, Candle, _muted);
 
     internal void Return(FighterMemory past)
     {
@@ -248,6 +301,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         (Effects, _pending) = (past.Effects, [.. past.Pending]);
         (RisesLeft, Secrets, Grown, Streak) = (past.RisesLeft, past.Secrets, past.Grown, past.Streak);
         (Drowsiness, Lent, _blowsMet) = (past.Drowsiness, past.Lent, past.BlowsMet);
+        (LostInBattle, Candle, _muted) = (past.LostInBattle, past.Candle, new(past.Muted));
         (Guarding, Daze, LosesNextTurn, LostLately) = (false, Daze.None, false, 0);
     }
 
@@ -281,6 +335,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
             Drowsiness = Drowsiness,
             Lent = Lent,
             Slips = Slips,
+            Candle = Candle,
         };
 }
 
@@ -298,4 +353,7 @@ internal sealed record FighterMemory(
     int Streak,
     int Drowsiness,
     int Lent,
-    int BlowsMet);
+    int BlowsMet,
+    int LostInBattle,
+    int? Candle,
+    IReadOnlyDictionary<string, int> Muted);

@@ -69,8 +69,10 @@ public sealed partial class Duel
         _truthsLeft = enemy.Truths;
         TalksLeft = enemy.Talks;
         BlowsLeft = enemy.BlowsBeforeBreak;
+        _moodTurns = Mood?.Turns ?? 0;
         Remember();
         PlanFirst();
+        Foresee();
     }
 
     public Fighter Player { get; }
@@ -90,17 +92,20 @@ public sealed partial class Duel
     /// <summary>Можно ли сейчас выполнить действие.</summary>
     public bool CanAct(PlayerAction action) => (Phase, action.Kind) switch
     {
-        (BattlePhase.PlayerTurn, ActionKind.Guard) => true,
+        (BattlePhase.PlayerTurn, ActionKind.Guard) =>
+            // Кому можно только бить, но бить нечем, тому остаётся закрыться
+            Player.Effects.StrikeOnlyTurns == 0 || !Player.CanStrike,
         (BattlePhase.PlayerTurn, ActionKind.Strike) =>
             Player.CanStrike && Player.Effects.TruceTurns == 0,
         (BattlePhase.PlayerTurn, ActionKind.Read) =>
-            Player.Effects.GuardOnlyTurns == 0 && !Enemy.Profile.Untouchable
+            Player.Effects is { GuardOnlyTurns: 0, StrikeOnlyTurns: 0 } && !Enemy.Profile.Untouchable
             && (!WeaknessKnown || !ResistanceKnown || Enemy.Profile.LiePercent > 0),
         (BattlePhase.PlayerTurn, ActionKind.Look) => Enemy.Profile.EnduresFor > 0,
         (BattlePhase.PlayerTurn, ActionKind.Talk) => Enemy.Profile.Talks > 0,
         (BattlePhase.PlayerTurn, ActionKind.Skill) =>
             action.SkillId is { } id
             && Player.Profile.Skills.Contains(id)
+            && Mood is not { MutesAll: true }
             && CanUse(Side.Player, _skills[id]),
         (BattlePhase.LastWord, ActionKind.Argue or ActionKind.Speak) => true,
         (BattlePhase.FinalChoice, ActionKind.Spare or ActionKind.Finish) => true,
@@ -138,6 +143,13 @@ public sealed partial class Duel
     {
         var hitWeakness = false;
         _lastAction = action;
+        _isForeseen = _foreseen == action;
+        _hasAttacked |= IsAttack(action);
+        if (action.Kind != ActionKind.Guard)
+        {
+            Player.Effects = Player.Effects with { VigilTurns = 0, VigilHeal = 0 };
+        }
+
         switch (action.Kind)
         {
             case ActionKind.Strike:
@@ -160,6 +172,7 @@ public sealed partial class Duel
                 break;
         }
 
+        AnswerForeseen();
         if (BreakTalk(action))
         {
             return;
@@ -181,6 +194,12 @@ public sealed partial class Duel
         {
             _moreActions--;
             Add(BattleEventKind.ExtraAction, Side.Player);
+            return;
+        }
+
+        SufferIdleness(Side.Player, _hasAttacked);
+        if (CheckEnd())
+        {
             return;
         }
 
@@ -258,6 +277,7 @@ public sealed partial class Duel
                 break;
         }
 
+        SufferIdleness(Side.Enemy, IsAttack(EnemyIntent));
         if (CheckEnd())
         {
             return;
@@ -278,6 +298,7 @@ public sealed partial class Duel
         Player.BeginTurn();
         _extraActionUsed = false;
         _moreActions = 0;
+        _hasAttacked = false;
         if (!_turnBegun && !BeginPlayerTurn())
         {
             return;
@@ -292,6 +313,8 @@ public sealed partial class Duel
         }
 
         Player.RestNonResistance();
+        TurnMood();
+        Foresee();
         Remember();
         Add(BattleEventKind.TurnStarted, Side.Player);
         if (Player.Effects.PuppetTurns > 0)
@@ -316,7 +339,8 @@ public sealed partial class Duel
     /// <summary>Срабатывает всё отложенное. Возвращает false, если ход прервался.</summary>
     private bool BeginPlayerTurn()
     {
-        if (!Endure(Side.Player) || !MeetPending(Side.Player))
+        Player.TickMuted();
+        if (!Endure(Side.Player) || !MeetPending(Side.Player) || !BurnCandle())
         {
             return false;
         }
@@ -439,7 +463,7 @@ public sealed partial class Duel
             .ToArray();
         if (options.Length == 0)
         {
-            return Enemy.CanStrike ? StrikeHabit : GuardHabit;
+            return LastResort;
         }
 
         var roll = _random.Next(options.Sum(o => o.Value));
@@ -454,6 +478,10 @@ public sealed partial class Duel
 
         return StrikeHabit;
     }
+
+    /// <summary>Что остаётся делать, когда выбирать не из чего. Кто никогда не бьёт, тот не начнёт и теперь.</summary>
+    private string LastResort =>
+        Enemy.CanStrike && Enemy.Profile.StrikeDamage > 0 ? StrikeHabit : GuardHabit;
 
     private bool IsPossible(string habit, bool guardedLastTurn) => habit switch
     {

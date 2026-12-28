@@ -7,5 +7,7 @@ namespace DoomedMasters.Core.Battle;
 /// <param name="Heal">Лечение хозяина.</param>
 /// <param name="Backfires">Попадёт в хозяина, если противник закрылся.</param>
 /// <param name="Theme">Тема удара.</param>
+/// <param name="BreaksOnHeal">Пропадёт, если хозяин вылечится раньше.</param>
 public sealed record Later(
-    string SkillId, int Turns, int Damage, int Heal, bool Backfires, Theme Theme);
+    string SkillId, int Turns, int Damage, int Heal, bool Backfires, Theme Theme,
+    bool BreaksOnHeal = false);

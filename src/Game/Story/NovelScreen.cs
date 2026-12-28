@@ -28,6 +28,8 @@ public partial class NovelScreen : Control
     private Portrait _own = null!;
     private Portrait _other = null!;
     private VeiledPortrait _recalled = null!;
+    private SceneVeil _veil = null!;
+    private Label _hint = null!;
     private Label _speaker = null!;
     private Label _text = null!;
     private Label _title = null!;
@@ -76,12 +78,13 @@ public partial class NovelScreen : Control
         _own = new Portrait().At(20, 130, 690, 920).In(this);
         _other = new Portrait().At(1210, 130, 690, 920).In(this);
         _recalled = new VeiledPortrait().At(745, 90, 430, 573).In(this);
+        _veil = new SceneVeil().In(this);
         _plate = Kit.Plate(0.9f).In(this);
         _speaker = Kit.Text("", 34, Kit.Gold, Kit.Bold).In(this);
         _text = Kit.Text("", 34).In(this);
         PlaceText(250);
         _text.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
-        Kit.Text(_data.Text("novel.hint"), 20, Kit.Faded, null, HorizontalAlignment.Center)
+        _hint = Kit.Text(_data.Text("novel.hint"), 20, Kit.Faded, null, HorizontalAlignment.Center)
             .At(110, 1038, 1700, 30).In(this);
         _choices = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
         _title = Kit.Text("", 60, Kit.Paper, Kit.Bold, HorizontalAlignment.Center)
@@ -124,7 +127,7 @@ public partial class NovelScreen : Control
         var before = (int)_typed;
         _typed += delta * Settings.TextSpeed;
         _text.VisibleCharacters = (int)_typed;
-        if ((int)_typed / 4 > before / 4)
+        if ((int)_typed / 4 > before / 4 && !_veil.IsSilent)
         {
             SoundBank.Play("tick", (float)GD.RandRange(0.85, 1.15));
         }
@@ -216,6 +219,7 @@ public partial class NovelScreen : Control
             case "scene":
                 _backdrop.ShowScene(command.Argument);
                 _backdrop.Dim(1);
+                _veil.Cover(new VeilRequest(VeilKind.None, 0));
                 _other.Show("");
                 _recalled.Dismiss();
                 return false;
@@ -228,6 +232,12 @@ public partial class NovelScreen : Control
             case "recall":
                 _recalled.Reveal(RecallRequest.Parse(command.Argument));
                 return false;
+            case "veil":
+                _veil.Cover(VeilRequest.Parse(command.Argument));
+                return false;
+            case "quiet":
+                FallSilent();
+                return true;
             case "title":
                 ShowTitle(command.Argument);
                 return false;
@@ -253,6 +263,23 @@ public partial class NovelScreen : Control
                 throw new InvalidOperationException($"Неизвестная команда сцены: {command.Name}");
         }
     }
+
+    /// <summary>Слов больше нет: экран пуст, пока игрок сам не решит уйти.</summary>
+    private void FallSilent()
+    {
+        _waiting = true;
+        ShowText(null, "");
+        ShowPanel(false);
+        Kit.Button("…", () =>
+        {
+            Kit.Clear(_choices);
+            ShowPanel(true);
+            Advance();
+        }, 30).At(Kit.Screen.X / 2 - 45, 970, 90, 60).In(_choices);
+    }
+
+    private void ShowPanel(bool visible) =>
+        (_plate.Visible, _speaker.Visible, _text.Visible, _hint.Visible) = (visible, visible, visible, visible);
 
     private void Say(StoryLine line)
     {
@@ -360,6 +387,7 @@ public partial class NovelScreen : Control
 
         Kit.Clear(_choices);
         Kit.Clear(_card);
+        ShowPanel(true);
         Notify(_data.Text("novel.reloaded"), 2);
         Advance();
     }

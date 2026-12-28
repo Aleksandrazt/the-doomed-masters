@@ -143,6 +143,39 @@ public enum ShowKind
 
     /// <summary>Крылья раскрываются и бьют.</summary>
     Wings,
+
+    /// <summary>Рты без лиц раскрываются и смеются.</summary>
+    Grins,
+
+    /// <summary>Тьма сходится, и звук выпрямляется в линию.</summary>
+    Hush,
+
+    /// <summary>Узкая полоса между красным и чёрным.</summary>
+    Edge,
+
+    /// <summary>Чёрные маски поднимаются и обступают.</summary>
+    Masks,
+
+    /// <summary>Из человека выходит второй такой же.</summary>
+    Double,
+
+    /// <summary>Прутья падают и встают вокруг.</summary>
+    Bars,
+
+    /// <summary>Перо пишет кривые линии.</summary>
+    Scrawl,
+
+    /// <summary>Тень ложится через весь экран.</summary>
+    LongShadow,
+
+    /// <summary>Бабочка садится там, где ей нечего делать.</summary>
+    Butterfly,
+
+    /// <summary>Картонная коробочка открывается.</summary>
+    Box,
+
+    /// <summary>Мёртвый садится в гробу.</summary>
+    Coffin,
 }
 
 /// <summary>Один слой зрелища.</summary>

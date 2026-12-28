@@ -114,6 +114,18 @@ public sealed record FighterProfile
     /// <summary>Сколько раз ложь о намерении раскроется сама.</summary>
     public int Truths { get; init; }
 
+    /// <summary>Правила, которые боец навязывает бою, по очереди. Последнее сменяется первым.</summary>
+    public IReadOnlyList<Mood> Moods { get; init; } = [];
+
+    /// <summary>Боец заранее пишет ход игрока. Столько воли теряет тот, кто сделал как написано; 0 — не пишет.</summary>
+    public int ForeseenDamage { get; init; }
+
+    /// <summary>Черта «Некто в сером»: через сколько ходов догорит свеча; 0 — свечи нет.</summary>
+    public int CandleTurns { get; init; }
+
+    /// <summary>Сколько воли за ход теряют оба, когда свеча догорела.</summary>
+    public int CandleDamage { get; init; }
+
     /// <summary>Подсказка, как с ним драться.</summary>
     public string Hint { get; init; } = "";
 
@@ -147,6 +159,7 @@ public sealed record FighterProfile
         },
         EdgeKind.Rises => this with { Rises = Rises + edge },
         EdgeKind.Truths => this with { Truths = edge },
+        EdgeKind.Will => this with { Will = Will + (WillPerEdge * edge) },
         EdgeKind.FewerTalks => this with { Talks = Math.Max(1, Talks - edge) },
         _ => this,
     };

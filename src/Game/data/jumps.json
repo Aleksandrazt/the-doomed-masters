@@ -595,5 +595,167 @@
     "name": "Исход: над волной",
     "knot": "sg_dark",
     "skills": ["grass_snake", "petrel"]
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Вступление: смех",
+    "knot": "ad_prologue",
+    "skills": []
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Часть 1: толпа",
+    "knot": "rl_start",
+    "skills": []
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Часть 2: кладбище",
+    "knot": "rl_grave",
+    "skills": ["red_laugh"]
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Часть 3: порог",
+    "knot": "rl_house",
+    "skills": ["red_laugh", "silence"]
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Бой: Смех и Молчание",
+    "knot": "rl_fight_both",
+    "skills": ["red_laugh", "silence"]
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Бой: Молчание",
+    "knot": "rl_fight_hush",
+    "skills": ["red_laugh", "silence"]
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Бой: Красный смех",
+    "knot": "rl_fight_laugh",
+    "skills": ["red_laugh", "silence"]
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Исход: по грани",
+    "knot": "rl_light",
+    "skills": ["red_laugh", "silence"]
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Исход: смеюсь я",
+    "knot": "rl_laugh",
+    "skills": ["red_laugh", "silence"]
+  },
+  {
+    "group": "Красный смех и Молчание",
+    "name": "Исход: ни звука",
+    "knot": "rl_mute",
+    "skills": ["red_laugh", "silence"]
+  },
+  {
+    "group": "Чёрные маски",
+    "name": "Часть 1: бал",
+    "knot": "bm_start",
+    "skills": []
+  },
+  {
+    "group": "Чёрные маски",
+    "name": "Часть 2: башня",
+    "knot": "bm_tower",
+    "skills": ["uninvited"]
+  },
+  {
+    "group": "Чёрные маски",
+    "name": "Часть 3: пожар",
+    "knot": "bm_fire",
+    "skills": ["uninvited", "double"]
+  },
+  {
+    "group": "Чёрные маски",
+    "name": "Исход: тень моя",
+    "knot": "bm_light",
+    "skills": ["uninvited", "double"]
+  },
+  {
+    "group": "Чёрные маски",
+    "name": "Исход: нет змей",
+    "knot": "bm_dark",
+    "skills": ["uninvited", "double"]
+  },
+  {
+    "group": "Мысль и Мои записки",
+    "name": "Часть 1: палата",
+    "knot": "th_start",
+    "skills": []
+  },
+  {
+    "group": "Мысль и Мои записки",
+    "name": "Часть 2: камера",
+    "knot": "th_old",
+    "skills": ["thought"]
+  },
+  {
+    "group": "Мысль и Мои записки",
+    "name": "Часть 3: своя",
+    "knot": "th_name",
+    "skills": ["thought", "cell"]
+  },
+  {
+    "group": "Мысль и Мои записки",
+    "name": "Бой: Мысль",
+    "knot": "th_fight",
+    "skills": ["thought", "cell"]
+  },
+  {
+    "group": "Мысль и Мои записки",
+    "name": "Исход: вопреки",
+    "knot": "th_light",
+    "skills": ["thought", "cell"]
+  },
+  {
+    "group": "Мысль и Мои записки",
+    "name": "Исход: мой замок",
+    "knot": "th_dark",
+    "skills": ["thought", "cell"]
+  },
+  {
+    "group": "Елеазар и Фивейский",
+    "name": "Часть 1: метель",
+    "knot": "el_start",
+    "skills": []
+  },
+  {
+    "group": "Елеазар и Фивейский",
+    "name": "Часть 2: пир",
+    "knot": "el_feast",
+    "skills": ["credo"]
+  },
+  {
+    "group": "Елеазар и Фивейский",
+    "name": "Часть 3: церковь",
+    "knot": "el_church",
+    "skills": ["credo", "gaze"]
+  },
+  {
+    "group": "Елеазар и Фивейский",
+    "name": "Бой: Елеазар",
+    "knot": "el_fight",
+    "skills": ["credo", "gaze"]
+  },
+  {
+    "group": "Елеазар и Фивейский",
+    "name": "Исход: без чуда",
+    "knot": "el_light",
+    "skills": ["credo", "gaze"]
+  },
+  {
+    "group": "Елеазар и Фивейский",
+    "name": "Исход: мёртвый встал",
+    "knot": "el_dark",
+    "skills": ["credo", "gaze"]
   }
 ]
