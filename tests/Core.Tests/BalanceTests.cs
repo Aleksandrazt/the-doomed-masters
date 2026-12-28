@@ -7,6 +7,9 @@ namespace DoomedMasters.Core.Tests;
 public class BalanceTests(ITestOutputHelper output)
 {
     private const int Fights = 400;
+
+    // Дольше человек играть не станет: такой бой нужно чинить, а не выигрывать
+    private const int MaxActions = 300;
     private static readonly PlayerAction Strike = new(ActionKind.Strike);
     private static readonly PlayerAction Guard = new(ActionKind.Guard);
 
@@ -117,6 +120,44 @@ public class BalanceTests(ITestOutputHelper output)
         Assert.InRange(turns, 5, 24);
     }
 
+    public static TheoryData<string, string[], int> GorkyBosses() => new()
+    {
+        { "luka", ["lower_depths", "plain_truth"], 0 },
+        { "luka", ["oar", "share", "sworn_brother", "grass_snake", "petrel", "lower_depths", "plain_truth"], 0 },
+        { "luka", ["outcast", "youth", "alone", "oar", "share", "one_more", "lower_depths", "plain_truth"], 0 },
+        { "gavrila", ["oar", "share"], 0 },
+        { "gavrila", ["oar", "share"], 3 },
+        { "gavrila", ["outcast", "youth", "danko_heart", "lower_depths", "plain_truth", "stood_up", "oar", "share"], 2 },
+        { "chelkash", ["oar", "share"], 0 },
+        { "chelkash", ["oar", "share"], 3 },
+        { "chelkash", ["grass_snake", "petrel", "open_sky", "lower_depths", "plain_truth", "oar", "share"], 2 },
+    };
+
+    [Theory]
+    [MemberData(nameof(GorkyBosses))]
+    public void Боссов_Горького_побеждают_умом_при_любых_ошибках_в_сценах(
+        string enemy, string[] skills, int edge)
+    {
+        var (strikes, _) = Play(enemy, skills, 0, d => d.Player.CanStrike ? Strike : Guard, edge);
+        var (careful, turns) = Play(enemy, skills, 0, Proud, edge);
+        output.WriteLine($"удары {strikes}, с умом {careful}, ходов {turns}");
+        Assert.True(strikes <= 15, $"одними ударами {strikes}%");
+        Assert.InRange(careful, 70, 100);
+        Assert.InRange(turns, 5, 24);
+    }
+
+    [Fact]
+    public void Ларру_нельзя_переговорить_не_закрываясь_если_у_костра_никого()
+    {
+        var talk = new PlayerAction(ActionKind.Talk);
+        var (hasty, _) = Play("larra", ["outcast"], 0, _ => talk);
+        var (careful, _) = Play("larra", ["outcast"], 0, d =>
+            d.EnemyIntent == Duel.StrikeHabit || d.TalksLeft == 1 ? talk : Guard);
+        output.WriteLine($"напролом {hasty}, закрываясь {careful}");
+        Assert.InRange(hasty, 5, 50);
+        Assert.InRange(careful, 85, 100);
+    }
+
     [Fact]
     public void Нос_побеждают_и_без_приёмов()
     {
@@ -151,8 +192,10 @@ public class BalanceTests(ITestOutputHelper output)
         {
             var duel = TestData.Fight(
                 TestData.Game.Fighters[enemy].WithEdge(edge), skills, seed, resource);
+            var actions = 0;
             while (duel.Phase is BattlePhase.PlayerTurn or BattlePhase.LastWord)
             {
+                Assert.True(++actions < MaxActions, $"Бой с «{enemy}» не кончается, зерно {seed}");
                 var action = duel.Phase == BattlePhase.LastWord
                     ? new PlayerAction(ActionKind.Argue)
                     : tactic(duel);
@@ -200,6 +243,13 @@ public class BalanceTests(ITestOutputHelper output)
         var (hero, enemy) = (duel.Player, duel.Enemy);
         // Лжец пугает зря, а обещает пустяк, когда готов ударить всерьёз
         var danger = TestData.Game.Skills.ContainsKey(duel.ShownIntent) == duel.IntentIsSure;
+        // Рассказ и утешение ещё не удар, зато удар приходит, когда рассказ кончился
+        if (duel.IntentIsSure && TestData.Game.Skills.TryGetValue(duel.EnemyIntent, out var planned))
+        {
+            danger = !planned.LaterTakesBack && (planned.HealFoe == 0 || planned.IsAttack);
+        }
+
+        danger |= enemy.Profile.Id == "luka" && enemy.Pending.Any(l => l is { Turns: 1, Damage: > 0 });
         var hurt = hero.WillPercent < 45 && hero.Effects is { HealingWounds: false, RegenTurns: 0, NoHealing: false };
         var heal = skills.Where(s => (s.IsHealing || s.HealsByDamage) && s.HealFoe == 0
                 && hero.Pending.All(l => l.Heal == 0))
@@ -216,7 +266,8 @@ public class BalanceTests(ITestOutputHelper output)
             : null;
         var shield = skills.Where(s => (s.DodgeHits > 0 && hero.Effects.DodgeHits == 0 && !swarm)
                 || (s.MoreActions > 0 && !s.IsAttack && s.RewindTurns == 0
-                    && hero.Effects is { Armor: null, MirrorTurns: 0 }))
+                    && hero.Effects is { Armor: null, MirrorTurns: 0, UntouchedTurns: 0 } && !s.IsHealing
+                    && s is { SoloPercent: 0, TollGrows: false }))
             .MaxBy(s => s.Cost);
         var attack = skills.Where(s => s.IsAttack && !s.HealsFully).MaxBy(Power);
         var pick = enemy.Reflecting ? null
@@ -234,6 +285,20 @@ public class BalanceTests(ITestOutputHelper output)
             + (skill.DamagePerResource * hero.Resource)
             + (skill.Theme == enemy.Profile.Weakness ? skill.Damage * 1.5 + 16 : skill.Damage))
             / (skill.DamagePerResource > 0 ? hero.Resource : hero.CostOf(skill));
+    }
+
+    /// <summary>Горький начинает ход с «Весла», а от ловкого противника мимо пускает слабый удар.</summary>
+    private static PlayerAction Proud(Duel duel)
+    {
+        var oar = new PlayerAction(ActionKind.Skill, "oar");
+        var enemy = duel.Enemy;
+        if (duel.CanAct(oar) && (enemy.Profile.SlipsEvery == 0 || enemy.Slips))
+        {
+            return oar;
+        }
+
+        var safe = !TestData.Game.Skills.ContainsKey(duel.EnemyIntent);
+        return enemy.Slips && safe ? Strike : Thoughtful(duel);
     }
 
     private static PlayerAction? BestSkill(Duel duel) => duel.Player.Profile.Skills

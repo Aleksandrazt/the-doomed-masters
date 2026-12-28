@@ -445,5 +445,155 @@
     "name": "Исход: не тревожили",
     "knot": "iv_dark",
     "skills": ["screen", "shoulders"]
+  },
+  {
+    "group": "Старуха Изергиль",
+    "name": "Вступление: уголь",
+    "knot": "gk_prologue",
+    "skills": []
+  },
+  {
+    "group": "Старуха Изергиль",
+    "name": "Часть 1: тень",
+    "knot": "iz_start",
+    "skills": []
+  },
+  {
+    "group": "Старуха Изергиль",
+    "name": "Часть 2: жадно жила",
+    "knot": "iz_young",
+    "skills": ["outcast"]
+  },
+  {
+    "group": "Старуха Изергиль",
+    "name": "Часть 3: искры",
+    "knot": "iz_lame",
+    "skills": ["outcast", "youth"]
+  },
+  {
+    "group": "Старуха Изергиль",
+    "name": "Часть 3: бой с Ларрой",
+    "knot": "iz_fight",
+    "skills": ["outcast", "youth"]
+  },
+  {
+    "group": "Старуха Изергиль",
+    "name": "Исход: сел к огню",
+    "knot": "iz_light",
+    "skills": ["outcast", "youth"]
+  },
+  {
+    "group": "Старуха Изергиль",
+    "name": "Исход: никто не нужен",
+    "knot": "iz_dark",
+    "skills": ["outcast", "youth"]
+  },
+  {
+    "group": "На дне",
+    "name": "Часть 1: рука",
+    "knot": "lo_start",
+    "skills": []
+  },
+  {
+    "group": "На дне",
+    "name": "Часть 2: деньги",
+    "knot": "lo_money",
+    "skills": ["lower_depths"]
+  },
+  {
+    "group": "На дне",
+    "name": "Часть 3: лестница",
+    "knot": "lo_luka",
+    "skills": ["lower_depths", "plain_truth"]
+  },
+  {
+    "group": "На дне",
+    "name": "Часть 3: бой с Лукой",
+    "knot": "lo_fight",
+    "skills": ["lower_depths", "plain_truth"]
+  },
+  {
+    "group": "На дне",
+    "name": "Исход: взялся за край",
+    "knot": "lo_light",
+    "skills": ["lower_depths", "plain_truth"]
+  },
+  {
+    "group": "На дне",
+    "name": "Исход: лучшая речь",
+    "knot": "lo_dark",
+    "skills": ["lower_depths", "plain_truth"]
+  },
+  {
+    "group": "Челкаш",
+    "name": "Часть 1: земля",
+    "knot": "ck_start",
+    "skills": []
+  },
+  {
+    "group": "Челкаш",
+    "name": "Часть 2: дом",
+    "knot": "ck_house",
+    "skills": ["oar"]
+  },
+  {
+    "group": "Челкаш",
+    "name": "Часть 3: ночь",
+    "knot": "ck_night",
+    "skills": ["oar", "share"]
+  },
+  {
+    "group": "Челкаш",
+    "name": "Бой с Гаврилой",
+    "knot": "ck_fight_gavrila",
+    "skills": ["oar", "share"]
+  },
+  {
+    "group": "Челкаш",
+    "name": "Бой с Челкашом",
+    "knot": "ck_fight_chelkash",
+    "skills": ["oar", "share"]
+  },
+  {
+    "group": "Челкаш",
+    "name": "Исход: три миски",
+    "knot": "ck_light",
+    "skills": ["oar", "share"]
+  },
+  {
+    "group": "Челкаш",
+    "name": "Исход: одно дело",
+    "knot": "ck_dark",
+    "skills": ["oar", "share"]
+  },
+  {
+    "group": "Песни о Соколе и Буревестнике",
+    "name": "Часть 1: Уж",
+    "knot": "sg_start",
+    "skills": []
+  },
+  {
+    "group": "Песни о Соколе и Буревестнике",
+    "name": "Часть 2: Буревестник",
+    "knot": "sg_storm_bird",
+    "skills": ["grass_snake"]
+  },
+  {
+    "group": "Песни о Соколе и Буревестнике",
+    "name": "Часть 3: буря",
+    "knot": "sg_storm",
+    "skills": ["grass_snake", "petrel"]
+  },
+  {
+    "group": "Песни о Соколе и Буревестнике",
+    "name": "Исход: сверху",
+    "knot": "sg_light",
+    "skills": ["grass_snake", "petrel"]
+  },
+  {
+    "group": "Песни о Соколе и Буревестнике",
+    "name": "Исход: над волной",
+    "knot": "sg_dark",
+    "skills": ["grass_snake", "petrel"]
   }
 ]

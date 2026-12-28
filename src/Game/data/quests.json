@@ -130,5 +130,49 @@
     "dark": "decorously",
     "enemy": "decorum",
     "scene": "sickroom"
+  },
+  {
+    "id": "izergil",
+    "author": "gorky",
+    "name": "Старуха Изергиль",
+    "start": "iz_start",
+    "phases": ["outcast", "youth"],
+    "light": "danko_heart",
+    "dark": "alone",
+    "enemy": "larra",
+    "scene": "steppe"
+  },
+  {
+    "id": "lower_depths",
+    "author": "gorky",
+    "name": "На дне",
+    "start": "lo_start",
+    "phases": ["lower_depths", "plain_truth"],
+    "light": "stood_up",
+    "dark": "spoiled_song",
+    "enemy": "luka",
+    "scene": "doss_house"
+  },
+  {
+    "id": "chelkash",
+    "author": "gorky",
+    "name": "Челкаш",
+    "start": "ck_start",
+    "phases": ["oar", "share"],
+    "light": "sworn_brother",
+    "dark": "one_more",
+    "enemy": "gavrila",
+    "scene": "harbour"
+  },
+  {
+    "id": "songs",
+    "author": "gorky",
+    "name": "Песни о Соколе и Буревестнике",
+    "start": "sg_start",
+    "phases": ["grass_snake", "petrel"],
+    "light": "open_sky",
+    "dark": "icarus",
+    "enemy": "luka",
+    "scene": "cliff"
   }
 ]

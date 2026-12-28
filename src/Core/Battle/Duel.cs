@@ -24,6 +24,9 @@ public enum BattleOutcome
 
     /// <summary>Взглянул, хотя смотреть было нельзя.</summary>
     Looked,
+
+    /// <summary>Ударил столько раз, что стал похож на противника.</summary>
+    Alike,
 }
 
 /// <summary>Дуэль один на один. Возвращает события, а рисует их экран.</summary>
@@ -64,6 +67,8 @@ public sealed partial class Duel
         Enemy = new Fighter(enemy, enemy.StartResource);
         TurnsLeft = enemy.EnduresFor;
         _truthsLeft = enemy.Truths;
+        TalksLeft = enemy.Talks;
+        BlowsLeft = enemy.BlowsBeforeBreak;
         Remember();
         PlanFirst();
     }
@@ -91,7 +96,8 @@ public sealed partial class Duel
         (BattlePhase.PlayerTurn, ActionKind.Read) =>
             Player.Effects.GuardOnlyTurns == 0 && !Enemy.Profile.Untouchable
             && (!WeaknessKnown || !ResistanceKnown || Enemy.Profile.LiePercent > 0),
-        (BattlePhase.PlayerTurn, ActionKind.Look) => Enemy.Profile.Untouchable,
+        (BattlePhase.PlayerTurn, ActionKind.Look) => Enemy.Profile.EnduresFor > 0,
+        (BattlePhase.PlayerTurn, ActionKind.Talk) => Enemy.Profile.Talks > 0,
         (BattlePhase.PlayerTurn, ActionKind.Skill) =>
             action.SkillId is { } id
             && Player.Profile.Skills.Contains(id)
@@ -149,9 +155,17 @@ public sealed partial class Duel
             case ActionKind.Look:
                 Finish(BattleOutcome.Looked);
                 return;
+            case ActionKind.Talk:
+                Talk();
+                break;
         }
 
-        if (CheckEnd() || OfferLastWord())
+        if (BreakTalk(action))
+        {
+            return;
+        }
+
+        if (Phase == BattlePhase.Over || CheckEnd() || OfferLastWord())
         {
             return;
         }
@@ -208,6 +222,11 @@ public sealed partial class Duel
 
     private void TakeEnemyTurn()
     {
+        if (!FightAlongside())
+        {
+            return;
+        }
+
         Enemy.Guarding = false;
         Player.ForgetLosses();
         if (!Endure(Side.Enemy) || !MeetPending(Side.Enemy))
@@ -256,6 +275,7 @@ public sealed partial class Duel
     private void StartPlayerTurn()
     {
         Player.Guarding = false;
+        Player.BeginTurn();
         _extraActionUsed = false;
         _moreActions = 0;
         if (!_turnBegun && !BeginPlayerTurn())
@@ -265,7 +285,7 @@ public sealed partial class Duel
 
         _turnBegun = false;
 
-        if (Enemy.Profile.Untouchable && --TurnsLeft <= 0)
+        if (Enemy.Profile.EnduresFor > 0 && --TurnsLeft <= 0)
         {
             Finish(BattleOutcome.Endured);
             return;
@@ -441,7 +461,8 @@ public sealed partial class Duel
         GuardHabit => !guardedLastTurn && Enemy.Resource < Fighter.MaxResource,
         _ => CanUse(Side.Enemy, _skills[habit])
             && !(Enemy.Reflecting && _skills[habit].ReflectPercent > 0)
-            && !(_skills[habit].IsHealing && Enemy.WillPercent > HealsBelowPercent),
+            // Кто лечит обоих, тот лечит не себя
+            && !(_skills[habit] is { IsHealing: true, HealFoe: 0 } && Enemy.WillPercent > HealsBelowPercent),
     };
 
     private Fighter Of(Side side) => side == Side.Player ? Player : Enemy;

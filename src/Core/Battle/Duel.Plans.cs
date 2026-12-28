@@ -33,10 +33,11 @@ public sealed partial class Duel
 
     private void Plan(bool guardedLastTurn = false)
     {
-        EnemyIntent = Player.Effects.TruceTurns > 1 ? WaitHabit
+        EnemyIntent = Enemy.Effects.SilentTurns > 1 ? LostHabit
+            : Player.Effects.TruceTurns > 1 ? WaitHabit
             : Enemy.Profile.EchoPercent > 0 ? Repeat(guardedLastTurn)
             : PickIntent(guardedLastTurn);
-        if (Enemy.Profile.LiePercent > 0 && EnemyIntent != WaitHabit)
+        if (Enemy.Profile.LiePercent > 0 && EnemyIntent is not (WaitHabit or LostHabit))
         {
             Claim(_random.Next(100) < Enemy.Profile.LiePercent ? Disguise() : EnemyIntent);
         }

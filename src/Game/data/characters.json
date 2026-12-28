@@ -75,5 +75,22 @@
   { "id": "praskovya", "name": "Прасковья Фёдоровна" },
   { "id": "daughter", "name": "Дочь" },
   { "id": "colleague", "name": "Сослуживец" },
-  { "id": "decorum", "name": "Приличие" }
+  { "id": "decorum", "name": "Приличие" },
+  { "id": "gorky", "name": "Горький" },
+  { "id": "", "name": "Рыбак" },
+  { "id": "", "name": "Рыбачка" },
+  { "id": "izergil", "name": "Изергиль" },
+  { "id": "larra", "name": "Ларра" },
+  { "id": "lad", "name": "Парень" },
+  { "id": "woman", "name": "Женщина" },
+  { "id": "lame", "name": "Хромой" },
+  { "id": "satin", "name": "Сатин" },
+  { "id": "tatarin", "name": "Татарин" },
+  { "id": "bubnov", "name": "Бубнов" },
+  { "id": "luka", "name": "Лука" },
+  { "id": "chelkash", "name": "Челкаш" },
+  { "id": "gavrila", "name": "Гаврила" },
+  { "id": "falcon", "name": "Сокол" },
+  { "id": "grass_snake", "name": "Уж" },
+  { "id": "petrel", "name": "Буревестник" }
 ]

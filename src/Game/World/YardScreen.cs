@@ -27,6 +27,10 @@ public partial class YardScreen : Control
         ["war_peace"] = (new(450, 660), new(712, 640)),
         ["ivan_ilyich"] = (new(1230, 660), new(1196, 640)),
         ["resurrection_book"] = (new(1580, 730), new(1532, 716)),
+        ["izergil"] = (new(130, 712), new(262, 662)),
+        ["lower_depths"] = (new(500, 712), new(640, 644)),
+        ["chelkash"] = (new(1190, 712), new(1300, 632)),
+        ["songs"] = (new(1560, 712), new(1690, 372)),
     };
 
     private static readonly Dictionary<string, Vector2> FarDoors = new()
@@ -34,6 +38,7 @@ public partial class YardScreen : Control
         ["dostoevsky"] = new(850, 680),
         ["gogol"] = new(830, 560),
         ["tolstoy"] = new(850, 700),
+        ["gorky"] = new(850, 762),
     };
 
     // Что Толстой решил не выносить во вступлении и где это стоит
@@ -44,12 +49,13 @@ public partial class YardScreen : Control
         ["to_chair"] = new(772, 800),
     };
 
-    // Чем мир отмечает пройденную книгу: лампой в окне, тенью у дверей или вещью в зале
+    // Чем мир отмечает пройденную книгу: лампой в окне, тенью, вещью в зале или огнём
     private static readonly Dictionary<string, Action<Backdrop, RouteProgress, IEnumerable<BookMark>>> Marks = new()
     {
         ["dostoevsky"] = (backdrop, _, marks) => backdrop.ShowWindows(marks),
         ["gogol"] = (backdrop, _, marks) => backdrop.ShowShadows(marks),
         ["tolstoy"] = FurnishHall,
+        ["gorky"] = (backdrop, _, marks) => backdrop.ShowFires(marks),
     };
 
     private readonly GameData _data;

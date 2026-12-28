@@ -57,6 +57,13 @@ public partial class BattleScreen : Control
         [BattleEventKind.EffectsErased] = ("battle.pop.erased", Kit.Paper),
         [BattleEventKind.Rewound] = ("battle.pop.rewound", Kit.Amethyst),
         [BattleEventKind.Risen] = ("battle.pop.risen", Kit.Amethyst),
+        [BattleEventKind.TalkHeard] = ("battle.pop.talk", Kit.Gold),
+        [BattleEventKind.TalkBroken] = ("battle.pop.talk_broken", Kit.Blood),
+        [BattleEventKind.Silenced] = ("battle.pop.silenced", Kit.Amethyst),
+        [BattleEventKind.GuardBroken] = ("battle.pop.guard_broken", Kit.Gold),
+        [BattleEventKind.AllyStruck] = ("battle.pop.ally", Kit.Gold),
+        [BattleEventKind.Drowsed] = ("battle.pop.drowsed", Kit.Amethyst),
+        [BattleEventKind.FellAsleep] = ("battle.pop.asleep", Kit.Amethyst),
     };
 
     private static readonly Dictionary<BattleEventKind, string> Sounds = new()
@@ -81,6 +88,11 @@ public partial class BattleScreen : Control
         [BattleEventKind.DeferredCame] = "axe",
         [BattleEventKind.Rewound] = "bell",
         [BattleEventKind.Risen] = "bell",
+        [BattleEventKind.TalkHeard] = "choice",
+        [BattleEventKind.TalkBroken] = "axe",
+        [BattleEventKind.GuardBroken] = "axe",
+        [BattleEventKind.AllyStruck] = "strike",
+        [BattleEventKind.FellAsleep] = "bell",
     };
 
     // Какая реплика противника отвечает на событие
@@ -95,6 +107,16 @@ public partial class BattleScreen : Control
         [(BattleEventKind.Argued, Side.Enemy)] = "argued",
         [(BattleEventKind.Spoke, Side.Enemy)] = "spoke",
         [(BattleEventKind.TurnStarted, Side.Player)] = "tempt",
+        [(BattleEventKind.TalkHeard, Side.Enemy)] = "talkHeard",
+        [(BattleEventKind.TalkBroken, Side.Enemy)] = "talkBroken",
+        [(BattleEventKind.LaterCame, Side.Enemy)] = "later",
+    };
+
+    // А это говорит сам писатель, раньше противника
+    private static readonly Dictionary<(BattleEventKind Kind, Side Subject), string> HeroLines = new()
+    {
+        [(BattleEventKind.TalkTried, Side.Player)] = "talkTried",
+        [(BattleEventKind.Untouched, Side.Enemy)] = "untouched",
     };
 
     private readonly GameData _data;
@@ -213,9 +235,11 @@ public partial class BattleScreen : Control
 
     private void ShowTurn()
     {
-        // Того, кого не победить, вчитываться бесполезно, зато видно, сколько осталось до петуха
+        // Того, кого не победить, вчитываться бесполезно, зато видно, сколько осталось
         _knowledge.Text = _duel.TurnsLeft > 0
             ? string.Format(_data.Text("battle.endure"), _duel.TurnsLeft)
+            : _duel.TalksLeft > 0
+            ? string.Format(_data.Text("battle.talks"), _duel.TalksLeft, _duel.BlowsLeft)
             : string.Format(
                 _data.Text("battle.weakness"), Known(_duel.WeaknessKnown, p => p.Weakness))
             + "     "
@@ -277,9 +301,13 @@ public partial class BattleScreen : Control
         var y = 814f;
         Add("battle.strike", ActionKind.Strike);
         Add("battle.guard", ActionKind.Guard);
-        if (_duel.Enemy.Profile.Untouchable)
+        if (_duel.Enemy.Profile.EnduresFor > 0)
         {
             Add("battle.look", ActionKind.Look);
+        }
+        else if (_duel.Enemy.Profile.Talks > 0)
+        {
+            Add("battle.talk", ActionKind.Talk);
         }
         else
         {
@@ -436,7 +464,7 @@ public partial class BattleScreen : Control
     private void ShowEnd()
     {
         if (_duel.Outcome is BattleOutcome.Spared or BattleOutcome.Killed or BattleOutcome.Talked
-            or BattleOutcome.Looked or BattleOutcome.Endured)
+            or BattleOutcome.Looked or BattleOutcome.Endured or BattleOutcome.Alike)
         {
             Leave(_duel.Outcome);
             return;
@@ -566,6 +594,12 @@ public partial class BattleScreen : Control
             return happened.Subject == Side.Enemy
                 ? SayLine(id)
                 : SayOnce(_duel.Player.Profile.Name, id, [_data.Skills[id].Quote]);
+        }
+
+        if (HeroLines.TryGetValue((happened.Kind, happened.Subject), out var own)
+            && _duel.Player.Profile.Lines.TryGetValue(own, out var lines))
+        {
+            return SayOnce(_duel.Player.Profile.Name, own, lines);
         }
 
         if (EnemyLines.TryGetValue((happened.Kind, happened.Subject), out var key) && SayLine(key))

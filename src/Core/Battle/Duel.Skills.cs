@@ -8,17 +8,21 @@ public sealed partial class Duel
         var actor = Of(side);
         actor.Gain(1);
         Add(BattleEventKind.Struck, side);
-        if (Hit(side, actor.Profile.StrikeDamage, Theme.None) is { Damage: > 0 } hit
+        var damage = Strengthen(actor, actor.Profile.StrikeDamage);
+        if (Hit(side, damage, Theme.None) is { Damage: > 0 } hit
             && actor.Profile.DrainPercent > 0 && actor.Will > 0)
         {
             Restore(side, hit.Damage * actor.Profile.DrainPercent / 100);
         }
+
+        actor.AfterAttack();
     }
 
     private void RaiseGuard(Side side)
     {
         Of(side).Gain(1);
         Of(side).Guarding = true;
+        Of(side).BreakStreak();
         Add(BattleEventKind.GuardRaised, side);
     }
 
@@ -35,13 +39,16 @@ public sealed partial class Duel
         Add(BattleEventKind.SkillUsed, side, 0, skill.Id);
         if (actor.Effects.SkillToll > 0)
         {
-            Add(BattleEventKind.TollPaid, side, actor.PayToll(actor.Effects.SkillToll));
+            ReportToll(side, actor.PayToll(actor.Effects.SkillToll));
         }
 
-        var hitWeakness = Perform(side, skill with
+        var damage = skill.Damage + (skill.DamagePerResource * paid) + SpendWill(side, skill);
+        var hitWeakness = Perform(side, skill with { Damage = Strengthen(actor, damage) });
+        if (skill.IsAttack)
         {
-            Damage = skill.Damage + (skill.DamagePerResource * paid),
-        });
+            actor.AfterAttack();
+        }
+
         if (skill.CopyPercent == 0 || actor.Will <= 0 || Of(Other(side)).Will <= 0)
         {
             return hitWeakness;
@@ -57,6 +64,11 @@ public sealed partial class Duel
     {
         var actor = Of(side);
         var (landed, hitWeakness, damage) = (skill.Damage == 0, false, 0);
+        if (skill.BreaksGuard)
+        {
+            BreakGuard(Other(side));
+        }
+
         var hits = skill.Damage > 0 ? Math.Max(1, skill.Hits + actor.Profile.ExtraHits) : 0;
         for (var i = 0; i < hits && Of(Other(side)).Will > 0 && actor.Will > 0; i++)
         {
@@ -65,6 +77,7 @@ public sealed partial class Duel
                 landed = true;
                 hitWeakness |= hit.HitsWeakness;
                 damage += hit.Damage;
+                TakeShare(side, skill.GainsPerHit);
             }
         }
 
@@ -110,7 +123,19 @@ public sealed partial class Duel
 
         if (skill.HealFoe > 0)
         {
+            var before = target.Will;
             Restore(Other(side), skill.HealFoe);
+            actor.Lend(Math.Max(0, target.Will - before));
+        }
+
+        if (skill.Lulls)
+        {
+            Lull(Other(side));
+        }
+
+        if (skill.FoeNoHealingTurns > 0 || skill.SilentTurns > 0)
+        {
+            Hush(Other(side), skill);
         }
 
         if (skill.Daze != Daze.None)
@@ -139,7 +164,8 @@ public sealed partial class Duel
     private void Shrug(Side side, Skill skill)
     {
         if (skill.PassesEffects || skill.SwarmTurns > 0 || skill.Daze != Daze.None
-            || skill.WeakTurns > 0 || skill.Steals > 0 || skill.EmptiesFoe)
+            || skill.WeakTurns > 0 || skill.Steals > 0 || skill.EmptiesFoe
+            || skill.FoeNoHealingTurns > 0 || skill.SilentTurns > 0)
         {
             Add(BattleEventKind.Unshaken, side);
         }
@@ -184,6 +210,13 @@ public sealed partial class Duel
     private void KeepSelf(Side side, Skill skill, int damage)
     {
         var actor = Of(side);
+        // Сначала снимаем дурное, иначе запрет лечения съест и само лечение
+        if (skill.Cleanses)
+        {
+            actor.Effects = actor.Effects.Cleansed();
+            Add(BattleEventKind.Cleansed, side);
+        }
+
         var heal = skill.HealsFully ? actor.MaxWill : skill.Heal;
         heal += skill.HealsByDamage ? damage : 0;
         heal += actor.LostLately * skill.RecallPercent / 100;
@@ -194,13 +227,7 @@ public sealed partial class Duel
 
         if (skill.WillToll > 0 && actor.Will > 0)
         {
-            Add(BattleEventKind.TollPaid, side, actor.PayToll(skill.WillToll));
-        }
-
-        if (skill.Cleanses)
-        {
-            actor.Effects = actor.Effects.Cleansed();
-            Add(BattleEventKind.Cleansed, side);
+            ReportToll(side, actor.PayToll(actor.TollOf(skill)));
         }
 
         if (skill.CleansesOne && actor.Effects.WithoutWorst() is var lighter && lighter != actor.Effects)
@@ -231,12 +258,22 @@ public sealed partial class Duel
             MirrorPercent = skill.MirrorPercent,
             DeferTurns = skill.DeferTurns,
             TruceTurns = skill.TruceTurns,
+            UntouchedTurns = skill.UntouchedTurns,
+            NoHealingTurns = skill.NoHealingTurns > 0 ? skill.NoHealingTurns + 1 : 0,
+            BoostHits = skill.BoostHits,
+            BoostPercent = skill.BoostPercent,
+            BoostTires = skill.BoostTires,
+            SoloPercent = skill.SoloPercent,
+            SoloBook = skill.SoloPercent > 0 ? skill.Book : null,
+            AllyTurns = skill.AllyTurns,
+            AllyDamage = skill.AllyDamage,
         });
         actor.LosesNextTurn |= skill.LosesNextTurn;
         actor.Gain(skill.Gives);
         if (skill.LaterTurns > 0)
         {
-            actor.Await(new Later(skill.Id, skill.LaterTurns, skill.LaterDamage, skill.LaterHeal,
+            var taken = skill.LaterTakesBack ? actor.TakeLent() : 0;
+            actor.Await(new Later(skill.Id, skill.LaterTurns, skill.LaterDamage + taken, skill.LaterHeal,
                 skill.LaterBackfires, skill.Theme));
         }
 
@@ -334,7 +371,7 @@ public sealed partial class Duel
     private void Restore(Side side, int amount)
     {
         var fighter = Of(side);
-        if (fighter.Effects.NoHealing)
+        if (fighter.Effects.CannotHeal)
         {
             Add(BattleEventKind.HealingBlocked, side);
         }
@@ -362,7 +399,7 @@ public sealed partial class Duel
             return null;
         }
 
-        if (target.Profile.Untouchable)
+        if (target.Profile.Untouchable || target.Effects.UntouchedTurns > 0)
         {
             Add(BattleEventKind.Untouched, Other(side));
             return default(Hit);
@@ -429,6 +466,11 @@ public sealed partial class Duel
         if (target.Effects.DodgeHits > 0)
         {
             target.Effects = target.Effects with { DodgeHits = target.Effects.DodgeHits - 1 };
+            return true;
+        }
+
+        if (target.SlipAway())
+        {
             return true;
         }
 

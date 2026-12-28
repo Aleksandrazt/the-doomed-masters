@@ -159,6 +159,12 @@ public partial class AutoPilot(string folder, double seconds, int seed) : Node
             return guard;
         }
 
+        // С тем, кого не победить, чаще говорим, но иногда и бьём: так видны обе дороги
+        if (useful.FirstOrDefault(b => b.Text.EndsWith("Заговорить")) is { } talk && _random.Next(3) > 0)
+        {
+            return talk;
+        }
+
         return useful.LastOrDefault(b => b.Text.Contains("Цена"))
             ?? (useful.Length > 0 ? useful[_random.Next(useful.Length)] : null);
     }
