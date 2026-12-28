@@ -1,4 +1,4 @@
-// Руты Достоевского, Гоголя, Толстого, Горького, Андреева и Чехова. Все тексты — ЧЕРНОВИК.
+// Руты Достоевского, Гоголя, Толстого, Горького, Андреева, Чехова и Пушкина. Все тексты — ЧЕРНОВИК.
 //
 // Как править:
 //   Имя: слова         — реплика персонажа (имена перечислены в characters.json)
@@ -114,6 +114,29 @@ VAR ts_now = 0
 VAR co_small = 0
 VAR co_lovely = 0
 
+// Пушкин. Что сделали с кляксой: 0 стирали, 1 посыпали песком, 2 пририсовали усы
+VAR pu_blot = 0
+
+// «Маленькие трагедии»: пойманные детали, похвалы и поймана ли последняя деталь
+VAR lt_caught = 0
+VAR lt_missed = 0
+VAR lt_last = false
+
+// «Капитанская дочка»: сколько вещей вернули Маше, вернули ли душегрейку и сколько раз вечер стал глаже
+VAR cd_hers = 0
+VAR cd_warm = false
+VAR cd_smooth = 0
+
+// «Евгений Онегин»: сколько строк поправили и поправили ли выстрел
+VAR eo_edits = 0
+VAR eo_misfire = false
+
+// Сказки: сколько вопросов осталось, сколько пропусков досказали, сколько оставили и досказана ли цепь
+VAR ft_left = 8
+VAR ft_heard = 0
+VAR ft_missed = 0
+VAR ft_last = false
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -147,3 +170,8 @@ INCLUDE story/seagull.ink
 INCLUDE story/uncle_vanya.ink
 INCLUDE story/three_sisters.ink
 INCLUDE story/cherry_orchard.ink
+INCLUDE story/pushkin.ink
+INCLUDE story/little_tragedies.ink
+INCLUDE story/captains_daughter.ink
+INCLUDE story/eugene_onegin.ink
+INCLUDE story/fairy_tales.ink

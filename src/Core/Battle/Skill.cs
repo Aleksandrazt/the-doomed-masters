@@ -322,11 +322,82 @@ public sealed record Skill
     /// <summary>Сколько ходов хозяина не замечают; собственный удар его выдаёт.</summary>
     public int UnnoticedTurns { get; init; }
 
+    /// <summary>Прячет весь запас туда, где он растёт на 1 за ход до этого числа. Второй раз приём его забирает.</summary>
+    public int ChestLimit { get; init; }
+
+    /// <summary>Сколько урона наносит каждая единица, которую забрали из сундука.</summary>
+    public int ChestDamage { get; init; }
+
+    /// <summary>Сколько ходов противник теряет волю за каждую потраченную единицу запаса и сколько.</summary>
+    public int PoisonTurns { get; init; }
+
+    public int PoisonDamage { get; init; }
+
+    /// <summary>На сколько процентов сильнее бьёт тот, у кого воли не осталось; до конца боя.</summary>
+    public int DespairPercent { get; init; }
+
+    /// <summary>Следующая атака противника не наносит урона.</summary>
+    public bool Blunts { get; init; }
+
+    /// <summary>Варианты приёма: платят за него, а случается один из них.</summary>
+    public IReadOnlyList<string> Choices { get; init; } = [];
+
+    /// <summary>Урон равен всей воле, которую противник вылечил за бой, но не больше этого числа.</summary>
+    public int HealedLimit { get; init; }
+
+    /// <summary>На сколько процентов сильнее будет первый удар по хозяину, который его достанет.</summary>
+    public int BrittlePercent { get; init; }
+
+    /// <summary>Через сколько ходов сам сработает другой приём, который выбрал хозяин.</summary>
+    public int SendTurns { get; init; }
+
+    /// <summary>У каждого удара своя тема, и меняются они каждый ход.</summary>
+    public bool Dreams { get; init; }
+
+    /// <summary>На сколько процентов сильнее каждый повтор одного действия подряд и до какого предела.</summary>
+    public int RepeatPercent { get; init; }
+
+    public int RepeatLimit { get; init; }
+
+    /// <summary>Хозяин до конца боя отдаёт один свой приём.</summary>
+    public bool GivesSkill { get; init; }
+
+    /// <summary>Сколько следующих ходов приёмы хозяина, кроме ульт, ничего не стоят.</summary>
+    public int FreePhaseTurns { get; init; }
+
+    /// <summary>Сколько ходов после применения приём отдыхает.</summary>
+    public int RestTurns { get; init; }
+
+    /// <summary>Отложенное лечение станет вдвое слабее, если хозяин нападёт раньше.</summary>
+    public bool LaterSpoils { get; init; }
+
+    /// <summary>На сколько до конца боя дешевле приёмы хозяина; дешевле 1 не станут.</summary>
+    public int Discount { get; init; }
+
+    /// <summary>Сколько воли хозяин лечит каждый ход до конца боя.</summary>
+    public int SpringHeal { get; init; }
+
+    /// <summary>На сколько процентов слабее он бьёт до конца боя.</summary>
+    public int SoftPercent { get; init; }
+
+    /// <summary>Подарок игроку: воля и запас. За каждый принятый противник потом бьёт сильнее на долг.</summary>
+    public int GiftWill { get; init; }
+
+    public int GiftResource { get; init; }
+
+    public int GiftDebt { get; init; }
+
+    /// <summary>Удар с неба: кто закрылся или невидим, в того не попасть, и летун упадёт.</summary>
+    public bool Dives { get; init; }
+
+    /// <summary>Нужно ли что-то выбрать, чтобы применить приём.</summary>
+    public bool NeedsPick => Choices.Count > 0 || SendTurns > 0 || GivesSkill;
+
     /// <summary>Бьёт ли приём сразу, а не через несколько ходов.</summary>
-    public bool HitsNow => Damage > 0 || DamagePerResource > 0 || CopyPercent > 0;
+    public bool HitsNow => Damage > 0 || DamagePerResource > 0 || CopyPercent > 0 || LostAsDamage > 0;
 
     /// <summary>Нападает ли приём: такой нельзя применить, когда нападать запрещено.</summary>
-    public bool IsAttack => Damage > 0 || DamagePerResource > 0 || LaterDamage > 0 || CopyPercent > 0;
+    public bool IsAttack => HitsNow || LaterDamage > 0;
 
     /// <summary>Лечит ли приём хозяина.</summary>
     public bool IsHealing => Heal > 0 || HealsFully || RegenTurns > 0 || LaterHeal > 0

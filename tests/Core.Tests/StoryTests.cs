@@ -9,7 +9,7 @@ public class StoryTests
     private const int MaxLineLength = 260;
     private const int MaxOptionLength = 48;
     private static readonly string[] Commands =
-        ["scene", "title", "black", "phase", "recall", "veil", "quiet", "clock"];
+        ["scene", "title", "black", "phase", "recall", "veil", "quiet", "clock", "gloss"];
 
     public static TheoryData<string, string> Routes()
     {
@@ -30,8 +30,14 @@ public class StoryTests
     public void Любой_квест_при_любых_выборах_доходит_до_конца(string id, string battleResult)
     {
         var quest = TestData.Game.Quests.Single(q => q.Id == id);
+        // У «Преступления», «Вия» и «Анны Карениной» исход решает бой, у остальных — выборы в сценах
+        var decidedInBattle = (id == "crime" && battleResult != "talked") || id is "viy" or "anna"
+            || (id == "izergil" && battleResult == "alike");
+        // У «Дяди Вани» один исход без боя, а два других делит между собой бой
+        var outcomes = decidedInBattle ? 1 : quest.OtherDark is null || id == "uncle_vanya" ? 2 : 3;
         var ultimates = new HashSet<string>();
-        for (var seed = 0; seed < 60; seed++)
+        // Светлый исход «Маленьких трагедий» наугад находят редко, поэтому ищем его дольше
+        for (var seed = 0; seed < 60 || (seed < 2000 && ultimates.Count < outcomes); seed++)
         {
             var skills = Walk(quest.Start, new Random(seed), battleResult, "ending");
             Assert.Equal(quest.Phases, skills.Take(quest.Phases.Count));
@@ -40,12 +46,7 @@ public class StoryTests
             ultimates.Add(skills[^1]);
         }
 
-        // У «Преступления», «Вия» и «Анны Карениной» исход решает бой, у остальных — выборы в сценах
-        var decidedInBattle = (id == "crime" && battleResult != "talked") || id is "viy" or "anna"
-            || (id == "izergil" && battleResult == "alike");
-        // У «Дяди Вани» один исход без боя, а два других делит между собой бой
-        var outcomes = quest.OtherDark is null || id == "uncle_vanya" ? 2 : 3;
-        Assert.Equal(decidedInBattle ? 1 : outcomes, ultimates.Count);
+        Assert.Equal(outcomes, ultimates.Count);
     }
 
     public static TheoryData<string> OpenAuthors() =>
@@ -378,6 +379,75 @@ public class StoryTests
         Assert.Equal(files.Length, files.Distinct().Count());
     }
 
+    [Theory]
+    [InlineData(6, true, 1, "no_rhyme")]
+    [InlineData(6, true, 0, "plague_hymn")]
+    [InlineData(5, true, 1, "plague_hymn")]
+    [InlineData(8, false, 1, "plague_hymn")]
+    public void Вальсингам_договорит_сам_если_его_расслышали_и_не_подсказали(
+        int caught, bool last, int answer, string skill) =>
+        Assert.Equal(skill, UltimateAfter("lt_priest", answer, ("lt_caught", caught), ("lt_last", last)));
+
+    [Theory]
+    [InlineData(3, true, 0, "masha_story")]
+    [InlineData(3, true, 1, "behind_glass")]
+    [InlineData(3, false, 0, "behind_glass")]
+    [InlineData(2, true, 0, "behind_glass")]
+    public void Маша_расскажет_если_ей_вернули_вещи_и_спросили(
+        int hers, bool jacket, int answer, string skill) =>
+        Assert.Equal(skill, UltimateAfter("cd_question", answer, ("cd_hers", hers), ("cd_warm", jacket)));
+
+    [Theory]
+    [InlineData(0, 1, "ever_true")]
+    [InlineData(2, 1, "ever_true")]
+    [InlineData(3, 1, "betrayal")]
+    [InlineData(2, 0, "betrayal")]
+    [InlineData(0, 0, "betrayal")]
+    public void Правка_у_мельницы_или_любые_три_ведут_к_счастливому_концу(int edits, int answer, string skill) =>
+        Assert.Equal(skill, UltimateAfter("eo_shot", answer, ("eo_edits", edits)));
+
+    [Theory]
+    [InlineData(4, 1, 0, "off_chain")]
+    [InlineData(3, 1, 0, "eternal_spring")]
+    [InlineData(5, 1, 1, "eternal_spring")]
+    [InlineData(5, 0, 0, "eternal_spring")]
+    public void Кота_снимет_с_цепи_последний_вопрос_если_на_него_хватило(
+        int heard, int left, int answer, string skill) =>
+        Assert.Equal(skill, UltimateAfter("ft_chain", answer, ("ft_heard", heard), ("ft_left", left)));
+
+    /// <summary>Чем кончится книга с этого места: на первый выбор отвечаем, дальше везде последний вариант.</summary>
+    private static string UltimateAfter(string knot, int answer, params (string Name, object Value)[] variables)
+    {
+        var story = TestData.Story();
+        story.Start(knot);
+        foreach (var (name, value) in variables)
+        {
+            story.Set(name, value);
+        }
+
+        var asked = 0;
+        while (true)
+        {
+            switch (story.Next())
+            {
+                case StoryChoices choices:
+                    story.Choose(asked++ == 0 ? Math.Min(answer, choices.Options.Count - 1) : choices.Options.Count - 1);
+                    break;
+                case StoryCommand { Name: "unlock" } unlock:
+                    return unlock.Argument;
+                case StoryEnd:
+                    Assert.Fail($"Сцена оборвалась: {knot}");
+                    break;
+            }
+        }
+    }
+
+    [Fact]
+    public void Набережная_знает_что_скажет_каждый_прохожий() =>
+        Assert.All(TestData.Game.QuestsOf("pushkin"), quest => Assert.All(
+            new[] { "new", "rhyme", "light", "dark" },
+            mood => Assert.Contains($"passer.{quest.Id}.{mood}", TestData.Game.Texts.Keys)));
+
     [Fact]
     public void Сцену_без_отметки_тоже_можно_перечитать()
     {
@@ -414,6 +484,10 @@ public class StoryTests
     [InlineData("th_fight")]
     [InlineData("el_fight")]
     [InlineData("ts_fight")]
+    [InlineData("lt_fight")]
+    [InlineData("cd_fight")]
+    [InlineData("eo_fight")]
+    [InlineData("ft_fight")]
     public void Проиграть_можно_сколько_угодно_раз(string knot)
     {
         var story = TestData.Story();
@@ -487,6 +561,7 @@ public class StoryTests
         });
         Assert.All(game.Jumps, jump =>
         {
+            Assert.NotEmpty(game.AuthorOf(jump));
             TestData.Story().Start(jump.Knot);
             Assert.All(jump.Skills, s => Assert.Contains(s, game.Skills));
         });
@@ -576,6 +651,10 @@ public class StoryTests
                     else if (command.Name == "clock")
                     {
                         ClockRequest.Parse(command.Argument);
+                    }
+                    else if (command.Name == "gloss")
+                    {
+                        GlossRequest.Parse(command.Argument);
                     }
 
                     break;

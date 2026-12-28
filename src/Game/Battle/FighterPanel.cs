@@ -126,6 +126,21 @@ public partial class FighterPanel : Control
                     _data.Skills.TryGetValue(habit, out var repeated) ? $"«{repeated.Name}»" : _data.Text("battle.strike"))
                 : "",
             effects.Unnoticed ? Turns("battle.state.unnoticed", effects.UntouchedTurns) : "",
+            fighter.Chest is { } chest ? string.Format(Own("battle.state.chest"), chest) : "",
+            fighter.Coffers switch
+            {
+                null => "",
+                0 => Own("battle.state.bare"),
+                var closed => string.Format(Own("battle.state.coffers"), closed),
+            },
+            Turns("battle.state.anger", fighter.Anger),
+            Turns("battle.state.poison", Left(effects.PoisonTurns)),
+            effects.Blunted ? Own("battle.state.blunted") : "",
+            effects.BrittlePercent > 0 ? Own("battle.state.brittle") : "",
+            effects.RepeatPercent > 0 ? Own("battle.state.repeat") : "",
+            Turns("battle.state.free_phases", effects.FreePhaseTurns),
+            effects.Discount > 0 ? Own("battle.state.discount") : "",
+            Turns("battle.state.spring", effects.SpringHeal),
             Turns("battle.state.secrets", fighter.Secrets),
             Turns("battle.state.rises", fighter.RisesLeft),
         ]).Where(s => s.Length > 0));

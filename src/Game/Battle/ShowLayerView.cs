@@ -38,7 +38,7 @@ public partial class ShowLayerView : Control
             or ShowKind.Blaze or ShowKind.Wings or ShowKind.Ally or ShowKind.Boat
             or ShowKind.Edge or ShowKind.Masks or ShowKind.LongShadow
             or ShowKind.Chairs or ShowKind.Train or ShowKind.Abacus or ShowKind.Dial
-            or ShowKind.Sisters or ShowKind.Orchard;
+            or ShowKind.Sisters or ShowKind.Orchard or ShowKind.Mill or ShowKind.Hat;
 
     public override void _Process(double delta)
     {
@@ -285,6 +285,42 @@ public partial class ShowLayerView : Control
                 break;
             case ShowKind.Fork:
                 DrawFork();
+                break;
+            case ShowKind.Chest:
+                DrawChest();
+                break;
+            case ShowKind.Goblets:
+                DrawGoblets();
+                break;
+            case ShowKind.Bird:
+                DrawBird();
+                break;
+            case ShowKind.Glass:
+                DrawGlass();
+                break;
+            case ShowKind.Envelope:
+                DrawEnvelope();
+                break;
+            case ShowKind.Dreamers:
+                DrawDreamers();
+                break;
+            case ShowKind.Quill:
+                DrawQuill();
+                break;
+            case ShowKind.Hat:
+                DrawHat();
+                break;
+            case ShowKind.Jugs:
+                DrawJugs();
+                break;
+            case ShowKind.Chain:
+                DrawChain();
+                break;
+            case ShowKind.Mill:
+                DrawMill();
+                break;
+            case ShowKind.Beard:
+                DrawBeard();
                 break;
             case ShowKind.Wash:
                 DrawRect(new Rect2(Vector2.Zero, Kit.Screen), new Color(_color, 0.62f * _seen));

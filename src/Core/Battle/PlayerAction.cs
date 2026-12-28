@@ -14,6 +14,12 @@ public enum ActionKind
     /// <summary>Заговорить с тем, кого не взять силой.</summary>
     Talk,
 
+    /// <summary>Схватить летуна, пока он на земле.</summary>
+    Grab,
+
+    /// <summary>Отпустить схваченного.</summary>
+    Release,
+
     Argue,
     Speak,
     Spare,
@@ -24,4 +30,5 @@ public enum ActionKind
 /// <param name="Kind">Что делает игрок.</param>
 /// <param name="SkillId">Какой приём применяет.</param>
 /// <param name="Book">Какую книгу отдаёт за приём, который этого требует.</param>
-public sealed record PlayerAction(ActionKind Kind, string? SkillId = null, string? Book = null);
+/// <param name="Pick">Какой приём выбран внутри этого, если он того требует.</param>
+public sealed record PlayerAction(ActionKind Kind, string? SkillId = null, string? Book = null, string? Pick = null);

@@ -40,8 +40,8 @@ public sealed partial class Duel
         return true;
     }
 
-    private static int Strengthen(Fighter actor, int damage) =>
-        (int)Math.Round(damage * (100 + actor.Bonus) / 100.0, MidpointRounding.AwayFromZero);
+    private static int Strengthen(Fighter actor, int damage, int voice = 0) =>
+        (int)Math.Round(damage * (100 + actor.Bonus + voice) / 100.0, MidpointRounding.AwayFromZero);
 
     /// <summary>Платит волей за удар и отвечает, сколько урона это прибавило.</summary>
     private int SpendWill(Side side, Skill skill)

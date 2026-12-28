@@ -42,6 +42,10 @@ public partial class YardScreen : Control
         ["uncle_vanya"] = (new(465, 690), new(590, 540)),
         ["three_sisters"] = (new(1205, 690), new(1330, 540)),
         ["cherry_orchard"] = (new(1565, 716), new(1690, 560)),
+        ["little_tragedies"] = (new(80, 712), new(396, 800)),
+        ["captains_daughter"] = (new(465, 690), new(766, 784)),
+        ["eugene_onegin"] = (new(1205, 690), new(1146, 784)),
+        ["fairy_tales"] = (new(1590, 712), new(1432, 800)),
     };
 
     private static readonly Dictionary<string, Vector2> FarDoors = new()
@@ -52,6 +56,7 @@ public partial class YardScreen : Control
         ["gorky"] = new(850, 762),
         ["andreev"] = new(850, 762),
         ["chekhov"] = new(850, 762),
+        ["pushkin"] = new(850, 700),
     };
 
     // Что Толстой решил не выносить во вступлении и где это стоит
@@ -71,10 +76,17 @@ public partial class YardScreen : Control
         ["gorky"] = (backdrop, _, marks) => backdrop.ShowFires(marks),
         ["andreev"] = (backdrop, _, marks) => backdrop.ShowMirror(marks, Mirror),
         ["chekhov"] = (backdrop, _, marks) => backdrop.ShowSets(marks),
+        ["pushkin"] = (backdrop, _, marks) => backdrop.ShowPassers(marks),
     };
 
     // Здесь на виду и то, что ещё не пройдено
-    private static readonly HashSet<string> ShowsAll = ["chekhov"];
+    private static readonly HashSet<string> ShowsAll = ["chekhov", "pushkin"];
+
+    // Кто живёт в самом мире и ждёт у дверей
+    private static readonly Dictionary<string, Action<YardScreen>> Dwellers = new()
+    {
+        ["pushkin"] = yard => yard.PeopleEmbankment(),
+    };
 
     private readonly GameData _data;
     private readonly RouteProgress _progress;
@@ -100,8 +112,10 @@ public partial class YardScreen : Control
     public static void Decorate(Backdrop backdrop, GameData data, RouteProgress progress) =>
         Marks[progress.Hero](backdrop, progress, data.QuestsOf(progress.Hero)
             .Where(q => ShowsAll.Contains(progress.Hero) || progress.IsFinished(q.Id))
-            .Select(q => new BookMark(
-                q.Id, Places[q.Id].Mark, progress.OutcomeOf(q))));
+            .Select(q => MarkOf(q, progress)));
+
+    private static BookMark MarkOf(Quest quest, RouteProgress progress) =>
+        new(quest.Id, Places[quest.Id].Mark, progress.OutcomeOf(quest));
 
     private static void FurnishHall(Backdrop backdrop, RouteProgress progress, IEnumerable<BookMark> marks)
     {
@@ -143,7 +157,20 @@ public partial class YardScreen : Control
             .At(far.X, far.Y, 220, 58).In(this);
         Kit.Button(_data.Text("yard.menu"), () => EmitSignal(SignalName.MenuChosen), 24)
             .At(40, 30, 180, 54).In(this);
+        if (Dwellers.TryGetValue(_progress.Hero, out var settle))
+        {
+            settle(this);
+        }
+
         Greet();
+    }
+
+    /// <summary>На набережной говорят прохожие, а клякса ходит следом по краю таблички.</summary>
+    private void PeopleEmbankment()
+    {
+        new PassersTalk(_data, [.. Quests.Select(q => MarkOf(q, _progress))]).In(this);
+        var look = Convert.ToInt32(_progress.Variables.GetValueOrDefault("pu_blot", 0));
+        new LivingBlot(look, 400, 1520).At(700, 852, 0, 0).In(this);
     }
 
     /// <summary>Подпись на двери: пройдена книга или на какой фазе её оставили.</summary>
@@ -159,8 +186,20 @@ public partial class YardScreen : Control
             + string.Format(_data.Text("yard.mark.phase"), phase, quest.Phases.Count + 1);
     }
 
-    private void Greet() => Say(
-        Quests.All(q => _progress.IsFinished(q.Id)) ? "yard.done" : "yard.hello");
+    private void Greet() => Say(GreetKey());
+
+    /// <summary>Когда пройдено всё, мир встречает по-разному: светлые исходы, тёмные или вперемешку.</summary>
+    private string GreetKey()
+    {
+        if (!Quests.All(q => _progress.IsFinished(q.Id)))
+        {
+            return "yard.hello";
+        }
+
+        var outcomes = Quests.Select(_progress.OutcomeOf).Distinct().ToArray();
+        var special = $"yard.done.{outcomes[0].ToString().ToLowerInvariant()}";
+        return outcomes.Length == 1 && _data.Texts.ContainsKey($"{special}.{_progress.Hero}") ? special : "yard.done";
+    }
 
     private void KnockFar()
     {

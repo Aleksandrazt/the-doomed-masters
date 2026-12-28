@@ -203,6 +203,40 @@ public class BalanceTests(ITestOutputHelper output)
         Assert.InRange(turns, 5, 24);
     }
 
+    public static TheoryData<string, string[], int> PushkinBosses() => new()
+    {
+        { "baron", ["chest"], 0 },
+        { "baron", ["chest"], 3 },
+        { "baron", ["letter", "dream", "ever_true", "coat", "eagle_raven", "masha_story", "chest"], 0 },
+        { "baron", ["letter", "dream", "betrayal", "unseen", "living_water", "eternal_spring", "chest"], 2 },
+        { "baron", ["coat", "eagle_raven", "behind_glass", "unseen", "living_water", "off_chain", "chest"], 1 },
+        { "pugachev", ["coat", "eagle_raven"], 0 },
+        { "pugachev", ["coat", "eagle_raven"], 3 },
+        { "pugachev", ["chest", "poison", "no_rhyme", "letter", "dream", "ever_true", "coat", "eagle_raven"], 1 },
+        { "pugachev", ["chest", "poison", "plague_hymn", "unseen", "living_water", "eternal_spring", "coat", "eagle_raven"], 3 },
+        { "monsters", ["letter", "dream"], 0 },
+        { "monsters", ["letter", "dream"], 3 },
+        { "monsters", ["chest", "poison", "no_rhyme", "coat", "eagle_raven", "masha_story", "letter", "dream"], 1 },
+        { "monsters", ["chest", "poison", "plague_hymn", "unseen", "living_water", "off_chain", "letter", "dream"], 3 },
+        { "chernomor", ["unseen"], 0 },
+        { "chernomor", ["unseen"], 2 },
+        { "chernomor", ["chest", "poison", "no_rhyme", "coat", "eagle_raven", "masha_story", "unseen"], 1 },
+        { "chernomor", ["chest", "poison", "plague_hymn", "letter", "dream", "betrayal", "unseen"], 2 },
+    };
+
+    [Theory]
+    [MemberData(nameof(PushkinBosses))]
+    public void Боссов_Пушкина_побеждают_умом_при_любых_ошибках_в_сценах(
+        string enemy, string[] skills, int edge)
+    {
+        var (strikes, _) = Play(enemy, skills, 0, d => d.CanAct(Strike) ? Strike : Guard, edge);
+        var (careful, turns) = Play(enemy, skills, 0, Artful, edge);
+        output.WriteLine($"удары {strikes}, с умом {careful}, ходов {turns}");
+        Assert.True(strikes <= 15, $"одними ударами {strikes}%");
+        Assert.InRange(careful, 70, 100);
+        Assert.InRange(turns, 5, 24);
+    }
+
     [Fact]
     public void Ларру_нельзя_переговорить_не_закрываясь_если_у_костра_никого()
     {
@@ -447,6 +481,69 @@ public class BalanceTests(ITestOutputHelper output)
             worth -= s.DrainDamage > 0 && enemy.Will > damage ? 20 : 0;
             worth -= saves && !s.OncePerBattle && s.Theme != enemy.Profile.Weakness ? 6 : 0;
             return worth - (s.Cost * 1.5);
+        }
+    }
+
+    /// <summary>
+    /// Пушкин видит намерение и отвечает на него: от сильного удара прячется, на подарок бьёт,
+    /// летуна ждёт на земле, а в остальное время говорит то, что сильнее задевает.
+    /// </summary>
+    private static PlayerAction Artful(Duel duel)
+    {
+        var (hero, enemy) = (duel.Player, duel.Enemy);
+        if (duel.Flight == Flight.Grounded)
+        {
+            return new PlayerAction(ActionKind.Grab);
+        }
+
+        if (duel is { OffersDeal: true, HoldLeft: 1 } && hero.Will < 80 && enemy.Will > enemy.Profile.DragDamage + 12)
+        {
+            return new PlayerAction(ActionKind.Release);
+        }
+
+        var planned = TestData.Game.Skills.GetValueOrDefault(duel.EnemyIntent);
+        var fear = planned?.Theme == hero.Profile.Weakness ? 1.5 : 1;
+        var incoming = duel.EnemyIntent == Duel.StrikeHabit ? enemy.Profile.StrikeDamage + enemy.Grown
+            : planned is { Damage: > 0 } ? (planned.Damage + enemy.Grown) * planned.Hits * fear : 0;
+        incoming *= (100 + enemy.Bonus) / 100.0;
+        var dives = planned is { Dives: true };
+        var (lost, reach) = (hero.MaxWill - hero.Will, duel.Flight == Flight.Air ? 0 : enemy.Guarding ? 0.5 : 1);
+        return hero.Profile.Skills.Select(id => TestData.Game.Skills[id])
+            .SelectMany(s => duel.PicksFor(s).DefaultIfEmpty(null!)
+                .Select(p => (Action: new PlayerAction(ActionKind.Skill, s.Id, Pick: p), Worth: Worth(s, p) - (hero.CostOf(s) * 2.5))))
+            .Append((Action: Strike, Worth: Blow(hero.Profile.StrikeDamage) + 2.5))
+            .Append((Action: Guard, Worth: (dives ? 60 : incoming * (fear > 1 ? 0.67 : 0.5)) + 2.5))
+            .Where(a => duel.CanAct(a.Action))
+            .MaxBy(a => a.Worth).Action;
+
+        double Blow(double damage) => damage * reach * (100 + hero.Bonus) / 100;
+
+        double Worth(Skill s, string? pick)
+        {
+            if (s.Choices.Count > 0)
+            {
+                return Worth(TestData.Game.Skills[pick!], null);
+            }
+
+            var themes = s.Dreams ? duel.DreamThemes : [s.Theme];
+            var hitsWeakness = themes.Contains(enemy.Profile.Weakness) && !enemy.Guarding && reach > 0;
+            var damage = s.Damage + duel.MemoryDamage(Side.Player, s);
+            var worth = Blow(damage * s.Hits) + (damage > 0 && hitsWeakness ? (damage * 0.5) + 12 : 0);
+            worth += s.Heal > 0 ? Math.Min(lost, s.Heal) : 0;
+            worth -= s.SpendsWill * (hero.Will < 30 ? 5 : 1);
+            worth += s.ChestLimit > 0 ? hero.Chest is { } kept ? kept > 4 ? 40 : 0 : (hero.Resource < 4 || hero.Profile.Skills.Count == 1) && incoming < 14 ? 22 : 0 : 0;
+            worth += s.PoisonTurns > 0 && enemy.Effects.PoisonTurns == 0 && enemy.Profile.Id == "baron" ? 18 : 0;
+            worth += s.Blunts && !dives ? incoming - 10 : 0;
+            worth += s.LaterHeal > 0 && hero.Pending.All(l => l.Heal == 0) ? Math.Min(lost * 0.8, s.LaterHeal) : 0;
+            worth += s.UntouchedTurns == 1 ? dives ? 70 : incoming + 5 : 0;
+            worth += s.UntouchedTurns > 1 ? incoming > 20 || hero.Will < 40 ? 45 : 0 : 0;
+            worth += s.SendTurns > 0 && hero.Pending.Count == 0 ? 0.7 * Worth(TestData.Game.Skills[pick!], null) : 0;
+            worth += s.DespairPercent > 0 && hero.Will < 60 ? 25 : 0;
+            worth += s.RepeatPercent > 0 && enemy.Will > 60 ? 20 : 0;
+            worth += s.GivesSkill && pick != "eagle_raven" && pick != "dream" ? 30 : 0;
+            worth += s.Discount > 0 && enemy.Will > 60 ? 28 : 0;
+            worth += s.SpringHeal > 0 && lost > 30 ? 30 : 0;
+            return worth - (s.LostAsDamage > 0 && damage < 35 && enemy.Will > damage ? 40 : 0);
         }
     }
 

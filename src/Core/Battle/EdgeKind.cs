@@ -41,6 +41,18 @@ public enum EdgeKind
     /// <summary>Противник чаще просит уступить, а уступленное реже возвращается.</summary>
     Asks,
 
+    /// <summary>Часть сундуков открыта ещё до боя.</summary>
+    Coffers,
+
+    /// <summary>Подарков у противника меньше.</summary>
+    Gifts,
+
+    /// <summary>Не видно, чего боятся первые из тех, кто выйдет.</summary>
+    Masks,
+
+    /// <summary>Летун дольше держится в воздухе.</summary>
+    Air,
+
     /// <summary>У противника больше воли, и только.</summary>
     Will,
 }

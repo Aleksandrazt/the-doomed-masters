@@ -135,6 +135,41 @@ public enum BattleEventKind
 
     /// <summary>Отнятое действие вернулось.</summary>
     ActionReturned,
+
+    /// <summary>Запас спрятан в сундук или забран оттуда; величина — сколько забрали.</summary>
+    ChestHidden,
+    ChestOpened,
+
+    /// <summary>В запас подмешан яд; выпит, величина — сколько воли он отнял.</summary>
+    PoisonMixed,
+    Poisoned,
+
+    /// <summary>Следующая атака не ранит; эта атака не ранила.</summary>
+    Blunted,
+    HandStayed,
+
+    /// <summary>Приём отправлен и сработает сам.</summary>
+    LetterSent,
+
+    /// <summary>Защита разбилась, и удар вышел сильнее.</summary>
+    GlassBroken,
+
+    /// <summary>Урон принял сундук; сундук открылся, величина — сколько осталось закрытых.</summary>
+    CofferStruck,
+    CofferOpened,
+
+    /// <summary>Подарок принят, величина — долг; от подарка отказались ударом.</summary>
+    GiftTaken,
+    GiftRefused,
+
+    /// <summary>Летун промахнулся и упал; его схватили; он тащит за собой; он снова в воздухе.</summary>
+    DiveMissed,
+    Grabbed,
+    Dragged,
+    FlewUp,
+
+    /// <summary>Схваченного отпустили за подарок.</summary>
+    DealTaken,
     Finished,
 }
 
@@ -169,6 +204,15 @@ public sealed record FighterSnapshot(
 
     /// <summary>Сколько ходов осталось гореть свече; null, если свечи нет.</summary>
     public int? Candle { get; init; }
+
+    /// <summary>Сколько запаса лежит в сундуке; null, если сундука нет.</summary>
+    public int? Chest { get; init; }
+
+    /// <summary>Сколько чужих сундуков ещё закрыто; null, если их не бывает.</summary>
+    public int? Coffers { get; init; }
+
+    /// <summary>На сколько сильнее боец бьёт от злости; растёт она не сама, а от того, что сделал игрок.</summary>
+    public int Anger { get; init; }
 }
 
 /// <summary>Событие боя: экран проигрывает их по порядку.</summary>
