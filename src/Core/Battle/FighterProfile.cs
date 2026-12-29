@@ -186,6 +186,36 @@ public sealed record FighterProfile
 
     public int DealResource { get; init; }
 
+    /// <summary>Черта «Изгнанник»: на сколько процентов сильнее удар за каждое потерянное деление убеждённости.</summary>
+    public int ExilePercent { get; init; }
+
+    /// <summary>На сколько процентов сильнее бьёт боец, у которого не осталось воли; с полной прибавки нет.</summary>
+    public int WoundedPercent { get; init; }
+
+    /// <summary>При какой доле воли, в процентах, боец начинает бить дважды; 0 — никогда.</summary>
+    public int FrenzyBelow { get; init; }
+
+    /// <summary>Приём, которым боец отвечает тому, кто закрылся.</summary>
+    public string? GuardAnswer { get; init; }
+
+    /// <summary>Сколько шагов между бойцами: каждый ход на шаг ближе, и все удары сильнее на столько процентов.</summary>
+    public int Paces { get; init; }
+
+    public int PacePercent { get; init; }
+
+    /// <summary>На какой раз подряд одно и то же действие игрока встречает двойной ответ; 0 — ни на какой.</summary>
+    public int PunishesRepeat { get; init; }
+
+    /// <summary>Удар сильнее этого числа возвращается, и какая его доля, в процентах; 0 — не возвращается.</summary>
+    public int ReturnsOver { get; init; }
+
+    public int ReturnPercent { get; init; }
+
+    /// <summary>Сколько воли игрок потерял ещё до боя за каждую единицу числа из сцены.</summary>
+    public int TollPerEdge { get; init; }
+
+    public int OpeningToll { get; init; }
+
     /// <summary>Подсказка, как с ним драться.</summary>
     public string Hint { get; init; } = "";
 
@@ -226,6 +256,12 @@ public sealed record FighterProfile
         EdgeKind.Gifts => this with { Gifts = Math.Max(0, Gifts - edge) },
         EdgeKind.Masks => this with { HiddenFaces = edge },
         EdgeKind.Air => this with { Pattern = [.. Enumerable.Repeat(Pattern[0], edge), .. Pattern] },
+        EdgeKind.Toll => this with { OpeningToll = TollPerEdge * edge },
+        EdgeKind.Doubt => this with
+        {
+            Conviction = Math.Max(1, Conviction - edge),
+            Will = Will - (WillPerEdge * edge),
+        },
         EdgeKind.FewerTalks => this with { Talks = Math.Max(1, Talks - edge) },
         _ => this,
     };

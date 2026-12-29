@@ -204,6 +204,61 @@ public sealed record Effects
 
     public int SoftPercent { get; init; }
 
+    /// <summary>Сколько ходов боец горит, то есть бьёт сильнее, и на сколько процентов.</summary>
+    public int BurnTurns { get; init; }
+
+    public int BurnPercent { get; init; }
+
+    /// <summary>Сколько ходов противника видно заранее.</summary>
+    public int ForesightTurns { get; init; }
+
+    /// <summary>Сколько лишних действий у бойца каждый ход до конца боя.</summary>
+    public int ActionsEachTurn { get; init; }
+
+    /// <summary>Насколько сильно каждый ход бьёт молния и как часто она выбирает самого бойца.</summary>
+    public int LightningDamage { get; init; }
+
+    public int LightningSelfPercent { get; init; }
+
+    /// <summary>Только дурное, готовое перейти к противнику: он отсчитывает сроки с начала своего хода.</summary>
+    internal Effects Harm => new()
+    {
+        SwarmTurns = SwarmTurns,
+        SwarmDamage = SwarmDamage,
+        HealingWounds = HealingWounds,
+        GuardOnlyTurns = Longer(GuardOnlyTurns),
+        WeakTurns = Longer(WeakTurns),
+        NoHealing = NoHealing && !PaysWithHealing,
+        SkillToll = SkillToll,
+        NoHealingTurns = PaysWithHealing ? 0 : Longer(NoHealingTurns),
+        NoSkillTurns = NoSkillTurns,
+        FadePercent = FadePercent,
+        FadeStep = FadeStep,
+        FadeLimit = FadeLimit,
+        RecoilTurns = Longer(RecoilTurns),
+        RecoilDamage = RecoilDamage,
+        IdleTurns = Longer(IdleTurns),
+        IdleDamage = IdleDamage,
+        WoundDamage = WoundDamage,
+        UnsteadyPercent = UnsteadyPercent,
+        DrainDamage = DrainDamage,
+        LockTurns = Longer(LockTurns),
+        PoisonTurns = Longer(PoisonTurns),
+        PoisonDamage = PoisonDamage,
+        Blunted = Blunted,
+    };
+
+    /// <summary>Сколько разных бед висит на бойце.</summary>
+    internal int HarmCount => new[]
+    {
+        SwarmTurns > 0, HealingWounds, GuardOnlyTurns > 0, WeakTurns > 0,
+        (NoHealing || NoHealingTurns > 0) && !PaysWithHealing, SkillToll > 0, NoSkillTurns > 0,
+        FadeStep > 0, RecoilTurns > 0, IdleTurns > 0, WoundDamage > 0, UnsteadyPercent > 0,
+        DrainDamage > 0, LockTurns > 0, PoisonTurns > 0, Blunted,
+    }.Count(harm => harm);
+
+    private static int Longer(int turns) => turns > 0 ? turns + 1 : 0;
+
     /// <summary>Тот же набор после атаки: усиление тратится, а за ним приходит усталость.</summary>
     internal Effects AfterAttack() => (this with { Blunted = false }).SpendBoost();
 
@@ -352,6 +407,12 @@ public sealed record Effects
         Discount = Math.Max(Discount, other.Discount),
         SpringHeal = Math.Max(SpringHeal, other.SpringHeal),
         SoftPercent = Math.Max(SoftPercent, other.SoftPercent),
+        BurnTurns = Math.Max(BurnTurns, other.BurnTurns),
+        BurnPercent = Math.Max(BurnPercent, other.BurnPercent),
+        ForesightTurns = Math.Max(ForesightTurns, other.ForesightTurns),
+        ActionsEachTurn = Math.Max(ActionsEachTurn, other.ActionsEachTurn),
+        LightningDamage = Math.Max(LightningDamage, other.LightningDamage),
+        LightningSelfPercent = Math.Max(LightningSelfPercent, other.LightningSelfPercent),
     };
 
     /// <summary>Отсчитывает прошедший ход; закончившееся исчезает.</summary>
@@ -397,5 +458,8 @@ public sealed record Effects
         PoisonTurns = Math.Max(0, PoisonTurns - 1),
         PoisonDamage = PoisonTurns > 1 ? PoisonDamage : 0,
         FreePhaseTurns = Math.Max(0, FreePhaseTurns - 1),
+        BurnTurns = Math.Max(0, BurnTurns - 1),
+        BurnPercent = BurnTurns > 1 ? BurnPercent : 0,
+        ForesightTurns = Math.Max(0, ForesightTurns - 1),
     };
 }

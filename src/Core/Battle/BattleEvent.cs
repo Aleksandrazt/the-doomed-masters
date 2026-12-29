@@ -170,6 +170,24 @@ public enum BattleEventKind
 
     /// <summary>Схваченного отпустили за подарок.</summary>
     DealTaken,
+
+    /// <summary>Вместо выстрела щелчок; величина — сколько запаса вернулось.</summary>
+    Misfired,
+
+    /// <summary>Следующие ходы противника видно заранее.</summary>
+    Foresaw,
+
+    /// <summary>Догорел: осталась одна воля. Величина — сколько потеряно.</summary>
+    BurntOut,
+
+    /// <summary>Ударила молния; величина — сколько воли она отняла.</summary>
+    LightningStruck,
+
+    /// <summary>Бойцы сошлись на шаг; величина — сколько шагов осталось.</summary>
+    StepTaken,
+
+    /// <summary>Одно и то же в третий раз: противник этого ждал.</summary>
+    RepeatPunished,
     Finished,
 }
 
@@ -204,6 +222,12 @@ public sealed record FighterSnapshot(
 
     /// <summary>Сколько ходов осталось гореть свече; null, если свечи нет.</summary>
     public int? Candle { get; init; }
+
+    /// <summary>Ранен так, что бьёт дважды.</summary>
+    public bool Frenzied { get; init; }
+
+    /// <summary>Сколько раз подряд повторено последнее действие.</summary>
+    public int Repeats { get; init; }
 
     /// <summary>Сколько запаса лежит в сундуке; null, если сундука нет.</summary>
     public int? Chest { get; init; }

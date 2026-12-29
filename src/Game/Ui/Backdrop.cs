@@ -6,7 +6,7 @@ namespace DoomedMasters.Game.Ui;
 /// <summary>Фон сцены: медленно плывёт, а поверх него идёт дождь и сгущается тень по краям.</summary>
 public partial class Backdrop : Control
 {
-    private const float DriftScale = 1.06f;
+    internal const float DriftScale = 1.06f;
 
     private const string WeatherCode = """
         shader_type canvas_item;
@@ -44,9 +44,12 @@ public partial class Backdrop : Control
         """;
 
     private static readonly HashSet<string> Outdoors =
-        ["yard", "yard_lazarus", "yard_spider", "square", "stairs", "dacha", "storm"];
+    [
+        "yard", "yard_lazarus", "yard_spider", "square", "stairs", "dacha", "storm", "storm_slope", "endless_storm",
+    ];
 
-    private static readonly HashSet<string> Snowy = ["night_square", "village", "mill_field"];
+    private static readonly HashSet<string> Snowy =
+        ["night_square", "village", "mill_field", "pass_night", "kazbek_church"];
 
     private static readonly GradientTexture2D Halo = new()
     {
@@ -175,6 +178,15 @@ public partial class Backdrop : Control
         foreach (var passer in passers)
         {
             Mark(new PaperPasser(passer.Book, passer.Outcome), passer.Place);
+        }
+    }
+
+    /// <summary>Перекидывает через пропасть мосты: и к пройденным книгам, и к тем, что ещё ждут.</summary>
+    public void ShowBridges(IEnumerable<BookMark> bridges)
+    {
+        foreach (var bridge in bridges)
+        {
+            Mark(new PassBridge(bridge.Book, bridge.Outcome), bridge.Place);
         }
     }
 

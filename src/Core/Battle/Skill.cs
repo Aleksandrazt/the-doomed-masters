@@ -390,6 +390,41 @@ public sealed record Skill
     /// <summary>Удар с неба: кто закрылся или невидим, в того не попасть, и летун упадёт.</summary>
     public bool Dives { get; init; }
 
+    /// <summary>Возвращает всю волю, потерянную за столько последних ходов.</summary>
+    public int RecallTurns { get; init; }
+
+    /// <summary>Сколько ходов хозяин бьёт сильнее и на сколько процентов. Потом у него остаётся одна воля.</summary>
+    public int BurnTurns { get; init; }
+
+    public int BurnPercent { get; init; }
+
+    /// <summary>Как часто вместо удара выходит щелчок, в процентах, и сколько запаса он возвращает.</summary>
+    public int MisfirePercent { get; init; }
+
+    public int MisfireGives { get; init; }
+
+    /// <summary>Сколько следующих ходов противника видно заранее. Пока они видны, осечек не бывает.</summary>
+    public int ForesightTurns { get; init; }
+
+    /// <summary>Сколько лишних действий хозяин делает каждый ход до конца боя.</summary>
+    public int ActionsEachTurn { get; init; }
+
+    /// <summary>Приёмы, от которых хозяин отказывается до конца боя.</summary>
+    public IReadOnlyList<string> Forgets { get; init; } = [];
+
+    /// <summary>Хозяин теряет всю свою убеждённость.</summary>
+    public bool DropsConviction { get; init; }
+
+    /// <summary>Переносит на противника всё дурное и лечит хозяина за каждый перенесённый эффект.</summary>
+    public bool PassesHarm { get; init; }
+
+    public int HealPerHarm { get; init; }
+
+    /// <summary>До конца боя каждый ход бьёт молния. Как часто она выбирает хозяина, в процентах.</summary>
+    public int LightningDamage { get; init; }
+
+    public int LightningSelfPercent { get; init; }
+
     /// <summary>Нужно ли что-то выбрать, чтобы применить приём.</summary>
     public bool NeedsPick => Choices.Count > 0 || SendTurns > 0 || GivesSkill;
 
@@ -401,5 +436,5 @@ public sealed record Skill
 
     /// <summary>Лечит ли приём хозяина.</summary>
     public bool IsHealing => Heal > 0 || HealsFully || RegenTurns > 0 || LaterHeal > 0
-        || RecallPercent > 0;
+        || RecallPercent > 0 || RecallTurns > 0;
 }

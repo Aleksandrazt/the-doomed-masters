@@ -10,10 +10,14 @@ public sealed partial class Duel
         Reveal(side);
         Add(BattleEventKind.Struck, side);
         var damage = Strengthen(actor, actor.Profile.StrikeDamage);
-        if (Hit(side, damage, Theme.None) is { Damage: > 0 } hit
-            && actor.Profile.DrainPercent > 0 && actor.Will > 0)
+        var blows = actor.Frenzied ? 2 : 1;
+        for (var i = 0; i < blows && actor.Will > 0 && Of(Other(side)).Will > 0; i++)
         {
-            Restore(side, hit.Damage * actor.Profile.DrainPercent / 100);
+            if (Hit(side, damage, Theme.None) is { Damage: > 0 } hit
+                && actor.Profile.DrainPercent > 0 && actor.Will > 0)
+            {
+                Restore(side, hit.Damage * actor.Profile.DrainPercent / 100);
+            }
         }
 
         actor.AfterAttack();
@@ -46,7 +50,7 @@ public sealed partial class Duel
         skill = skill.Choices.Count > 0 ? _skills[Picked(skill)] : skill;
         Add(BattleEventKind.SkillUsed, side, 0, skill.Id);
         DrinkPoison(side, paid);
-        if (actor.Will <= 0 || MissesDive(side, skill))
+        if (actor.Will <= 0 || MissesDive(side, skill) || Misfires(side, skill))
         {
             return false;
         }
@@ -182,6 +186,7 @@ public sealed partial class Duel
             Add(BattleEventKind.EffectsErased, side);
         }
 
+        PassHarm(side, skill);
         Unsettle(side, skill);
         Haunt(side, skill);
         Enchant(side, skill);
@@ -198,7 +203,7 @@ public sealed partial class Duel
             || skill.IdleTurns > 0 || skill.FoeNoSkillTurns > 0 || skill.FadeStep > 0
             || skill.CutsMaxWill > 0 || skill.DropsWillTo > 0 || skill.Scatters
             || skill.WoundDamage > 0 || skill.LockTurns > 0 || skill.TakesSkills > 0
-            || skill.PoisonTurns > 0 || skill.Blunts)
+            || skill.PoisonTurns > 0 || skill.Blunts || skill.PassesHarm)
         {
             Add(BattleEventKind.Unshaken, side);
         }
@@ -253,6 +258,7 @@ public sealed partial class Duel
         var heal = skill.HealsFully ? actor.MaxWill : skill.Heal;
         heal += skill.HealsByDamage ? damage : 0;
         heal += actor.LostLately * skill.RecallPercent / 100;
+        heal += skill.RecallTurns > 0 ? actor.LostOver(skill.RecallTurns) : 0;
         if (heal > 0)
         {
             Restore(side, heal);
@@ -316,6 +322,7 @@ public sealed partial class Duel
         ShutIn(side, skill);
         KeepStage(side, skill);
         KeepVoice(side, skill);
+        KeepExile(side, skill);
         actor.LosesNextTurn |= skill.LosesNextTurn;
         actor.Gain(skill.Gives);
         if (skill.LaterTurns > 0)
@@ -483,6 +490,7 @@ public sealed partial class Duel
 
         damage = actor.PowerOf(actor.Effects.WeakTurns > 0 ? damage / 2 : damage)
             * (100 - actor.Effects.FadePercent) / 100;
+        damage = damage * (100 + PaceBonus) / 100 * AnswerToRepeat(side, first);
         damage = _isForeseen && side == Side.Player ? damage / 2 : damage;
         if (target.Effects.MirrorTurns > 0)
         {
@@ -494,10 +502,10 @@ public sealed partial class Duel
 
         if (target.Reflecting)
         {
-            var returned = damage * target.Effects.ReflectPercent / 100;
+            var reflected = damage * target.Effects.ReflectPercent / 100;
             target.Effects = target.Effects with { ReflectPercent = 0 };
-            actor.Hurt(returned);
-            Add(BattleEventKind.Reflected, side, returned);
+            actor.Hurt(reflected);
+            Add(BattleEventKind.Reflected, side, reflected);
             return null;
         }
 
@@ -512,12 +520,15 @@ public sealed partial class Duel
         }
 
         hit = hit with { Damage = FillCoffers(Other(side), hit.Damage) };
+        var returned = Returned(target, hit.Damage);
+        hit = hit with { Damage = hit.Damage - returned };
         // Удар, который целиком ушёл в сундук, хозяина не касается
         if (hit.Damage > 0 || Of(Other(side)).Profile.Coffers == 0)
         {
             Suffer(Other(side), hit.Damage);
         }
 
+        GiveBack(side, returned);
         if (first)
         {
             ShakeConviction(hit, side, theme);

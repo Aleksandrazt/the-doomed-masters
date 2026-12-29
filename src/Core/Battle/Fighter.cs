@@ -16,6 +16,9 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     private readonly HashSet<string> _usedThisTurn = [];
     private readonly Dictionary<string, int> _uses = [];
     private List<Later> _pending = [];
+
+    // Сколько воли потеряно за каждый ход: последнее число — за текущий
+    private List<int> _losses = [0];
     private Dictionary<string, int> _muted = [];
 
     public FighterProfile Profile { get; private set; } = profile;
@@ -96,7 +99,19 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         + Effects.SoloPercent
         + (Effects.DespairPercent * (100 - WillPercent) / 100)
         + Math.Min(Effects.RepeatLimit, _repeats * Effects.RepeatPercent)
+        + (Effects.BurnTurns > 0 ? Effects.BurnPercent : 0)
+        + (Profile.ExilePercent * (Profile.Conviction - Conviction))
+        + (Profile.WoundedPercent * (100 - WillPercent) / 100)
         - Effects.SoftPercent;
+
+    /// <summary>Ранен так, что бьёт дважды.</summary>
+    public bool Frenzied => WillPercent < Profile.FrenzyBelow;
+
+    /// <summary>Сколько раз подряд боец уже повторил последнее действие; в первый раз — ноль.</summary>
+    public int Repeats => _repeats;
+
+    /// <summary>Что боец сделал в прошлый раз.</summary>
+    internal string? LastAct => _lastAct;
 
     // Сколько ходов черта «Непротивление» ещё отдыхает
     private int _nonResistanceRest;
@@ -213,6 +228,12 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     }
 
     internal void BeginTurn() => _usedThisTurn.Clear();
+
+    /// <summary>Начинает считать потери нового хода.</summary>
+    internal void CountLossesAnew() => _losses.Add(0);
+
+    /// <summary>Сколько воли потеряно за столько прошлых ходов и за текущий.</summary>
+    internal int LostOver(int turns) => _losses.TakeLast(turns + 1).Sum();
 
     /// <summary>Кто выходит теперь вместо бойца: у каждого своя слабость.</summary>
     internal void TurnInto(Face face) => Profile = Profile with { Weakness = face.Weakness };
@@ -357,6 +378,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         amount = Effects.UndyingTurns > 0 ? Math.Min(amount, Math.Max(0, Will - 1)) : amount;
         LostLately += Math.Min(Will, amount);
         LostInBattle += Math.Min(Will, amount);
+        _losses[^1] += Math.Min(Will, amount);
         Will = Math.Max(0, Will - amount);
         Wounded |= amount > 0;
     }
@@ -415,7 +437,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     internal FighterMemory Remember() =>
         new(Will, MaxWill, Resource, Conviction, Effects, _pending, RisesLeft, Secrets, Grown,
             Streak, Drowsiness, Lent, _blowsMet, LostInBattle, Candle, _muted, MissPercent,
-            HealedInBattle, Chest, Coffers);
+            HealedInBattle, Chest, Coffers, [.. _losses]);
 
     internal void Return(FighterMemory past)
     {
@@ -426,6 +448,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         (LostInBattle, Candle, _muted) = (past.LostInBattle, past.Candle, new(past.Muted));
         MissPercent = past.MissPercent;
         (HealedInBattle, Chest, Coffers) = (past.HealedInBattle, past.Chest, past.Coffers);
+        _losses = [.. past.Losses];
         (Guarding, Daze, LosesNextTurn, LostLately) = (false, Daze.None, false, 0);
     }
 
@@ -440,6 +463,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     }
 
     internal void LoseConviction() => Conviction = Math.Max(0, Conviction - 1);
+
+    internal void DropConviction() => Conviction = 0;
 
     internal void RestoreConviction() => Conviction = Profile.Conviction;
 
@@ -464,6 +489,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
             Anger = Profile.GrowsBy == 0 ? Grown : 0,
             Coffers = Profile.Coffers > 0 ? Coffers : null,
             Aim = Profile.AimsBy > 0 ? 100 - MissPercent : null,
+            Frenzied = Frenzied,
+            Repeats = Repeats,
         };
 }
 
@@ -488,4 +515,5 @@ internal sealed record FighterMemory(
     int MissPercent,
     int HealedInBattle,
     int? Chest,
-    int Coffers);
+    int Coffers,
+    IReadOnlyList<int> Losses);

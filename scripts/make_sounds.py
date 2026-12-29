@@ -94,6 +94,7 @@ SOUNDS = {
     "heal": (lambda: mix(tone(392, 1.4, 2.6), tone(587, 1.4, 2.2) * 0.7, tone(784, 1.4, 2) * 0.4),
              0.4),
     "bell": (lambda: bell(110, 4), 0.6),
+    "wind": (lambda: noise(2.2, 180, 900, 1.6) * np.minimum(1, time(2.2) * 3), 0.4),
 }
 
 

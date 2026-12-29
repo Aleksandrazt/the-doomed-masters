@@ -332,5 +332,61 @@
     "dark": "eternal_spring",
     "enemy": "chernomor",
     "scene": "chernomor_garden"
+  },
+  {
+    "id": "mtsyri",
+    "author": "lermontov",
+    "name": "Мцыри",
+    "start": "mt_start",
+    "phases": [
+      "thunderstorm",
+      "clinch"
+    ],
+    "light": "home",
+    "dark": "three_days",
+    "enemy": "leopard",
+    "scene": "moon_glade"
+  },
+  {
+    "id": "hero_of_our_time",
+    "author": "lermontov",
+    "name": "Герой нашего времени",
+    "start": "he_start",
+    "phases": [
+      "misfire",
+      "fatalist"
+    ],
+    "light": "both_hands",
+    "dark": "journal",
+    "enemy": "pechorin",
+    "scene": "duel_ledge"
+  },
+  {
+    "id": "demon",
+    "author": "lermontov",
+    "name": "Демон",
+    "start": "dm_start",
+    "phases": [
+      "flight",
+      "tempest"
+    ],
+    "light": "on_foot",
+    "dark": "paradise_exile",
+    "enemy": "guardian",
+    "scene": "convent_wall"
+  },
+  {
+    "id": "poems",
+    "author": "lermontov",
+    "name": "Стихи",
+    "start": "po_start",
+    "phases": [
+      "lone_cliff",
+      "oak_leaf"
+    ],
+    "light": "under_oak",
+    "dark": "asks_storm",
+    "enemy": "guardian",
+    "scene": "convent_wall"
   }
 ]

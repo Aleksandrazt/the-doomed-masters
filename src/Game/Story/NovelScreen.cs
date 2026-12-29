@@ -31,6 +31,8 @@ public partial class NovelScreen : Control
     private SceneVeil _veil = null!;
     private MotherClock _clock = null!;
     private PageGloss _gloss = null!;
+    private SkyWind _wind = null!;
+    private ThoughtLine _thought = null!;
     private Label _hint = null!;
     private Label _speaker = null!;
     private Label _text = null!;
@@ -77,11 +79,13 @@ public partial class NovelScreen : Control
         this.At(0, 0, Kit.Screen.X, Kit.Screen.Y);
         // Щелчок в любом месте должен дойти до _UnhandledInput
         MouseFilter = MouseFilterEnum.Ignore;
+        _wind = new SkyWind().In(this);
         _gloss = new PageGloss().In(this);
         _own = new Portrait().At(20, 130, 690, 920).In(this);
         _other = new Portrait().At(1210, 130, 690, 920).In(this);
         _recalled = new VeiledPortrait().At(745, 90, 430, 573).In(this);
         _veil = new SceneVeil().In(this);
+        _thought = new ThoughtLine().In(this);
         _clock = new MotherClock().At(1790, 130, 0, 0).In(this);
         _plate = Kit.Plate(0.9f).In(this);
         _speaker = Kit.Text("", 34, Kit.Gold, Kit.Bold).In(this);
@@ -224,6 +228,8 @@ public partial class NovelScreen : Control
                 _backdrop.ShowScene(command.Argument);
                 _backdrop.Dim(1);
                 _veil.Cover(new VeilRequest(VeilKind.None, 0));
+                _wind.Blow(null);
+                _thought.Think("");
                 _other.Show("");
                 _recalled.Dismiss();
                 return false;
@@ -244,6 +250,12 @@ public partial class NovelScreen : Control
                 return false;
             case "gloss":
                 _gloss.Show(GlossRequest.Parse(command.Argument));
+                return false;
+            case "wind":
+                _wind.Blow(WindRequest.Parse(command.Argument));
+                return false;
+            case "thought":
+                _thought.Think(command.Argument);
                 return false;
             case "quiet":
                 FallSilent();

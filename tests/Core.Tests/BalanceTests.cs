@@ -237,6 +237,61 @@ public class BalanceTests(ITestOutputHelper output)
         Assert.InRange(turns, 5, 24);
     }
 
+    public static TheoryData<string, string[], int> LermontovBosses() => new()
+    {
+        { "leopard", ["thunderstorm"], 0 },
+        { "leopard", ["thunderstorm"], 3 },
+        { "leopard", ["thunderstorm", "clinch"], 0 },
+        { "leopard", ["thunderstorm", "clinch"], 3 },
+        { "leopard", ["misfire", "fatalist", "both_hands", "flight", "tempest", "on_foot", "thunderstorm", "clinch"], 1 },
+        { "leopard", ["misfire", "fatalist", "journal", "flight", "tempest", "paradise_exile", "thunderstorm", "clinch"], 3 },
+        { "leopard", ["lone_cliff", "oak_leaf", "under_oak", "thunderstorm", "clinch"], 2 },
+        { "leopard", ["lone_cliff", "oak_leaf", "asks_storm", "thunderstorm", "clinch"], 2 },
+        { "guardian", ["lone_cliff", "oak_leaf", "under_oak"], 0 },
+        { "guardian", ["lone_cliff", "oak_leaf", "asks_storm"], 0 },
+        { "pechorin", ["misfire", "fatalist"], 0 },
+        { "pechorin", ["misfire", "fatalist"], 4 },
+        { "pechorin", ["thunderstorm", "clinch", "home", "flight", "tempest", "on_foot", "misfire", "fatalist"], 0 },
+        { "pechorin", ["thunderstorm", "clinch", "three_days", "flight", "tempest", "paradise_exile", "misfire", "fatalist"], 2 },
+        { "pechorin", ["lone_cliff", "oak_leaf", "under_oak", "misfire", "fatalist"], 0 },
+        { "guardian", ["flight", "tempest"], 0 },
+        { "guardian", ["flight", "tempest"], 4 },
+        { "guardian", ["thunderstorm", "clinch", "home", "misfire", "fatalist", "both_hands", "flight", "tempest"], 2 },
+        { "guardian", ["thunderstorm", "clinch", "three_days", "misfire", "fatalist", "journal", "flight", "tempest"], 4 },
+        { "guardian", ["lone_cliff", "oak_leaf", "asks_storm", "flight", "tempest"], 2 },
+    };
+
+    [Theory]
+    [MemberData(nameof(LermontovBosses))]
+    public void Боссов_Лермонтова_побеждают_умом_при_любых_ошибках_в_сценах(
+        string enemy, string[] skills, int edge)
+    {
+        var (strikes, _) = Play(enemy, skills, 0, d => d.CanAct(Strike) ? Strike : Guard, edge);
+        var (careful, turns) = Play(enemy, skills, 0, Lonely, edge);
+        output.WriteLine($"удары {strikes}, с умом {careful}, ходов {turns}");
+        Assert.True(strikes <= 15, $"одними ударами {strikes}%");
+        Assert.InRange(careful, 70, 100);
+        Assert.InRange(turns, 5, 24);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public void Ангела_побеждает_тот_кто_слушает_подсказку(int missed)
+    {
+        // «Буря», когда хватает сил, защита от тяжёлого хода, в остальное время простой удар
+        var storm = new PlayerAction(ActionKind.Skill, "tempest");
+        string[] all = ["thunderstorm", "clinch", "three_days", "misfire", "fatalist", "journal", "flight", "tempest"];
+        foreach (var skills in new[] { ["flight", "tempest"], all })
+        {
+            var (wins, _) = Play("guardian", skills, 2, d =>
+                d.CanAct(storm) ? storm
+                : d.EnemyIntent is not (Duel.StrikeHabit or Duel.GuardHabit) || !d.CanAct(Strike) ? Guard : Strike,
+                missed);
+            Assert.True(wins >= 50, $"приёмов {skills.Length}, пропущено {missed}: побед {wins}%");
+        }
+    }
+
     [Fact]
     public void Ларру_нельзя_переговорить_не_закрываясь_если_у_костра_никого()
     {
@@ -544,6 +599,66 @@ public class BalanceTests(ITestOutputHelper output)
             worth += s.Discount > 0 && enemy.Will > 60 ? 28 : 0;
             worth += s.SpringHeal > 0 && lost > 30 ? 30 : 0;
             return worth - (s.LostAsDamage > 0 && damage < 35 && enemy.Will > damage ? 40 : 0);
+        }
+    }
+
+    /// <summary>
+    /// Лермонтов считает: не повторяется трижды у Печорина, не бьёт ангела слишком сильно,
+    /// от тяжёлого удара улетает или закрывается, а раненый бьёт сам.
+    /// </summary>
+    private static PlayerAction Lonely(Duel duel)
+    {
+        var (hero, enemy) = (duel.Player, duel.Enemy);
+        var planned = TestData.Game.Skills.GetValueOrDefault(duel.EnemyIntent);
+        var fear = planned?.Theme == hero.Profile.Weakness ? 1.5 : 1;
+        var pace = (100 + duel.PaceBonus) / 100.0;
+        var incoming = duel.EnemyIntent == Duel.StrikeHabit
+            ? enemy.Profile.StrikeDamage * (enemy.Frenzied ? 2 : 1)
+            : planned is { Damage: > 0 } ? planned.Damage * fear : 0;
+        incoming *= pace * (100 + enemy.Bonus) / 100 * (100 - (hero.Effects.Armor?.Percent ?? 0)) / 100;
+        incoming *= hero.Effects.UntouchedTurns > 1 || hero.Guarding ? 0.5 : 1;
+        var lost = hero.MaxWill - hero.Will;
+        var burning = hero.Effects.BurnTurns > 0;
+        // Закрываться, чтобы переждать, во время «Трёх дней» нельзя: они не ждут
+        var shelter = incoming * (fear > 1 ? 0.67 : 0.5) + (planned is { Damage: > 0 } ? 3 : 0)
+            + (hero.Effects.WoundDamage * 2) - (enemy.Profile.GuardAnswer is null ? 0 : 3) - (burning ? 10 : 0);
+        return hero.Profile.Skills.Select(id => TestData.Game.Skills[id])
+            .Select(s => (Action: new PlayerAction(ActionKind.Skill, s.Id), Worth: Worth(s) - (hero.CostOf(s) * 2.5)))
+            .Append((Action: Strike, Worth: Blow(hero.Profile.StrikeDamage) + 2.5))
+            .Append((Action: Guard, Worth: shelter + 2.5))
+            .Where(a => duel.CanAct(a.Action))
+            .MaxBy(a => a.Worth - Repeated(a.Action)).Action;
+
+        double Repeated(PlayerAction action) => duel.RepeatIsWatched && hero.LastAct == (action.SkillId ?? action.Kind.ToString())
+            ? incoming : 0;
+
+        double Blow(double damage)
+        {
+            var blow = damage * (enemy.Guarding ? 0.5 : 1) * pace * (100 + hero.Bonus) / 100;
+            return enemy.Profile.ReturnsOver > 0 && blow > enemy.Profile.ReturnsOver && blow / 2 < enemy.Will ? 0 : Math.Min(blow, enemy.Will + 10);
+        }
+
+        double Worth(Skill s)
+        {
+            var hitsWeakness = s.Theme == enemy.Profile.Weakness && !enemy.Guarding;
+            var damage = s.Damage + duel.MemoryDamage(Side.Player, s);
+            damage = s.MisfirePercent > 0 && hero.Effects.ForesightTurns == 0 ? damage / 2 : damage;
+            var worth = damage > 0 ? Blow(damage * (hitsWeakness ? 1.5 : 1)) + (hitsWeakness ? 12 : 0) : 0;
+            worth += s.Heal > 0 ? Math.Min(lost, s.Heal + (s.HealPerHarm * hero.Effects.HarmCount)) + (s.PassesHarm ? hero.Effects.HarmCount * 4 : 0) : 0;
+            worth -= s.HealFoe > 0 ? 12 : 0;
+            worth += s.SilentTurns * incoming;
+            worth += s.RecallTurns > 0 && hero.Will < 60 ? hero.LostOver(3) : 0;
+            worth -= s.SpendsWill * (hero.Will < 30 ? 5 : 1);
+            worth += s.UntouchedTurns > 0 ? incoming + 5 : 0;
+            worth += s.ArmorTurns > 0 && hero.Effects.Armor is null ? (incoming * 0.7) + 6 : 0;
+            worth += s.SwarmTurns > 0 && enemy.Effects.SwarmTurns <= 1 ? 24 : 0;
+            worth += s.ForesightTurns > 0 && hero.Effects.ForesightTurns == 0 && hero.Profile.Skills.Contains("misfire") ? 16 : 0;
+            // «Три дня» хороши, когда их хватит до победы
+            worth += s.BurnTurns > 0 && enemy.Will < 75 && hero.Will > 25 ? 45 : 0;
+            worth += s.ActionsEachTurn > 0 && enemy.Will > 45 ? 40 : 0;
+            worth += s.SpringHeal > 0 && enemy.Will > 35 ? 40 : 0;
+            worth += s.LightningDamage > 0 && enemy.Will > 30 && hero.Will > 40 ? 45 : 0;
+            return worth - (s.LostAsDamage > 0 && s.OncePerBattle && damage < 40 && enemy.Will > damage ? 40 : 0);
         }
     }
 

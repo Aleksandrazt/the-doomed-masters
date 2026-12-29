@@ -37,8 +37,9 @@ public sealed partial class Duel
             : Player.Effects.TruceTurns > 1 ? WaitHabit
             : Enemy.Effects.Habit is { } habit ? IsPossible(habit, false) ? habit : LastResort
             : Enemy.Profile.EchoPercent > 0 ? Repeat(guardedLastTurn)
+            : AnswersGuard ? Enemy.Profile.GuardAnswer!
             : FollowsScript ? FollowScript()
-            : PickIntent(guardedLastTurn);
+            : NextIntent(guardedLastTurn);
         if (Enemy.Profile.LiePercent > 0 && EnemyIntent is not (WaitHabit or LostHabit))
         {
             Claim(_random.Next(100) < Enemy.Profile.LiePercent ? Disguise() : EnemyIntent);

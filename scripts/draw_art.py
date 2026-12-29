@@ -50,8 +50,9 @@ PEOPLE = {
                     accent=(150, 160, 150), beard="goatee", glasses=True, collar=True),
     "pushkin": dict(skin=(176, 142, 122), hair=(42, 30, 28), coat=(38, 56, 84),
                     accent=(200, 170, 90), hairline="curly", sideburns=True, collar=True),
-    "lermontov": dict(skin=(194, 170, 156), hair=(36, 28, 30), coat=(72, 34, 40),
-                      accent=(196, 160, 80), moustache=True, young=True, collar=True),
+    "lermontov": dict(skin=(198, 172, 160), hair=(36, 28, 34), coat=(52, 52, 86),
+                      accent=(186, 186, 206), moustache=True, young=True, uniform=(150, 40, 48),
+                      eyes=(74, 62, 84)),
     "goncharov": dict(skin=(206, 180, 162), hair=(120, 104, 90), coat=(88, 70, 56),
                       accent=(160, 130, 90), hairline="high", sideburns=True),
     "bulgakov": dict(skin=(208, 188, 172), hair=(120, 96, 64), coat=(36, 38, 46),
@@ -344,6 +345,28 @@ PEOPLE = {
                    accent=(190, 206, 226), hairline="loose", young=True, collar=True, eyes=(120, 160, 200)),
     "chernomor": dict(skin=(184, 156, 134), hair=(222, 218, 226), coat=(92, 44, 104),
                       accent=GOLD, beard="huge", hat="turban", nose=1.6, eyes=(200, 150, 60)),
+    # Лермонтов: горы, воды, развалины
+    "old_monk": dict(skin=(206, 180, 162), hair=(214, 210, 212), coat=(44, 42, 54),
+                     accent=(92, 88, 110), beard="long", hat="klobuk"),
+    "jug_girl": dict(skin=(206, 164, 138), hair=(40, 30, 34), coat=(150, 52, 58),
+                     accent=(226, 196, 120), hairline="shawl", woman=True),
+    "mountain_sister": dict(skin=(190, 152, 130), hair=(84, 76, 82), coat=(58, 64, 92),
+                            accent=(150, 150, 176), hairline="shawl", woman=True),
+    "pechorin": dict(skin=(218, 192, 178), hair=(186, 158, 114), coat=(38, 58, 60),
+                     accent=(190, 196, 206), hairline="curly", moustache=True, uniform=(66, 70, 84),
+                     eyes=(120, 142, 156), brows=(40, 30, 30)),
+    "azamat": dict(skin=(186, 144, 118), hair=(58, 50, 52), coat=(86, 74, 70),
+                   accent=(150, 150, 160), beard="full", hat="papakha"),
+    "mary": dict(skin=(234, 208, 196), hair=(98, 68, 52), coat=(168, 160, 196),
+                 accent=(226, 222, 236), hairline="up", woman=True, collar=True, eyes=(66, 58, 66)),
+    "maksim": dict(skin=(192, 150, 126), hair=(172, 166, 164), coat=(74, 82, 74),
+                   accent=(196, 160, 90), hairline="high", moustache=True, sideburns=True, uniform=(120, 48, 44)),
+    "demon": dict(skin=(156, 150, 184), hair=(24, 20, 40), coat=(58, 44, 104),
+                  accent=(150, 120, 214), hairline="loose", wings=True, eyes=(226, 170, 255), young=True),
+    "ruins_keeper": dict(skin=(214, 176, 150), hair=(110, 68, 44), coat=(112, 118, 84),
+                         accent=(196, 180, 130), hairline="messy", woman=True, hat="wide", eyes=(96, 120, 84)),
+    "guardian": dict(skin=(236, 220, 206), hair=(226, 206, 160), coat=(206, 210, 230),
+                     accent=GOLD, hairline="loose", wings=True, eyes=(140, 176, 214)),
 }
 
 # Те, у кого вместо одежды перья и чешуя
@@ -361,6 +384,11 @@ CREATURES = {
     "crab": dict(paint="crab", body=(176, 72, 52), breast=(46, 38, 48), eyes=(240, 200, 90)),
     "goose_skull": dict(paint="goose_skull", body=(222, 218, 210), breast=(192, 44, 46), eyes=(40, 34, 46)),
     "mill": dict(paint="mill", body=(130, 104, 78), breast=(198, 184, 156), eyes=(240, 190, 80)),
+    # Барс и гости утёса
+    "leopard": dict(paint="leopard", body=(206, 170, 112), breast=(236, 222, 194), eyes=(170, 214, 120)),
+    "cloudlet": dict(paint="cloudlet", body=(238, 214, 226), breast=(196, 190, 224), eyes=(120, 150, 206)),
+    "oak_leaf_guest": dict(paint="oak_leaf", body=(204, 150, 62), breast=(126, 82, 44), eyes=(226, 214, 170)),
+    "lone_sail": dict(paint="sail", body=(236, 238, 246), breast=(72, 58, 66), eyes=(150, 176, 214)),
 }
 
 
@@ -500,6 +528,15 @@ def portrait(name: str) -> Image.Image:
         x = 170 + i * 92
         draw.line([(x, 830 + rnd.randint(0, 60)), (x + rnd.randint(-50, 50), 1200)],
                   fill=accent if i % 3 == 0 else dim(coat, 0.55), width=14)
+    if uniform := look.get("uniform"):
+        draw.polygon([(366, 640), (534, 640), (546, 742), (450, 790), (354, 742)], fill=uniform)
+        draw.line([(450, 650), (450, 1200)], fill=dim(coat, 0.5), width=10)
+        for x in (-1, 1):
+            draw.polygon([(450 + x * k, y) for k, y in ((190, 800), (330, 830), (392, 960), (300, 930))], fill=GOLD)
+            for i in range(6):
+                draw.line([(450 + x * (296 + i * 18), 930 + i * 5), (450 + x * (300 + i * 20), 996 + i * 8)], fill=dim(GOLD, 0.8), width=9)
+        for y in range(840, 1180, 74):
+            draw.ellipse((420, y, 446, y + 26), fill=GOLD)
     if look.get("collar"):
         white = (206, 202, 204)
         draw.polygon([(372, 655), (450, 770), (400, 800), (348, 700)], fill=white)
@@ -615,6 +652,16 @@ def portrait(name: str) -> Image.Image:
         draw.polygon(curve(mirror([(450, 110), (350, 124), (320, 230), (450, 236)])),
                      fill=dim(coat, 0.9))
         draw.ellipse((180, 218, 720, 300), fill=dim(coat, 0.7))
+    if look.get("hat") == "klobuk":
+        draw.polygon(curve(mirror([(450, 60), (350, 70), (316, 170), (308, 300), (450, 306)])), fill=dim(coat, 0.9))
+        for x in (-1, 1):
+            draw.polygon([(450 + x * k, y) for k, y in ((136, 180), (176, 360), (210, 700), (150, 760), (134, 420))],
+                         fill=dim(coat, 0.7))
+    if look.get("hat") == "papakha":
+        draw.polygon(curve(mirror([(450, 80), (320, 92), (270, 190), (290, 310), (450, 316)])), fill=(52, 44, 50))
+        for _ in range(70):
+            x, y = rnd.randint(286, 614), rnd.randint(100, 306)
+            draw.ellipse((x - 17, y - 17, x + 17, y + 17), fill=dim((66, 56, 62), rnd.uniform(0.7, 1.5)))
     if look.get("hat") == "cap":
         draw.polygon(curve(mirror([(450, 130), (330, 150), (270, 230), (320, 288), (450, 290)])),
                      fill=dim(coat, 0.8))
@@ -703,7 +750,7 @@ def details(image: Image.Image, look: dict, rnd: random.Random) -> None:
                   fill=dark, width=6)
         inner, outer = (cx - x * 40, 358), (cx + x * 50, 354)
         draw.line([inner, (cx, 340 if look.get("woman") else 346), outer],
-                  fill=dim(look["hair"], 0.6), width=7 if look.get("woman") else 12)
+                  fill=look.get("brows", dim(look["hair"], 0.6)), width=7 if look.get("woman") else 12)
         if look.get("glasses"):
             draw.ellipse((cx - 50, 356, cx + 50, 444), outline=GOLD, width=5)
     if look.get("glasses"):
@@ -1049,7 +1096,96 @@ def draw_mill(draw: ImageDraw.ImageDraw, look: dict, rnd: random.Random) -> list
     return [(390, 710), (510, 710)]
 
 
+def draw_leopard(draw: ImageDraw.ImageDraw, look: dict, rnd: random.Random) -> list[tuple[int, int]]:
+    """
+    Барс сидит, припав на передние лапы. Возвращает, где глаза
+    """
+    body, light, dark = look["body"], look["breast"], (52, 40, 42)
+    draw.line(curve([(640, 1100), (820, 1060), (860, 900), (780, 780), (840, 700)]), fill=body, width=54)
+    draw.polygon(curve(mirror([(450, 500), (260, 600), (150, 840), (160, 1190), (450, 1200)])), fill=body)
+    draw.polygon(curve(mirror([(450, 640), (380, 720), (350, 900), (390, 1060), (450, 1080)])), fill=light)
+    for x in (-1, 1):
+        draw.polygon([(450 + x * k, y) for k, y in ((70, 800), (190, 780), (210, 1190), (70, 1190))], fill=dim(body, 1.1))
+        draw.ellipse((450 + x * 130 - 86, 1120, 450 + x * 130 + 86, 1200), fill=light)
+        for i in range(3):
+            left = 450 + x * 130 - 50 + i * 40
+            draw.polygon([(left, 1176), (left + 22, 1176), (left + 11, 1200)], fill=dark)
+        draw.ellipse((450 + x * 160 - 62, 176, 450 + x * 160 + 62, 300), fill=body)
+        draw.ellipse((450 + x * 160 - 34, 204, 450 + x * 160 + 34, 272), fill=(120, 82, 78))
+    draw.polygon(curve(mirror([(450, 200), (300, 226), (224, 360), (256, 500), (350, 610), (450, 630)])), fill=body)
+    draw.polygon(curve(mirror([(450, 440), (356, 456), (334, 540), (396, 614), (450, 620)])), fill=light)
+    draw.polygon([(406, 444), (494, 444), (450, 496)], fill=(150, 88, 88))
+    draw.polygon([(376, 540), (524, 540), (490, 606), (410, 606)], fill=(70, 28, 36))
+    for x in (396, 484):
+        draw.polygon([(x, 540), (x + 24, 540), (x + 12, 588)], fill=(244, 238, 222))
+    for _ in range(80):
+        x, y = rnd.randint(190, 710), rnd.randint(640, 1100)
+        if abs(x - 450) > 90:
+            draw.ellipse((x - 20, y - 15, x + 20, y + 15), outline=dark, width=9)
+    for x, y in ((340, 270), (400, 246), (450, 280), (500, 246), (560, 270), (300, 450), (600, 450), (450, 330)):
+        draw.ellipse((x - 14, y - 11, x + 14, y + 11), fill=dark)
+    return [(360, 378), (540, 378)]
+
+
+def draw_cloudlet(draw: ImageDraw.ImageDraw, look: dict, rnd: random.Random) -> list[tuple[int, int]]:
+    """
+    Тучка: пухлая, снизу сиреневая, капает. Возвращает, где глаза
+    """
+    for x, y, r in ((250, 760, 140), (640, 770, 150), (450, 800, 180), (330, 620, 160), (570, 610, 170), (450, 530, 160)):
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=dim(look["body"], rnd.uniform(0.94, 1.06)))
+    for x, y, r in ((270, 870, 80), (450, 920, 110), (630, 880, 84)):
+        draw.ellipse((x - r, y - r * 0.6, x + r, y + r * 0.6), fill=look["breast"])
+    for x in (300, 420, 520, 640):
+        y = rnd.randint(1000, 1100)
+        draw.polygon([(x, y - 46), (x + 18, y), (x, y + 20), (x - 18, y)], fill=(130, 166, 220))
+    for x in (330, 570):
+        draw.ellipse((x - 44, 740, x + 44, 790), fill=(244, 168, 176))
+    draw.arc((390, 700, 510, 800), 15, 165, fill=(120, 76, 100), width=13)
+    return [(380, 660), (520, 660)]
+
+
+def draw_oak_leaf(draw: ImageDraw.ImageDraw, look: dict, rnd: random.Random) -> list[tuple[int, int]]:
+    """
+    Дубовый листок стоит на черешке, за которым спрятан жёлудь. Возвращает, где глаза
+    """
+    body, vein = look["body"], look["breast"]
+    edge = [(450, 170), (380, 220), (330, 330), (370, 390), (240, 420), (200, 540), (320, 610), (190, 680),
+            (220, 810), (340, 830), (330, 930), (420, 980), (450, 1010)]
+    draw.polygon(curve(mirror(edge)), fill=body)
+    draw.polygon(curve([(450, 170), *[(900 - x, y) for x, y in edge[1:-1]], (450, 1010)]), fill=dim(body, 0.78))
+    draw.line([(450, 220), (450, 1010), (420, 1180)], fill=vein, width=20)
+    for y, x in ((430, 250), (640, 240), (820, 270)):
+        for side in (x, 900 - x):
+            draw.line([(450, y + 110), (side, y)], fill=vein, width=11)
+    for _ in range(12):
+        x, y = rnd.randint(280, 620), rnd.randint(300, 940)
+        draw.ellipse((x - 14, y - 11, x + 14, y + 11), fill=dim(vein, 1.2))
+    draw.ellipse((468, 1070, 552, 1180), fill=(150, 160, 84))
+    draw.polygon([(456, 1086), (564, 1086), (540, 1046), (480, 1046)], fill=(112, 78, 52))
+    draw.line([(404, 690), (450, 676), (500, 694)], fill=(84, 48, 34), width=13)
+    return [(376, 560), (524, 560)]
+
+
+def draw_sail(draw: ImageDraw.ImageDraw, look: dict, rnd: random.Random) -> list[tuple[int, int]]:
+    """
+    Парус с лодкой, накренился и смотрит вбок. Возвращает, где глаза
+    """
+    body, hull = look["body"], look["breast"]
+    draw.line([(430, 90), (500, 980)], fill=hull, width=24)
+    draw.polygon(curve([(450, 110), (620, 360), (770, 640), (800, 850), (640, 880), (500, 880)]), fill=body)
+    draw.polygon(curve([(420, 190), (330, 470), (170, 790), (300, 850), (480, 870)]), fill=dim(body, 0.8))
+    for i in range(4):
+        draw.line([(470 + i * 8, 320 + i * 140), (580 + i * 60, 380 + i * 132)], fill=dim(body, 0.7), width=8)
+    draw.polygon(curve([(140, 930), (450, 980), (820, 900), (720, 1090), (500, 1130), (260, 1090)]), fill=hull)
+    draw.line([(150, 946), (450, 994), (806, 920)], fill=GOLD, width=11)
+    for i in range(6):
+        draw.arc((40 + i * 140, 1080 + i % 2 * 24, 230 + i * 140, 1190), 180, 360, fill=(120, 156, 204), width=17)
+    draw.line([(566, 720), (650, 706)], fill=(110, 116, 144), width=12)
+    return [(560, 600), (670, 590)]
+
+
 CREATURE_PAINTERS = {
+    "leopard": draw_leopard, "cloudlet": draw_cloudlet, "oak_leaf": draw_oak_leaf, "sail": draw_sail,
     "bird": draw_bird, "snake": draw_snake, "cat": draw_cat, "horned": draw_horned, "goat_witch": draw_goat_witch,
     "skeleton": draw_skeleton, "crab": draw_crab, "goose_skull": draw_goose_skull, "mill": draw_mill,
 }
@@ -4026,6 +4162,639 @@ def lukomorye(rnd: random.Random) -> Image.Image:
     return glow(image, (1550, 160), 420, (70, 70, 50), 0.6)
 
 
+def peak(draw: ImageDraw.ImageDraw, x: float, top: float, w: float, foot: float, color, snow: float = 0.3) -> None:
+    """
+    Вершина: светлый склон слева, тёмный справа и снежная шапка
+    """
+    mid, h = x + w * 0.06, foot - top
+    draw.polygon([(x - w, foot), (x - w * 0.42, top + h * 0.5), (x, top), (mid, foot)], fill=color)
+    draw.polygon([(x, top), (x + w * 0.36, top + h * 0.42), (x + w, foot), (mid, foot)], fill=dim(color, 0.66))
+    if snow:
+        cap = h * snow
+        draw.polygon([(x, top), (x - w * 0.8 * snow, top + cap), (x - w * 0.2 * snow, top + cap * 0.74),
+                      (x + w * 0.1, top + cap * 1.1), (x + w * 0.3 * snow, top + cap * 0.7),
+                      (x + w * 0.8 * snow, top + cap)], fill=(232, 236, 250))
+
+
+def ridge(draw: ImageDraw.ImageDraw, rnd: random.Random, foot: int, color, top: int = 220, amount: int = 8) -> None:
+    """
+    Дальняя цепь гор во всю ширину
+    """
+    for i in range(amount):
+        x = (i + rnd.uniform(0.1, 0.9)) * 1920 / amount
+        peak(draw, x, rnd.randint(top, top + 150), rnd.randint(220, 380), foot, dim(color, rnd.uniform(0.86, 1.14)))
+
+
+def slope(draw: ImageDraw.ImageDraw, rnd: random.Random, points, color, amount: int = 40) -> None:
+    """
+    Каменистая земля на переднем плане: заливка и редкие грани
+    """
+    draw.polygon([*points, (1920, 1080), (0, 1080)], fill=color)
+    top = max(y for _, y in points)
+    for _ in range(amount):
+        x, y, w = rnd.randint(-40, 1900), rnd.randint(top + 10, 1070), rnd.randint(50, 150)
+        draw.polygon([(x, y), (x + w, y - 14), (x + w * 0.8, y + 26), (x + 14, y + 34)], fill=dim(color, rnd.uniform(0.74, 1.26)))
+
+
+def stone_wall(draw: ImageDraw.ImageDraw, rnd: random.Random, box, color) -> None:
+    """
+    Кладка из неровных камней
+    """
+    x0, y0, x1, y1 = box
+    draw.rectangle(box, fill=dim(color, 0.7))
+    for row, y in enumerate(range(y0, y1 - 8, 44)):
+        x = x0 - (row % 2) * 40
+        while x < x1 - 8:
+            w = rnd.randint(62, 116)
+            draw.rectangle((max(x0, x + 4), y + 4, min(x1, x + w - 4), min(y1, y + 38)), fill=dim(color, rnd.uniform(0.82, 1.2)))
+            x += w
+
+
+def hut_stone(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, color, lit: bool = False) -> None:
+    """
+    Сакля: каменный ящик с плоской крышей, угол стоит в (x, y)
+    """
+    draw.rectangle((x, y - h, x + w, y), fill=color)
+    draw.polygon([(x + w, y - h), (x + w * 1.24, y - h * 1.12), (x + w * 1.24, y - h * 0.12), (x + w, y)], fill=dim(color, 0.66))
+    draw.polygon([(x - 16, y - h), (x + w * 0.2, y - h * 1.16), (x + w * 1.28, y - h * 1.16), (x + w + 10, y - h)], fill=dim(color, 1.3))
+    draw.rectangle((x + w * 0.36, y - h * 0.66, x + w * 0.6, y), fill=(250, 196, 100) if lit else dim(color, 0.4))
+
+
+def chapel(draw: ImageDraw.ImageDraw, x: int, y: int, h: int, color) -> None:
+    """
+    Горная церковь: куб, барабан и острый шатёр
+    """
+    draw.rectangle((x - h * 0.3, y - h * 0.46, x + h * 0.3, y), fill=color)
+    draw.polygon([(x - h * 0.34, y - h * 0.46), (x, y - h * 0.62), (x + h * 0.34, y - h * 0.46)], fill=dim(color, 0.7))
+    draw.rectangle((x - h * 0.12, y - h * 0.8, x + h * 0.12, y - h * 0.54), fill=dim(color, 1.1))
+    draw.polygon([(x - h * 0.16, y - h * 0.8), (x, y - h * 1.06), (x + h * 0.16, y - h * 0.8)], fill=dim(color, 0.62))
+    draw.line([(x, y - h * 1.06), (x, y - h * 1.18)], fill=GOLD, width=6)
+    draw.rectangle((x - h * 0.07, y - h * 0.24, x + h * 0.07, y), fill=dim(color, 0.35))
+
+
+def pass_night(rnd: random.Random) -> Image.Image:
+    """
+    Привал: луна, костёр, на снегу тень с двумя крыльями, левое сломано
+    """
+    image = gradient((20, 20, 52), (70, 72, 122))
+    draw = ImageDraw.Draw(image)
+    stars(draw, rnd, 420, 70)
+    draw.ellipse((1330, 80, 1500, 250), fill=(240, 240, 226))
+    ridge(draw, rnd, 640, (72, 76, 122), 240)
+    draw.rectangle((0, 610, 1920, 1080), fill=(134, 144, 186))
+    for _ in range(24):
+        x, y, w = rnd.randint(-100, 1800), rnd.randint(620, 1050), rnd.randint(200, 460)
+        draw.ellipse((x, y, x + w, y + w * 0.14), fill=rnd.choice(((158, 168, 206), (112, 122, 170), (176, 184, 216))))
+    shade = (48, 48, 94)
+    draw.polygon([(1250, 760), (1290, 760), (1080, 960), (960, 1000), (980, 940)], fill=shade)
+    draw.polygon([(1180, 800), (1330, 900), (1560, 900), (1440, 940), (1600, 990), (1380, 990), (1420, 1050), (1100, 940)], fill=shade)
+    draw.polygon([(1120, 860), (960, 800), (830, 850), (880, 870), (740, 960), (860, 940), (820, 1020), (1040, 920)], fill=shade)
+    person(draw, 1270, 764, 210, (40, 38, 72))
+    for x, coat in ((330, (86, 66, 72)), (500, (62, 76, 94)), (800, (96, 84, 76)), (930, (70, 62, 92))):
+        sitting(draw, x, 800, 130, coat)
+    flame(draw, 660, 800, 110)
+    return glow(image, (660, 740), 300, (190, 96, 30), 0.9)
+
+
+PASS_PLACES = (230, 610, 1200, 1580)
+PASS_STONE = ((116, 112, 158), (104, 104, 150), (112, 104, 154), (90, 100, 146))
+
+
+def mtsyri_place(draw: ImageDraw.ImageDraw) -> None:
+    """
+    Монастырь с угловой башней
+    """
+    draw.rectangle((160, 336, 300, 392), fill=(214, 200, 206))
+    draw.rectangle((268, 284, 306, 392), fill=(190, 176, 190))
+    draw.polygon([(260, 288), (287, 246), (314, 288)], fill=(112, 92, 128))
+    chapel(draw, 208, 350, 110, (226, 214, 214))
+
+
+def hero_place(draw: ImageDraw.ImageDraw) -> None:
+    """
+    Постоялый двор и коляска
+    """
+    draw.rectangle((540, 328, 670, 390), fill=(164, 122, 98))
+    draw.polygon([(526, 330), (606, 284), (684, 330)], fill=(98, 74, 86))
+    for x in (556, 594, 632):
+        draw.rectangle((x, 344, x + 20, 368), fill=(252, 214, 130))
+    draw.ellipse((688, 368, 714, 394), outline=(60, 48, 66), width=6)
+
+
+def ruins_place(draw: ImageDraw.ImageDraw) -> None:
+    """
+    Развалины: зубцы и большая птица
+    """
+    draw.polygon([(1120, 392), (1126, 300), (1150, 320), (1170, 280), (1192, 330), (1216, 310), (1232, 344), (1262, 330), (1280, 392)],
+                 fill=(158, 142, 164))
+    draw.line([(1130, 214), (1164, 190), (1190, 206), (1216, 188), (1250, 216)], fill=(52, 44, 84), width=10)
+
+
+def rock_place(draw: ImageDraw.ImageDraw) -> None:
+    """
+    Голый утёс и туман внизу
+    """
+    draw.polygon([(1520, 400), (1530, 300), (1580, 268), (1640, 300), (1646, 400)], fill=(126, 132, 168))
+    for i in range(6):
+        draw.ellipse((1440 + i * 60, 400 + i % 2 * 24, 1620 + i * 60, 450 + i % 2 * 24), fill=(206, 206, 230))
+
+
+def pass_peaks(rnd: random.Random) -> Image.Image:
+    """
+    Хаб Лермонтова: четыре вершины с пропастями, на вершинах монастырь, двор, развалины и утёс
+    """
+    image = gradient((96, 116, 190), (232, 206, 222))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 640, (150, 156, 206), 130, 10)
+    draw.rectangle((0, 560, 1920, 1080), fill=(86, 84, 134))
+    for i, x in enumerate(PASS_PLACES):
+        peak(draw, x, 336, 210, 620, PASS_STONE[i], 0)
+        draw.polygon([(x - 104, 600), (x + 104, 600), (x + 50, 960), (x - 60, 960)], fill=(36, 34, 72))
+    for place in (mtsyri_place, hero_place, ruins_place, rock_place):
+        place(draw)
+    # Уступы, между которыми висят мосты
+    for x0, x1 in ((0, 126), (334, 506), (714, 1096), (1304, 1476), (1684, 1920)):
+        draw.polygon([(x0, 596), (x1, 596), (x1 - (30 if x1 < 1920 else 0), 1080), (x0 + (30 if x0 else 0), 1080)], fill=(134, 130, 172))
+        draw.polygon([(x0, 590), (x1, 590), (x1 - 12, 634), (x0 + 12, 626)], fill=(236, 238, 250))
+        for _ in range(9):
+            x, y = rnd.randint(x0 + 10, max(x0 + 12, x1 - 90)), rnd.randint(650, 1040)
+            draw.polygon([(x, y), (x + 60, y - 16), (x + 74, y + 40), (x + 12, y + 56)], fill=dim((134, 130, 172), rnd.uniform(0.74, 1.2)))
+    return glow(image, (960, 240), 620, (70, 46, 40), 0.7)
+
+
+def acacias(draw: ImageDraw.ImageDraw) -> None:
+    """
+    Монастырь утонул в белых акациях
+    """
+    mtsyri_place(draw)
+    for x, y in ((134, 392), (232, 408), (322, 396)):
+        draw.line([(x, y + 44), (x + 4, y)], fill=(70, 54, 60), width=9)
+        for i in range(7):
+            cx, cy = x + math.cos(i * 0.9) * 26, y - 10 + math.sin(i * 0.9) * 18
+            draw.ellipse((cx - 19, cy - 16, cx + 19, cy + 16), fill=((250, 246, 244), (222, 226, 236))[i % 2])
+
+
+def storm_place(draw: ImageDraw.ImageDraw) -> None:
+    """
+    Утёса больше не видно: вершину опоясала туча
+    """
+    for i, (x, y, r) in enumerate(((1440, 334, 44), (1500, 306, 54), (1580, 296, 58), (1660, 306, 54), (1716, 334, 44), (1580, 344, 58))):
+        draw.ellipse((x - r * 1.2, y - r * 0.8, x + r * 1.2, y + r * 0.8), fill=((40, 44, 82), (54, 60, 104), (34, 38, 72))[i % 3])
+
+
+# Вершины перевала после тёмного исхода: что стоит на каждой
+GROWN = {"peak_mtsyri": acacias, "peak_hero_of_our_time": hero_place, "peak_demon": ruins_place, "peak_poems": storm_place}
+
+
+def grown_peak(name: str) -> Image.Image:
+    """
+    Выросшая вершина: та же гора и то же место на ней, но выше, острее и в снегу. Игра кладёт её поверх хаба
+    """
+    i = list(GROWN).index(name)
+    image = Image.new("RGBA", SCENE, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    x = PASS_PLACES[i]
+    peak(draw, x, 130, 214, 600, dim(PASS_STONE[i], 1.08), 0.42)
+    GROWN[name](draw)
+    image = image.crop((x - 230, 100, x + 230, 604)).filter(ImageFilter.GaussianBlur(2))
+    rng = np.random.default_rng(zlib.crc32(name.encode()))
+    return mosaic(image, scatter(image.size, 0.16 + edges(image), 1000, rng), rng)
+
+
+def monastery_garden(rnd: random.Random) -> Image.Image:
+    """
+    Сад: два куста белых акаций, между ними могила, вдали горы
+    """
+    image = gradient((120, 160, 220), (240, 226, 214))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 560, (146, 156, 200), 190)
+    stone_wall(draw, rnd, (0, 520, 1920, 660), (172, 156, 150))
+    draw.rectangle((0, 650, 1920, 1080), fill=(108, 140, 92))
+    for _ in range(140):
+        x, y = rnd.randint(0, 1900), rnd.randint(680, 1070)
+        draw.line([(x, y), (x + rnd.randint(-10, 10), y - rnd.randint(16, 44))], fill=rnd.choice(((86, 118, 76), (146, 172, 108))), width=7)
+    white = ((244, 242, 236), (226, 230, 222), (118, 158, 104), (250, 248, 240))
+    tree(draw, 480, 860, 700, (96, 78, 70), white, rnd)
+    tree(draw, 1430, 860, 700, (96, 78, 70), white, rnd)
+    draw.polygon([(780, 820), (1130, 820), (1190, 940), (720, 940)], fill=(204, 200, 206))
+    draw.polygon([(720, 940), (1190, 940), (1190, 976), (720, 976)], fill=(140, 134, 146))
+    for _ in range(60):
+        x, y = rnd.randint(600, 1320), rnd.randint(780, 1040)
+        draw.ellipse((x - 9, y - 6, x + 9, y + 6), fill=(250, 248, 242))
+    return glow(image, (960, 420), 560, (60, 50, 30), 0.6)
+
+
+def storm_slope(rnd: random.Random) -> Image.Image:
+    """
+    Спуск в грозу: горящая сосна, двое с носилками
+    """
+    image = gradient((22, 24, 48), (74, 78, 112))
+    draw = ImageDraw.Draw(image)
+    for _ in range(24):
+        x, y, w = rnd.randint(-200, 1800), rnd.randint(-40, 260), rnd.randint(300, 640)
+        draw.ellipse((x, y, x + w, y + w * 0.24), fill=dim((50, 52, 84), rnd.uniform(0.7, 1.3)))
+    ridge(draw, rnd, 640, (58, 62, 98), 330)
+    slope(draw, rnd, [(0, 460), (600, 640), (1200, 790), (1920, 880)], (62, 66, 80), 50)
+    draw.line([(1330, 0), (1280, 150), (1350, 190), (1270, 360), (1320, 380), (1290, 470)], fill=(232, 236, 255), width=14)
+    pine(draw, 1290, 830, 440)
+    flame(draw, 1290, 560, 150)
+    for x, y in ((150, 560), (330, 610), (1660, 880)):
+        pine(draw, x, y, 340)
+    draw.polygon([(620, 670), (900, 740), (890, 762), (610, 692)], fill=(206, 200, 196))
+    person(draw, 600, 720, 170, (44, 44, 78))
+    person(draw, 910, 800, 160, (36, 34, 44))
+    return glow(image, (1300, 440), 380, (190, 100, 40), 0.8)
+
+
+def two_huts(rnd: random.Random) -> Image.Image:
+    """
+    Две сакли у скалы, над одной дым, внизу поток
+    """
+    image = gradient((146, 180, 214), (240, 218, 190))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 600, (142, 150, 190), 170)
+    draw.polygon([(1180, 0), (1920, 0), (1920, 760), (1060, 700), (1120, 380)], fill=(124, 110, 122))
+    for _ in range(28):
+        x, y = rnd.randint(1160, 1840), rnd.randint(40, 620)
+        draw.polygon([(x, y), (x + 100, y - 24), (x + 120, y + 60), (x + 20, y + 80)], fill=dim((124, 110, 122), rnd.uniform(0.76, 1.2)))
+    slope(draw, rnd, [(0, 640), (700, 600), (1300, 640), (1920, 700)], (130, 140, 96), 24)
+    hut_stone(draw, 760, 720, 260, 180, (180, 150, 126))
+    hut_stone(draw, 1200, 760, 290, 200, (168, 140, 122), True)
+    for i in range(8):
+        draw.ellipse((1370 + i * 16 - i * 5, 460 - i * 52, 1420 + i * 24, 510 - i * 52), fill=(206, 204, 212))
+    draw.polygon(curve([(0, 800), (500, 830), (980, 900), (1920, 860), (1920, 1040), (900, 1060), (0, 960)]), fill=(92, 150, 184))
+    for _ in range(50):
+        x, y = rnd.randint(0, 1840), rnd.randint(860, 1010)
+        draw.line([(x, y), (x + rnd.randint(50, 130), y + 8)], fill=rnd.choice(((222, 236, 242), (126, 180, 206), (70, 120, 160))), width=8)
+    return glow(image, (1330, 680), 260, (90, 60, 20), 0.6)
+
+
+def moon_glade(rnd: random.Random) -> Image.Image:
+    """
+    Поляна ночью: луна прямо над ней, трава белая, вокруг чёрный лес
+    """
+    image = gradient((18, 24, 54), (58, 78, 110))
+    draw = ImageDraw.Draw(image)
+    stars(draw, rnd, 380, 50)
+    draw.ellipse((860, 60, 1060, 260), fill=(242, 242, 224))
+    for i in range(34):
+        x, h = rnd.randint(-40, 1960), rnd.randint(420, 680)
+        if 620 < x < 1300:
+            h *= 0.55
+        draw.polygon([(x - h * 0.17, 690), (x, 690 - h), (x + h * 0.17, 690)], fill=dim((28, 44, 62), rnd.uniform(0.7, 1.3)))
+    draw.rectangle((0, 660, 1920, 1080), fill=(108, 134, 144))
+    draw.ellipse((260, 690, 1660, 1040), fill=(160, 184, 186))
+    for _ in range(260):
+        x, y = rnd.randint(0, 1920), rnd.randint(690, 1070)
+        draw.line([(x, y), (x + rnd.randint(-14, 14), y - rnd.randint(20, 54))],
+                  fill=rnd.choice(((196, 214, 210), (126, 154, 160), (76, 102, 118))), width=6)
+    draw.polygon([(210, 860), (520, 830), (540, 862), (230, 894)], fill=(214, 208, 200))
+    sitting(draw, 170, 900, 140, (30, 28, 42))
+    return glow(image, (960, 170), 520, (90, 100, 90), 0.7)
+
+
+def mountain_road(rnd: random.Random) -> Image.Image:
+    """
+    Подъём: тропа по голому камню, внизу долина и крошечный монастырь
+    """
+    image = gradient((112, 150, 212), (238, 220, 206))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 700, (140, 150, 200), 120)
+    draw.polygon([(0, 640), (700, 690), (1200, 660), (1200, 1080), (0, 1080)], fill=(122, 146, 122))
+    chapel(draw, 260, 760, 70, (230, 220, 214))
+    draw.line(curve([(280, 770), (420, 820), (380, 900), (640, 960), (820, 1080)]), fill=(196, 184, 160), width=12)
+    draw.polygon([(1920, 180), (1500, 420), (1180, 640), (900, 1080), (1920, 1080)], fill=(138, 126, 138))
+    for _ in range(30):
+        x, y = rnd.randint(1180, 1860), rnd.randint(560, 1040)
+        draw.polygon([(x, y), (x + 110, y - 24), (x + 120, y + 44), (x + 24, y + 60)], fill=dim((138, 126, 138), rnd.uniform(0.76, 1.22)))
+    draw.line([(1000, 1080), (1260, 860), (1400, 700), (1700, 480), (1920, 360)], fill=(206, 192, 180), width=54)
+    draw.polygon([(1290, 772), (1470, 640), (1480, 660), (1304, 796)], fill=(222, 216, 208))
+    person(draw, 1500, 690, 130, (52, 52, 90))
+    person(draw, 1270, 850, 124, (40, 38, 48))
+    return glow(image, (700, 300), 560, (60, 50, 30), 0.5)
+
+
+def home_village(rnd: random.Random) -> Image.Image:
+    """
+    Аул под горой: сакли лесенкой, дым, вечерний свет
+    """
+    image = gradient((120, 126, 190), (250, 196, 150))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 620, (138, 132, 180), 110)
+    peak(draw, 1350, 60, 760, 760, (128, 116, 158), 0.24)
+    slope(draw, rnd, [(0, 720), (800, 660), (1920, 600)], (146, 130, 106), 30)
+    for i, (x, y) in enumerate(((1040, 560), (1330, 540), (1620, 520), (900, 690), (1220, 680), (1530, 670), (1060, 830), (1430, 820))):
+        hut_stone(draw, x, y, 190, 120, dim((190, 156, 130), 0.86 + i * 0.03), i % 3 == 1)
+    for x in (1120, 1690):
+        for i in range(7):
+            draw.ellipse((x + i * 12, 400 - i * 48, x + 46 + i * 20, 446 - i * 48), fill=(222, 204, 206))
+    for x, coat in ((330, (60, 62, 84)), (430, (96, 70, 62)), (540, (72, 78, 74))):
+        person(draw, x, 900, 190, coat)
+    draw.polygon([(640, 930), (900, 912), (912, 946), (656, 964)], fill=(222, 214, 204))
+    return glow(image, (900, 560), 560, (100, 60, 24), 0.7)
+
+
+def fort_room(rnd: random.Random) -> Image.Image:
+    """
+    Пустая комната в крепости: лавка, ковёр и сундук с шелками
+    """
+    image = gradient((132, 116, 112), (84, 70, 78))
+    draw = ImageDraw.Draw(image)
+    window(draw, (320, 170, 640, 520), (170, 200, 226), (86, 66, 60))
+    draw.polygon([(320, 460), (420, 360), (500, 430), (580, 330), (640, 420), (640, 520), (320, 520)], fill=(130, 140, 180))
+    draw.rectangle((840, 150, 1330, 560), fill=(132, 44, 52))
+    for i in range(5):
+        for k in range(4):
+            x, y = 890 + i * 98, 200 + k * 100
+            draw.polygon([(x, y - 36), (x + 34, y), (x, y + 36), (x - 34, y)], fill=rnd.choice((GOLD, (50, 66, 110), (214, 190, 160))))
+    boards(draw, 720, (116, 86, 68))
+    draw.rectangle((200, 660, 760, 706), fill=(100, 72, 58))
+    for x in (230, 700):
+        draw.rectangle((x, 706, x + 30, 830), fill=(76, 54, 48))
+    draw.polygon([(1140, 640), (1640, 640), (1690, 520), (1190, 520)], fill=(92, 62, 48))
+    draw.rectangle((1140, 700, 1640, 910), fill=(118, 80, 58))
+    for x in (1140, 1370, 1610):
+        draw.rectangle((x, 700, x + 30, 910), fill=(70, 56, 60))
+    for i, color in enumerate(((196, 60, 74), (232, 200, 120), (92, 130, 176), (150, 86, 150), (228, 218, 206))):
+        draw.polygon(curve([(1160 + i * 92, 710), (1180 + i * 92, 630), (1260 + i * 92, 640), (1290 + i * 92, 720),
+                            (1240 + i * 92, 800 + i % 2 * 60), (1190 + i * 92, 750)]), fill=color)
+    return glow(image, (480, 380), 460, (80, 76, 60), 0.7)
+
+
+def spa_waters(rnd: random.Random) -> Image.Image:
+    """
+    Воды: беседка у источника, музыканты, гуляющие со стаканами, вдали Машук
+    """
+    image = gradient((130, 178, 226), (240, 230, 214))
+    draw = ImageDraw.Draw(image)
+    peak(draw, 1450, 170, 620, 640, (126, 156, 146), 0)
+    peak(draw, 300, 260, 480, 640, (148, 168, 176), 0.2)
+    draw.rectangle((0, 610, 1920, 1080), fill=(206, 190, 160))
+    for x in (60, 250, 1660, 1850):
+        tree(draw, x, 720, 440, (96, 76, 64), ((98, 144, 90), (126, 168, 98), (80, 124, 82)), rnd)
+    draw.polygon([(620, 340), (960, 190), (1300, 340)], fill=(222, 212, 204))
+    draw.rectangle((640, 340, 1280, 380), fill=(240, 234, 226))
+    for x in range(660, 1270, 116):
+        draw.rectangle((x, 380, x + 36, 700), fill=(244, 240, 232))
+    draw.rectangle((620, 700, 1300, 734), fill=(210, 200, 192))
+    draw.ellipse((880, 620, 1040, 700), fill=(120, 180, 206))
+    for i, coat in enumerate(((68, 84, 78), (186, 150, 180), (90, 72, 78), (150, 178, 200), (60, 66, 96), (206, 176, 150))):
+        x = 330 + i * 250
+        person(draw, x, 900 + i % 2 * 40, 190, coat)
+        glass(draw, x + 46, 820 + i % 2 * 40, (170, 214, 226))
+    return glow(image, (960, 460), 600, (50, 46, 30), 0.5)
+
+
+def duel_ledge(rnd: random.Random) -> Image.Image:
+    """
+    Площадка треугольником на краю обрыва, за ней воздух и горы
+    """
+    image = gradient((94, 118, 186), (244, 202, 186))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 760, (132, 132, 184), 260)
+    for i in range(9):
+        x = rnd.randint(-200, 1200)
+        draw.ellipse((x, 640 + i * 18, x + rnd.randint(500, 1000), 720 + i * 22), fill=dim((206, 196, 214), rnd.uniform(0.86, 1.08)))
+    draw.polygon([(0, 1080), (0, 760), (520, 700), (1420, 690), (1120, 1080)], fill=(120, 108, 122))
+    draw.polygon([(1420, 690), (1120, 1080), (1230, 1080), (1450, 770)], fill=(66, 58, 78))
+    for _ in range(26):
+        x, y = rnd.randint(0, 1100), rnd.randint(760, 1040)
+        draw.polygon([(x, y), (x + 90, y - 16), (x + 110, y + 26), (x + 20, y + 36)], fill=dim((120, 108, 122), rnd.uniform(0.8, 1.22)))
+    draw.polygon([(0, 0), (260, 0), (340, 260), (220, 520), (260, 760), (0, 800)], fill=(96, 84, 102))
+    draw.line([(520, 900), (980, 880)], fill=(214, 206, 200), width=9)
+    for x, y in ((520, 900), (980, 880)):
+        draw.line([(x, y + 10), (x + 14, y - 74)], fill=(224, 224, 236), width=9)
+    return glow(image, (1300, 420), 520, (90, 54, 36), 0.6)
+
+
+def inn_gate(rnd: random.Random) -> Image.Image:
+    """
+    Постоялый двор: ворота, лавка, щегольская коляска
+    """
+    image = gradient((128, 146, 196), (242, 212, 180))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 560, (146, 148, 190), 180)
+    draw.rectangle((0, 560, 1920, 1080), fill=(176, 152, 126))
+    draw.rectangle((90, 330, 760, 760), fill=(170, 130, 106))
+    draw.polygon([(50, 340), (200, 210), (660, 210), (800, 340)], fill=(104, 78, 82))
+    for x in (160, 350, 540):
+        window(draw, (x, 430, x + 110, 570), (250, 214, 140), (92, 66, 58))
+    for x in (860, 1240):
+        draw.rectangle((x, 300, x + 46, 770), fill=(112, 82, 68))
+    draw.rectangle((830, 270, 1320, 316), fill=(96, 70, 62))
+    draw.rectangle((180, 790, 640, 826), fill=(128, 92, 70))
+    for x in (210, 590):
+        draw.rectangle((x, 826, x + 24, 900), fill=(88, 64, 56))
+    draw.ellipse((470, 744, 580, 796), fill=(222, 214, 204))
+    # Коляска: кузов, откинутый верх и два колеса
+    draw.polygon(curve([(1380, 620), (1760, 620), (1800, 700), (1720, 790), (1460, 790), (1380, 720)]), fill=(38, 62, 78))
+    draw.polygon(curve([(1640, 620), (1660, 470), (1800, 480), (1840, 620)]), fill=(34, 38, 54))
+    draw.line([(1390, 690), (1780, 690)], fill=GOLD, width=8)
+    for x, r in ((1450, 70), (1740, 92)):
+        draw.ellipse((x - r, 900 - r * 2, x + r, 900), outline=(56, 42, 46), width=14)
+        for i in range(8):
+            a = i * math.pi / 4
+            draw.line([(x, 900 - r), (x + math.cos(a) * r, 900 - r + math.sin(a) * r)], fill=(86, 62, 56), width=7)
+    return glow(image, (420, 520), 460, (90, 60, 30), 0.6)
+
+
+def castle_ruins(rnd: random.Random) -> Image.Image:
+    """
+    Развалины: зубцы, башня, крыльцо со змеёй и калитка
+    """
+    image = gradient((92, 82, 156), (246, 190, 160))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 640, (128, 116, 172), 260)
+    stone_wall(draw, rnd, (1180, 120, 1500, 780), (150, 132, 142))
+    draw.polygon([(1170, 130), (1180, 50), (1240, 90), (1270, 30), (1330, 100), (1390, 60), (1420, 120), (1510, 90), (1510, 140)], fill=(142, 124, 138))
+    draw.rectangle((1300, 260, 1370, 380), fill=(52, 42, 78))
+    stone_wall(draw, rnd, (300, 430, 1180, 780), (162, 142, 146))
+    for i in range(6):
+        x = 300 + i * 150
+        draw.polygon([(x, 440), (x + 14, 350 + i % 3 * 24), (x + 80, 344 + i % 2 * 50), (x + 100, 440)], fill=(156, 136, 142))
+    draw.polygon([(560, 780), (560, 580), (650, 500), (740, 580), (740, 780)], fill=(58, 46, 78))
+    slope(draw, rnd, [(0, 740), (600, 780), (1920, 760)], (136, 124, 98), 30)
+    for i in range(3):
+        draw.polygon([(520 - i * 40, 800 + i * 50), (790 + i * 40, 800 + i * 50), (800 + i * 40, 846 + i * 50), (510 - i * 40, 846 + i * 50)],
+                     fill=dim((176, 158, 156), 1 - i * 0.08))
+    draw.line(curve([(560, 826), (620, 800), (670, 832), (730, 804), (770, 822)]), fill=(70, 96, 62), width=20)
+    for _ in range(40):
+        x, y = rnd.randint(280, 1500), rnd.randint(720, 790)
+        draw.ellipse((x - 24, y - 20, x + 24, y + 20), fill=rnd.choice(((84, 116, 82), (108, 138, 90))))
+    return glow(image, (300, 360), 560, (110, 60, 40), 0.7)
+
+
+def convent_wall(rnd: random.Random) -> Image.Image:
+    """
+    Монастырская стена: прожжённый камень светится насквозь, на гвозде доска сторожа
+    """
+    image = gradient((50, 46, 104), (150, 130, 176))
+    draw = ImageDraw.Draw(image)
+    stars(draw, rnd, 260, 44)
+    ridge(draw, rnd, 520, (92, 88, 146), 170)
+    stone_wall(draw, rnd, (0, 380, 1920, 850), (146, 136, 158))
+    for i in range(12):
+        x = i * 170 + rnd.randint(-20, 20)
+        draw.polygon([(x, 390), (x + 10, 330 + rnd.randint(0, 40)), (x + 110, 340 + rnd.randint(0, 30)), (x + 130, 390)], fill=(136, 126, 150))
+    draw.polygon(curve([(960, 520), (1030, 560), (1040, 640), (980, 700), (910, 660), (900, 570), (960, 520)]), fill=(38, 28, 60))
+    draw.polygon(curve([(966, 556), (1006, 590), (1006, 640), (966, 664), (936, 630), (934, 580), (966, 556)]), fill=(255, 196, 130))
+    draw.line([(500, 470), (500, 500)], fill=(52, 46, 56), width=10)
+    draw.rectangle((420, 500, 580, 590), fill=(62, 46, 48))
+    draw.rectangle((0, 840, 1920, 1080), fill=(74, 88, 96))
+    for _ in range(170):
+        x, y = rnd.randint(0, 1920), rnd.randint(850, 1070)
+        draw.line([(x, y), (x + rnd.randint(-12, 12), y - rnd.randint(26, 80))], fill=rnd.choice(((92, 116, 104), (58, 80, 88), (120, 136, 112))), width=8)
+    for _ in range(16):
+        x, y = rnd.randint(840, 1090), rnd.randint(846, 890)
+        draw.ellipse((x - 11, y - 6, x + 11, y + 6), fill=GOLD)
+    return glow(image, (966, 610), 260, (170, 90, 50), 0.8)
+
+
+def kazbek_church(rnd: random.Random) -> Image.Image:
+    """
+    Церковь у самой вершины, чёрные камни как стража, плита под снегом
+    """
+    image = gradient((70, 84, 148), (190, 196, 226))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 700, (130, 142, 192), 330)
+    peak(draw, 1100, 20, 900, 800, (140, 146, 190), 0.5)
+    snow_ground(draw, 700, rnd)
+    chapel(draw, 1080, 780, 480, (150, 140, 160))
+    for x, h in ((760, 230), (880, 180), (1300, 190), (1430, 250)):
+        draw.polygon([(x - 44, 820), (x - 34, 820 - h * 0.8), (x, 820 - h), (x + 32, 820 - h * 0.76), (x + 46, 820)], fill=(34, 32, 48))
+        draw.polygon([(x - 40, 820 - h * 0.74), (x, 820 - h - 12), (x + 38, 820 - h * 0.7), (x + 6, 820 - h * 0.76)], fill=(236, 240, 250))
+    draw.polygon([(330, 900), (640, 880), (690, 960), (350, 986)], fill=(136, 134, 156))
+    draw.polygon([(330, 900), (480, 890), (440, 976), (350, 986)], fill=(236, 240, 250))
+    draw.line([(690, 700), (650, 960)], fill=(126, 92, 72), width=14)
+    draw.polygon([(622, 930), (682, 940), (668, 1010), (620, 1000)], fill=(110, 112, 130))
+    return glow(image, (1080, 330), 480, (60, 60, 70), 0.6)
+
+
+def keepers_well(rnd: random.Random) -> Image.Image:
+    """
+    Колодец у сторожки: утро, крыша с дырой, лестница приставлена
+    """
+    image = gradient((150, 186, 222), (250, 226, 190))
+    draw = ImageDraw.Draw(image)
+    ridge(draw, rnd, 580, (158, 164, 204), 200)
+    slope(draw, rnd, [(0, 600), (900, 570), (1920, 610)], (142, 160, 106), 18)
+    stone_wall(draw, rnd, (1130, 420, 1650, 770), (190, 168, 150))
+    draw.polygon([(1080, 430), (1220, 270), (1570, 270), (1700, 430)], fill=(160, 96, 74))
+    draw.polygon([(1290, 330), (1400, 310), (1430, 380), (1320, 396)], fill=(58, 46, 58))
+    window(draw, (1200, 510, 1310, 630), (250, 220, 150), (112, 80, 62))
+    draw.rectangle((1430, 520, 1540, 770), fill=(110, 76, 60))
+    for x in (1560, 1630):
+        draw.line([(x + 60, 810), (x - 60, 330)], fill=(134, 100, 74), width=14)
+    for i in range(7):
+        draw.line([(1610 - i * 16, 770 - i * 62), (1680 - i * 16, 770 - i * 62)], fill=(134, 100, 74), width=11)
+    stone_wall(draw, rnd, (430, 730, 780, 900), (170, 162, 170))
+    draw.ellipse((420, 690, 790, 770), fill=(196, 188, 194))
+    draw.ellipse((464, 704, 746, 756), fill=(50, 70, 96))
+    for x in (440, 750):
+        draw.rectangle((x, 460, x + 24, 730), fill=(116, 84, 64))
+    draw.polygon([(400, 470), (607, 370), (814, 470)], fill=(140, 92, 70))
+    draw.line([(607, 480), (607, 610)], fill=(90, 78, 72), width=7)
+    draw.polygon([(570, 610), (644, 610), (632, 684), (582, 684)], fill=(126, 98, 76))
+    return glow(image, (960, 360), 600, (70, 50, 24), 0.6)
+
+
+def lone_rock(draw: ImageDraw.ImageDraw, rnd: random.Random, color) -> None:
+    """
+    Утёс посреди моря: в нём угадываются плечи и голова, через грудь идёт трещина
+    """
+    draw.polygon([(560, 1080), (620, 820), (600, 620), (690, 500), (840, 450), (860, 340), (930, 270), (1020, 290),
+                  (1060, 380), (1050, 450), (1200, 510), (1280, 640), (1270, 840), (1350, 1080)], fill=color)
+    draw.polygon([(1020, 290), (1060, 380), (1050, 450), (1200, 510), (1280, 640), (1270, 840), (1350, 1080), (1060, 1080), (1000, 640)],
+                 fill=dim(color, 0.68))
+    for _ in range(34):
+        x, y = rnd.randint(640, 1180), rnd.randint(540, 1040)
+        draw.polygon([(x, y), (x + 76, y - 20), (x + 90, y + 34), (x + 14, y + 52)], fill=dim(color, rnd.uniform(0.66, 1.2)))
+    draw.line([(900, 470), (940, 560), (900, 650), (960, 740), (930, 840)], fill=(28, 26, 44), width=17)
+
+
+def sea_cliff(rnd: random.Random) -> Image.Image:
+    """
+    Одинокий утёс на закате
+    """
+    image = gradient((96, 92, 168), (252, 190, 160))
+    draw = ImageDraw.Draw(image)
+    for _ in range(9):
+        x, y, w = rnd.randint(-100, 1700), rnd.randint(60, 420), rnd.randint(260, 560)
+        draw.ellipse((x, y, x + w, y + w * 0.1), fill=(246, 196, 190))
+    draw.ellipse((1440, 450, 1590, 600), fill=(255, 226, 170))
+    sea(draw, rnd, 560, 1080, (92, 106, 164))
+    lone_rock(draw, rnd, (124, 120, 154))
+    for x in range(520, 1400, 96):
+        draw.ellipse((x, 1000 + x % 5 * 6, x + 130, 1050 + x % 5 * 6), fill=(226, 226, 240))
+    return glow(image, (1510, 530), 460, (130, 70, 30), 0.7)
+
+
+def sea_cliff_night(rnd: random.Random) -> Image.Image:
+    """
+    Тот же утёс ночью, море как пол, звёзды в воде
+    """
+    image = gradient((14, 18, 48), (56, 72, 122))
+    draw = ImageDraw.Draw(image)
+    stars(draw, rnd, 540, 150)
+    draw.rectangle((0, 580, 1920, 1080), fill=(36, 50, 96))
+    for _ in range(60):
+        x, y = rnd.randint(0, 1920), rnd.randint(600, 1070)
+        draw.line([(x, y), (x + rnd.randint(20, 90), y)], fill=rnd.choice(((90, 112, 170), (206, 206, 200), (52, 68, 120))), width=5)
+    lone_rock(draw, rnd, (84, 90, 132))
+    draw.polygon(curve([(890, 610), (930, 560), (1000, 556), (980, 610), (930, 640), (890, 610)]), fill=(222, 164, 70))
+    return glow(image, (960, 240), 620, (40, 46, 70), 0.6)
+
+
+def cliff_oak(rnd: random.Random) -> Image.Image:
+    """
+    Утёс оброс травой, на нём дуб, под дубом кто-то спит, на ветке тучка
+    """
+    image = gradient((132, 176, 224), (250, 232, 204))
+    draw = ImageDraw.Draw(image)
+    sea(draw, rnd, 560, 900, (104, 156, 196))
+    slope(draw, rnd, [(0, 860), (300, 730), (900, 660), (1500, 720), (1920, 820)], (122, 156, 98), 10)
+    draw.polygon(curve([(860, 880), (930, 700), (910, 470), (850, 320), (1110, 320), (1080, 480), (1090, 700), (1210, 880)]), fill=(98, 74, 62))
+    draw.line([(960, 460), (680, 300)], fill=(98, 74, 62), width=50)
+    draw.line([(1060, 440), (1340, 290)], fill=(98, 74, 62), width=50)
+    for _ in range(120):
+        x, y, r = rnd.gauss(1000, 330), rnd.gauss(210, 90), rnd.randint(44, 92)
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=rnd.choice(((58, 104, 72), (78, 130, 82), (46, 86, 66), (196, 168, 84))))
+    for x, y, r in ((1390, 330, 60), (1460, 300, 74), (1530, 334, 58)):
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=(246, 226, 234))
+    draw.polygon(curve([(560, 880), (640, 820), (840, 830), (880, 880), (720, 910), (560, 880)]), fill=(56, 56, 96))
+    draw.ellipse((840, 806, 906, 872), fill=(206, 176, 158))
+    draw.polygon([(858, 800), (920, 812), (912, 846), (854, 836)], fill=(52, 60, 70))
+    for _ in range(120):
+        x, y = rnd.randint(0, 1900), rnd.randint(860, 1070)
+        draw.line([(x, y), (x + rnd.randint(-12, 12), y - rnd.randint(20, 56))], fill=rnd.choice(((98, 134, 84), (156, 182, 112))), width=7)
+    return glow(image, (420, 330), 620, (70, 56, 30), 0.6)
+
+
+def endless_storm(rnd: random.Random) -> Image.Image:
+    """
+    Вечная буря: волны выше гор, молнии, утёс оторвался, рядом парус
+    """
+    image = gradient((20, 18, 50), (86, 84, 140))
+    draw = ImageDraw.Draw(image)
+    for _ in range(34):
+        x, y, w = rnd.randint(-200, 1800), rnd.randint(-60, 380), rnd.randint(300, 720)
+        draw.ellipse((x, y, x + w, y + w * 0.25), fill=dim((54, 50, 98), rnd.uniform(0.6, 1.4)))
+    for x in (330, 1500):
+        draw.line([(x, 0), (x - 50, 170), (x + 24, 210), (x - 70, 400), (x, 430), (x - 60, 620)], fill=(236, 238, 255), width=15)
+    sea(draw, rnd, 600, 1080, (44, 54, 104))
+    draw.polygon([(700, 900), (740, 620), (690, 470), (800, 330), (960, 300), (1080, 420), (1110, 600), (1230, 900)], fill=(92, 90, 128))
+    draw.polygon([(960, 300), (1080, 420), (1110, 600), (1230, 900), (980, 900), (930, 600)], fill=(58, 56, 92))
+    draw.line([(1470, 800), (1400, 470)], fill=(60, 46, 56), width=13)
+    draw.polygon([(1404, 480), (1560, 660), (1590, 760), (1470, 780)], fill=(246, 246, 252))
+    draw.polygon([(1360, 800), (1620, 770), (1580, 840), (1420, 856)], fill=(60, 46, 56))
+    for i in range(9):
+        x, y, h = i * 230 + rnd.randint(-40, 40), 860 + (i % 3) * 80, rnd.randint(190, 330)
+        draw.polygon(curve([(x - 240, y + 180), (x - 60, y - h * 0.5), (x + 90, y - h), (x + 60, y - h * 0.4), (x + 220, y + 180)]),
+                     fill=dim((58, 74, 132), rnd.uniform(0.8, 1.2)))
+        draw.line(curve([(x - 70, y - h * 0.45), (x + 90, y - h), (x + 100, y - h * 0.6), (x + 50, y - h * 0.36)])[:30], fill=(226, 232, 248), width=17)
+    return glow(image, (1460, 260), 420, (90, 90, 130), 0.6)
+
+
 def scene(name: str) -> Image.Image:
     """
     Собирает фон и превращает его в мозаику
@@ -4081,6 +4850,26 @@ def scene(name: str) -> Image.Image:
         "dadon_capital": dadon_capital,
         "silk_tent": silk_tent,
         "lukomorye": lukomorye,
+        "pass_night": pass_night,
+        "pass_peaks": pass_peaks,
+        "monastery_garden": monastery_garden,
+        "storm_slope": storm_slope,
+        "two_huts": two_huts,
+        "moon_glade": moon_glade,
+        "mountain_road": mountain_road,
+        "home_village": home_village,
+        "fort_room": fort_room,
+        "spa_waters": spa_waters,
+        "duel_ledge": duel_ledge,
+        "inn_gate": inn_gate,
+        "castle_ruins": castle_ruins,
+        "convent_wall": convent_wall,
+        "kazbek_church": kazbek_church,
+        "keepers_well": keepers_well,
+        "sea_cliff": sea_cliff,
+        "sea_cliff_night": sea_cliff_night,
+        "cliff_oak": cliff_oak,
+        "endless_storm": endless_storm,
     }
     # Двор во всех вариантах один и тот же, меняются только окна
     layout = random.Random(7 if name.startswith("yard") else seed)
@@ -4106,7 +4895,11 @@ SCENES = ("yard", "yard_lazarus", "yard_spider", "stairs", "room", "square",
           "writing_desk", "paper_embankment", "baron_vault", "mozart_tavern", "plague_feast",
           "happy_house", "happy_fortress", "maiden_room", "tatyana_room", "dream_hut",
           "mill_field", "lensky_grave", "happy_end", "chernomor_garden", "dadon_capital",
-          "silk_tent", "lukomorye")
+          "silk_tent", "lukomorye",
+          "pass_night", "pass_peaks", "monastery_garden", "storm_slope", "two_huts",
+          "moon_glade", "mountain_road", "home_village", "fort_room", "spa_waters",
+          "duel_ledge", "inn_gate", "castle_ruins", "convent_wall", "kazbek_church",
+          "keepers_well", "sea_cliff", "sea_cliff_night", "cliff_oak", "endless_storm")
 
 
 # Те, кого только вспоминают: портрет в раме и он же под вуалью
@@ -4117,7 +4910,7 @@ def save(name: str) -> str:
     """
     Рисует одну картинку и кладёт её в игру
     """
-    paint = scene if name in SCENES else recalled if name in RECALLED else portrait
+    paint = scene if name in SCENES else recalled if name in RECALLED else grown_peak if name in GROWN else portrait
     image = paint(name)
     path = OUT / f"{name}.webp"
     image.save(path, quality=88, method=4)
@@ -4130,7 +4923,7 @@ def main() -> None:
     """
     sys.stdout.reconfigure(encoding="utf-8")
     OUT.mkdir(parents=True, exist_ok=True)
-    names = sys.argv[1:] or list(dict.fromkeys([*PEOPLE, *CREATURES, *RECALLED, *SCENES]))
+    names = sys.argv[1:] or list(dict.fromkeys([*PEOPLE, *CREATURES, *RECALLED, *GROWN, *SCENES]))
     with ProcessPoolExecutor(max_workers=4) as pool:
         for line in pool.map(save, names):
             print(line)
