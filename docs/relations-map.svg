@@ -1,73 +1,64 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1060" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
-<title>Идеи, союзы и споры одиннадцати писателей</title>
+<title>Идеи, союзы и споры десяти писателей</title>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E0736B"/></marker></defs>
 <rect width="1400" height="1060" fill="#161824"/>
 <g fill="none" stroke-width="2.5">
-<path d="M583 94Q543 95 519 105" stroke="#D8B45F" stroke-dasharray="8 6"/>
-<path d="M817 138Q845 150 881 151" stroke="#D8B45F" stroke-dasharray="8 6"/>
-<path d="M309 203Q276 221 232 277" stroke="#D8B45F" stroke-dasharray="8 6"/>
-<path d="M476 845Q421 806 399 800" stroke="#D8B45F" stroke-dasharray="8 6"/>
-<path d="M1207 378Q1204 449 1230 505" stroke="#D8B45F" stroke-dasharray="8 6"/>
-<path d="M1006 799Q979 806 931 840" stroke="#D8B45F" stroke-dasharray="8 6"/>
-<path d="M162 606Q187 678 224 715" stroke="#D8B45F" stroke-dasharray="8 6"/>
-<path d="M990 203Q903 519 864 840" stroke="#D8B45F" stroke-dasharray="8 6"/>
-<path d="M713 138Q806 486 851 840" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M514 151Q555 150 578 140" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M915 203Q586 382 268 510" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M1109 720Q1036 467 1008 208" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M194 510Q405 303 626 143" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M1121 282Q1088 264 1044 208" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M659 873Q700 865 736 872" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M343 816Q398 856 420 862" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M1238 606Q1213 678 1176 715" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M279 282Q312 264 356 208" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M975 863Q1002 856 1050 821" stroke="#E0736B" marker-end="url(#arrow)"/>
+<path d="M583 98Q529 102 493 117" stroke="#D8B45F" stroke-dasharray="8 6"/>
+<path d="M814 138Q858 156 907 160" stroke="#D8B45F" stroke-dasharray="8 6"/>
+<path d="M300 216Q249 251 203 320" stroke="#D8B45F" stroke-dasharray="8 6"/>
+<path d="M586 862Q542 844 493 840" stroke="#D8B45F" stroke-dasharray="8 6"/>
+<path d="M1222 421Q1205 500 1221 574" stroke="#D8B45F" stroke-dasharray="8 6"/>
+<path d="M200 675Q249 749 293 779" stroke="#D8B45F" stroke-dasharray="8 6"/>
+<path d="M488 160Q542 156 578 141" stroke="#E0736B" marker-end="url(#arrow)"/>
+<path d="M950 216Q611 422 282 574" stroke="#E0736B" marker-end="url(#arrow)"/>
+<path d="M1025 784Q1001 500 1025 221" stroke="#E0736B" marker-end="url(#arrow)"/>
+<path d="M208 579Q414 339 639 143" stroke="#E0736B" marker-end="url(#arrow)"/>
+<path d="M1162 325Q1111 291 1065 221" stroke="#E0736B" marker-end="url(#arrow)"/>
+<path d="M485 880Q529 898 578 902" stroke="#E0736B" marker-end="url(#arrow)"/>
+<path d="M1200 675Q1151 749 1107 779" stroke="#E0736B" marker-end="url(#arrow)"/>
+<path d="M238 325Q289 291 335 221" stroke="#E0736B" marker-end="url(#arrow)"/>
 </g>
 <rect x="585" y="44" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
 <text x="700" y="66" font-size="15" fill="#D3C3BC">Достоевский</text>
 <text x="700" y="88" font-size="17" font-weight="700" fill="#FFFFFF">РАСКАЯНИЕ</text>
 <text x="700" y="108" font-size="13" fill="#C9C6D6">Каяться обязан каждый, а</text>
 <text x="700" y="124" font-size="13" fill="#C9C6D6">выдерживают не все</text>
-<rect x="888" y="109" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="1003" y="131" font-size="15" fill="#D3C3BC">Толстой</text>
-<text x="1003" y="153" font-size="17" font-weight="700" fill="#FFFFFF">ОПРОЩЕНИЕ</text>
-<text x="1003" y="173" font-size="13" fill="#C9C6D6">Ничего лишнего, и нечем дышать</text>
-<rect x="1094" y="284" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="1209" y="306" font-size="15" fill="#D3C3BC">Чехов</text>
-<text x="1209" y="328" font-size="17" font-weight="700" fill="#FFFFFF">УПУЩЕННАЯ ЖИЗНЬ</text>
-<text x="1209" y="348" font-size="13" fill="#C9C6D6">Все откладывают</text>
-<rect x="1139" y="512" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="1254" y="534" font-size="15" fill="#D3C3BC">Гончаров</text>
-<text x="1254" y="556" font-size="17" font-weight="700" fill="#FFFFFF">СОН</text>
-<text x="1254" y="576" font-size="13" fill="#C9C6D6">Счастливый сон</text>
-<rect x="1008" y="722" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="1123" y="744" font-size="15" fill="#D3C3BC">Горький</text>
-<text x="1123" y="766" font-size="17" font-weight="700" fill="#FFFFFF">ГОРДЫЙ ЧЕЛОВЕК</text>
-<text x="1123" y="786" font-size="13" fill="#C9C6D6">Слабым нет места</text>
-<rect x="743" y="847" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="858" y="869" font-size="15" fill="#D3C3BC">Платонов</text>
-<text x="858" y="891" font-size="17" font-weight="700" fill="#FFFFFF">УТОПИЯ</text>
-<text x="858" y="911" font-size="13" fill="#C9C6D6">Всё ради будущего</text>
-<rect x="427" y="847" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="542" y="869" font-size="15" fill="#D3C3BC">Пушкин</text>
-<text x="542" y="891" font-size="17" font-weight="700" fill="#FFFFFF">ГАРМОНИЯ</text>
-<text x="542" y="911" font-size="13" fill="#C9C6D6">Гладко, красиво и без надрыва</text>
-<rect x="162" y="722" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="277" y="744" font-size="15" fill="#D3C3BC">Лермонтов</text>
-<text x="277" y="766" font-size="17" font-weight="700" fill="#FFFFFF">ИЗГНАНИЕ</text>
-<text x="277" y="786" font-size="13" fill="#C9C6D6">Все чужие</text>
-<rect x="31" y="512" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="146" y="534" font-size="15" fill="#D3C3BC">Андреев</text>
-<text x="146" y="556" font-size="17" font-weight="700" fill="#FFFFFF">БЕЗУМИЕ</text>
-<text x="146" y="576" font-size="13" fill="#C9C6D6">Красный смех</text>
-<rect x="76" y="284" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="191" y="306" font-size="15" fill="#D3C3BC">Булгаков</text>
-<text x="191" y="328" font-size="17" font-weight="700" fill="#FFFFFF">ТВОРЧЕСТВО</text>
-<text x="191" y="348" font-size="13" fill="#C9C6D6">Каждому по заслугам</text>
-<rect x="282" y="109" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
-<text x="397" y="131" font-size="15" fill="#D3C3BC">Гоголь</text>
-<text x="397" y="153" font-size="17" font-weight="700" fill="#FFFFFF">ИЗНАНКА</text>
-<text x="397" y="173" font-size="13" fill="#C9C6D6">Потустороннее всегда рядом и</text>
-<text x="397" y="189" font-size="13" fill="#C9C6D6">проверяет</text>
+<rect x="914" y="122" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
+<text x="1029" y="144" font-size="15" fill="#D3C3BC">Толстой</text>
+<text x="1029" y="166" font-size="17" font-weight="700" fill="#FFFFFF">ОПРОЩЕНИЕ</text>
+<text x="1029" y="186" font-size="13" fill="#C9C6D6">Ничего лишнего, и нечем дышать</text>
+<rect x="1118" y="327" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
+<text x="1233" y="349" font-size="15" fill="#D3C3BC">Чехов</text>
+<text x="1233" y="371" font-size="17" font-weight="700" fill="#FFFFFF">УПУЩЕННАЯ ЖИЗНЬ</text>
+<text x="1233" y="391" font-size="13" fill="#C9C6D6">Все откладывают</text>
+<rect x="1118" y="581" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
+<text x="1233" y="603" font-size="15" fill="#D3C3BC">Гончаров</text>
+<text x="1233" y="625" font-size="17" font-weight="700" fill="#FFFFFF">СОН</text>
+<text x="1233" y="645" font-size="13" fill="#C9C6D6">Счастливый сон</text>
+<rect x="914" y="786" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
+<text x="1029" y="808" font-size="15" fill="#D3C3BC">Горький</text>
+<text x="1029" y="830" font-size="17" font-weight="700" fill="#FFFFFF">ГОРДЫЙ ЧЕЛОВЕК</text>
+<text x="1029" y="850" font-size="13" fill="#C9C6D6">Слабым нет места</text>
+<rect x="585" y="864" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
+<text x="700" y="886" font-size="15" fill="#D3C3BC">Пушкин</text>
+<text x="700" y="908" font-size="17" font-weight="700" fill="#FFFFFF">ГАРМОНИЯ</text>
+<text x="700" y="928" font-size="13" fill="#C9C6D6">Гладко, красиво и без надрыва</text>
+<rect x="256" y="786" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
+<text x="371" y="808" font-size="15" fill="#D3C3BC">Лермонтов</text>
+<text x="371" y="830" font-size="17" font-weight="700" fill="#FFFFFF">ИЗГНАНИЕ</text>
+<text x="371" y="850" font-size="13" fill="#C9C6D6">Все чужие</text>
+<rect x="52" y="581" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
+<text x="167" y="603" font-size="15" fill="#D3C3BC">Андреев</text>
+<text x="167" y="625" font-size="17" font-weight="700" fill="#FFFFFF">БЕЗУМИЕ</text>
+<text x="167" y="645" font-size="13" fill="#C9C6D6">Красный смех</text>
+<rect x="52" y="327" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
+<text x="167" y="349" font-size="15" fill="#D3C3BC">Булгаков</text>
+<text x="167" y="371" font-size="17" font-weight="700" fill="#FFFFFF">ТВОРЧЕСТВО</text>
+<text x="167" y="391" font-size="13" fill="#C9C6D6">Каждому по заслугам</text>
+<rect x="256" y="122" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
+<text x="371" y="144" font-size="15" fill="#D3C3BC">Гоголь</text>
+<text x="371" y="166" font-size="17" font-weight="700" fill="#FFFFFF">ИЗНАНКА</text>
+<text x="371" y="186" font-size="13" fill="#C9C6D6">Потустороннее всегда рядом и</text>
+<text x="371" y="202" font-size="13" fill="#C9C6D6">проверяет</text>
 <path d="M330 1020h60" stroke="#D8B45F" stroke-width="2.5" stroke-dasharray="8 6"/><text x="402" y="1025" text-anchor="start" font-size="15" fill="#D3C3BC">могут стать союзниками</text><path d="M700 1020h60" stroke="#E0736B" stroke-width="2.5" marker-end="url(#arrow)"/><text x="780" y="1025" text-anchor="start" font-size="15" fill="#D3C3BC">приём спорит с этим писателем</text>
 </svg>
