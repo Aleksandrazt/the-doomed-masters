@@ -599,6 +599,84 @@ public class StoryTests
         int honest, bool slept, int answer, string skill) =>
         Assert.Equal(skill, UltimateAfter("fr_relief", answer, ("fr_true", honest), ("fr_slept", slept)));
 
+    [Theory]
+    [InlineData("yd_fifth", 2, "write_me_in")]
+    [InlineData("yd_fifth", 1, "steady_hand")]
+    [InlineData("wg_choice", 3, "aida_ticket")]
+    [InlineData("wg_choice", 2, "hands_off")]
+    [InlineData("fe_fight", 3, "signature")]
+    [InlineData("fe_fight", 2, "by_the_papers")]
+    [InlineData("mm_fight", 3, "set_free")]
+    [InlineData("mm_fight", 2, "deserts")]
+    public void Книги_Булгакова_кончаются_светло_если_хватило_честных_ходов(string knot, int honest, string skill)
+    {
+        var counter = knot switch { "yd_fifth" => "yd_honest", "wg_choice" => "wg_paid", "fe_fight" => "fe_fixed", _ => "mm_fear" };
+        Assert.Equal(skill, UltimateAfter(knot, 0, (counter, honest)));
+    }
+
+    [Theory]
+    [InlineData("часы", "Лариосик", "Он вышел без пальто.")]
+    [InlineData("пальто", "Мышлаевский", "Он вышел без часов.")]
+    [InlineData("воспоминание", "Николка", "Первый снег он помнил")]
+    [InlineData("имя", "Елена", "Он вышел без пальто и без часов.")]
+    [InlineData("ничего", "никто", "Он вышел без пальто и без часов.")]
+    public void Финал_Белой_гвардии_помнит_за_кого_не_заплатили(string kept, string guest, string ending)
+    {
+        var story = TestData.Story();
+        var (place, said, late, finale) = ("", new HashSet<string>(), new List<string>(), new List<string>());
+        story.CheckpointReached += (knot, _) => place = knot;
+        story.Start("wg_start");
+        for (var step = story.Next(); step is not StoryEnd; step = story.Next())
+        {
+            switch (step)
+            {
+                case StoryChoices { Options: var options }:
+                    // Платим за каждого, кроме одного, и впускаем чужих
+                    var paid = options.ToList().FindIndex(o => o.StartsWith("Отдать", StringComparison.Ordinal));
+                    var isKept = paid >= 0 && options[paid].Contains(kept, StringComparison.Ordinal);
+                    story.Choose(paid < 0 ? 0 : isKept ? 1 - paid : paid);
+                    break;
+                case StoryLine line:
+                    var isLate = place is "wg_offers" or "wg_light";
+                    if (!isLate)
+                    {
+                        said.Add(line.Text);
+                    }
+                    else if (line.Speaker == guest)
+                    {
+                        late.Add(line.Text);
+                    }
+
+                    if (place == "wg_light")
+                    {
+                        finale.Add(line.Text);
+                    }
+
+                    Assert.False(kept == "пальто" && line.Text.Contains("Тепла от пальто", StringComparison.Ordinal));
+                    break;
+            }
+        }
+
+        Assert.Contains(finale, text => text.Contains(ending, StringComparison.Ordinal));
+        // Кто под стеклом, тот ничего нового не скажет. Елену разбудил остывший чай
+        Assert.True(guest == "Елена" || late.All(said.Contains), string.Join("; ", late));
+    }
+
+    [Fact]
+    public void Переход_сразу_в_финал_Белой_гвардии_показывает_всех_живыми()
+    {
+        var story = TestData.Story();
+        story.Start("wg_light");
+        var speakers = new List<string?>();
+        for (var step = story.Next(); step is not StoryEnd; step = story.Next())
+        {
+            speakers.Add((step as StoryLine)?.Speaker);
+        }
+
+        Assert.Contains("Мышлаевский", speakers);
+        Assert.Contains("Лариосик", speakers);
+    }
+
     [Fact]
     public void Вторая_уютная_история_подряд_усыпляет_рулевого()
     {

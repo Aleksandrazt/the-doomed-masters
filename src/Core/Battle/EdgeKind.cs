@@ -62,6 +62,15 @@ public enum EdgeKind
     /// <summary>Игрок угощался: сам он крепче, но и окутали его раньше.</summary>
     Treats,
 
+    /// <summary>Игрок начинает бой со скрытыми ранами.</summary>
+    HiddenWounds,
+
+    /// <summary>В начале боя кнопки подменены чаще.</summary>
+    Misprints,
+
+    /// <summary>О первых уловках жулика игроку подскажут.</summary>
+    Hints,
+
     /// <summary>У противника больше воли, и только.</summary>
     Will,
 }

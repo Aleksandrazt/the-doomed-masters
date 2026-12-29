@@ -471,6 +471,50 @@ public sealed record Skill
 
     public int LayersRest { get; init; }
 
+    /// <summary>Называет болезнью то, что готовит противник: на сколько процентов это слабее и сколько воли ему стоит.</summary>
+    public int DiagnosisPercent { get; init; }
+
+    public int DiagnosisToll { get; init; }
+
+    /// <summary>Какую долю недостающей воли приём возвращает, в процентах.</summary>
+    public int MissingHealPercent { get; init; }
+
+    /// <summary>Сколько ходов печь может гореть и сколько лечит за ход, съедая единицу запаса.</summary>
+    public int StoveTurns { get; init; }
+
+    public int StoveHeal { get; init; }
+
+    /// <summary>Сколько ходов никого нельзя ни ранить, ни вылечить.</summary>
+    public int StillTurns { get; init; }
+
+    /// <summary>Что может оказаться внутри приёма. Тогда <see cref="Damage"/> — самое слабое из возможного.</summary>
+    public IReadOnlyList<Surprise> Surprises { get; init; } = [];
+
+    /// <summary>
+    /// Удар, который ждёт: сначала его зажигают, потом бьют, когда захотят. Каждый ход он сильнее, но не дольше предела.
+    /// </summary>
+    public int ChargeBase { get; init; }
+
+    public int ChargeStep { get; init; }
+
+    public int ChargeLimit { get; init; }
+
+    /// <summary>Повторяет самый сильный удар хозяина за бой, но не сильнее этого; слабее <see cref="Damage"/> не бывает.</summary>
+    public int BestLimit { get; init; }
+
+    /// <summary>Сколько ходов любой удар по хозяину отнимает ровно <see cref="PaperDamage"/>.</summary>
+    public int PaperTurns { get; init; }
+
+    public int PaperDamage { get; init; }
+
+    /// <summary>Противник, у которого осталось не больше такой доли воли, отпущен, и бой выигран.</summary>
+    public int FreesBelow { get; init; }
+
+    /// <summary>Возвращает противнику всё, что хозяин потерял за столько ходов, но не больше предела.</summary>
+    public int ReturnsTurns { get; init; }
+
+    public int ReturnsLimit { get; init; }
+
     /// <summary>Кто говорит реплику приёма, если не сам хозяин.</summary>
     public string? Speaker { get; init; }
 
@@ -478,12 +522,13 @@ public sealed record Skill
     public bool NeedsPick => Choices.Count > 0 || SendTurns > 0 || GivesSkill;
 
     /// <summary>Бьёт ли приём сразу, а не через несколько ходов.</summary>
-    public bool HitsNow => Damage > 0 || DamagePerResource > 0 || CopyPercent > 0 || LostAsDamage > 0;
+    public bool HitsNow => Damage > 0 || DamagePerResource > 0 || CopyPercent > 0 || LostAsDamage > 0
+        || ReturnsTurns > 0;
 
     /// <summary>Нападает ли приём: такой нельзя применить, когда нападать запрещено.</summary>
     public bool IsAttack => HitsNow || LaterDamage > 0;
 
     /// <summary>Лечит ли приём хозяина.</summary>
     public bool IsHealing => Heal > 0 || HealsFully || RegenTurns > 0 || LaterHeal > 0
-        || RecallPercent > 0 || RecallTurns > 0;
+        || RecallPercent > 0 || RecallTurns > 0 || MissingHealPercent > 0 || StoveTurns > 0;
 }

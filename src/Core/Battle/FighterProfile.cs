@@ -257,6 +257,40 @@ public sealed record FighterProfile
     /// <summary>На сколько процентов сильнее действие, которое он посоветовал.</summary>
     public int AdvicePercent { get; init; }
 
+    /// <summary>Черта «Рукописи не горят»: раз за бой ослабленный приём можно тут же повторить даром.</summary>
+    public bool Encores { get; init; }
+
+    /// <summary>На сколько процентов сильнее боец бьёт за каждую рану, которую игрок скрывает; 0 — раны не в счёт.</summary>
+    public int HiddenWoundPercent { get; init; }
+
+    /// <summary>Сколько ран должно открыться, чтобы боец растерялся.</summary>
+    public int StunnedByWounds { get; init; }
+
+    /// <summary>Сколько ран игрок скрывает ещё до боя.</summary>
+    public int StartWounds { get; init; }
+
+    /// <summary>Раз во сколько ходов боец меняет местами две кнопки игрока; 0 — не меняет.</summary>
+    public int MisprintsEvery { get; init; }
+
+    /// <summary>Сколько лишних ходов с подменой будет в начале боя.</summary>
+    public int ExtraMisprints { get; init; }
+
+    /// <summary>Как часто боец жульничает, в процентах, и сколько запаса крадёт.</summary>
+    public int CheatPercent { get; init; }
+
+    public int CheatSteals { get; init; }
+
+    /// <summary>О скольких первых уловках игроку подскажут.</summary>
+    public int HintedCheats { get; init; }
+
+    /// <summary>На сколько сильнее бьёт боец, которого поймали зря.</summary>
+    public int WrongedAnger { get; init; }
+
+    /// <summary>Чем боец себя выдаёт перед уловкой и что делает, когда играет честно.</summary>
+    public IReadOnlyList<string> CheatSigns { get; init; } = [];
+
+    public IReadOnlyList<string> IdleSigns { get; init; } = [];
+
     /// <summary>Подсказка, как с ним драться.</summary>
     public string Hint { get; init; } = "";
 
@@ -305,6 +339,9 @@ public sealed record FighterProfile
         },
         EdgeKind.Treats => this with { Layers = Math.Min(TreatLayers, edge), OpeningGift = TreatWill * edge },
         EdgeKind.FewerTalks => this with { Talks = Math.Max(1, Talks - edge) },
+        EdgeKind.HiddenWounds => this with { StartWounds = edge },
+        EdgeKind.Misprints => this with { ExtraMisprints = edge },
+        EdgeKind.Hints => this with { HintedCheats = edge },
         _ => this,
     };
 

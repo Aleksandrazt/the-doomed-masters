@@ -236,6 +236,22 @@ public sealed record Effects
 
     public int DebtDamage { get; init; }
 
+    /// <summary>Какое действие бойца названо болезнью; null — никакое.</summary>
+    public Diagnosis? Diagnosis { get; init; }
+
+    /// <summary>Сколько ходов ещё может гореть печь и сколько она лечит, пока есть чем топить.</summary>
+    public int StoveTurns { get; init; }
+
+    public int StoveHeal { get; init; }
+
+    /// <summary>Сколько ходов бойца нельзя ни ранить, ни вылечить, зато запас растёт сам.</summary>
+    public int StillTurns { get; init; }
+
+    /// <summary>Сколько ходов любой удар по бойцу отнимает ровно столько, сколько записано.</summary>
+    public int PaperTurns { get; init; }
+
+    public int PaperDamage { get; init; }
+
     /// <summary>Только дурное, готовое перейти к противнику: он отсчитывает сроки с начала своего хода.</summary>
     internal Effects Harm => new()
     {
@@ -349,6 +365,7 @@ public sealed record Effects
         PoisonDamage = 0,
         Blunted = false,
         Habit = null,
+        Diagnosis = null,
     };
 
     /// <summary>Соединяет два набора, оставляя сильнейшее.</summary>
@@ -435,6 +452,12 @@ public sealed record Effects
         DoublePercent = Math.Max(DoublePercent, other.DoublePercent),
         DebtTurns = Math.Max(DebtTurns, other.DebtTurns),
         DebtDamage = DebtDamage + other.DebtDamage,
+        Diagnosis = other.Diagnosis ?? Diagnosis,
+        StoveTurns = Math.Max(StoveTurns, other.StoveTurns),
+        StoveHeal = Math.Max(StoveHeal, other.StoveHeal),
+        StillTurns = Math.Max(StillTurns, other.StillTurns),
+        PaperTurns = Math.Max(PaperTurns, other.PaperTurns),
+        PaperDamage = Math.Max(PaperDamage, other.PaperDamage),
     };
 
     /// <summary>Отсчитывает прошедший ход; закончившееся исчезает.</summary>
@@ -487,5 +510,9 @@ public sealed record Effects
         DoubleTurns = Math.Max(0, DoubleTurns - 1),
         DoublePercent = DoubleTurns > 1 ? DoublePercent : 0,
         DebtTurns = Math.Max(0, DebtTurns - 1),
+        StoveTurns = Math.Max(0, StoveTurns - 1),
+        StoveHeal = StoveTurns > 1 ? StoveHeal : 0,
+        StillTurns = Math.Max(0, StillTurns - 1),
+        PaperTurns = Math.Max(0, PaperTurns - 1),
     };
 }

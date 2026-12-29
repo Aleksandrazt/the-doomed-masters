@@ -77,7 +77,14 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Сколько сундуков ещё закрыто.</summary>
     public int Coffers { get; private set; } = profile.Coffers;
 
+    /// <summary>Сколько ходов луч набирает силу; null, если он не горит.</summary>
+    public int? Charge { get; private set; }
+
+    /// <summary>Самый сильный удар бойца за бой.</summary>
+    public int BestBlow { get; internal set; }
+
     private int _chestLimit;
+    private int _chargeLimit;
 
     // Сколько урона принял сундук, который сейчас открывают
     private int _cofferDamage;
@@ -164,7 +171,9 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     private bool IsFree(Skill skill) => Effects.FreeSkillTurns > 0
         || (Effects.FreePhaseTurns > 0 && !skill.OncePerBattle)
         // Своё из сундука забирают даром
-        || (skill.ChestLimit > 0 && Chest is not null);
+        || (skill.ChestLimit > 0 && Chest is not null)
+        // Зажжённый луч уже оплачен
+        || (skill.ChargeLimit > 0 && Charge is not null);
 
     /// <summary>Хватает ли ресурса, не потрачена ли ульта и не запрещено ли это эффектами.</summary>
     public bool CanUse(Skill skill) =>
@@ -273,6 +282,19 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     {
         (Chest, _chestLimit) = (Math.Min(limit, Resource), limit);
         Resource = 0;
+    }
+
+    /// <summary>Зажигает луч: дальше он копит силу сам.</summary>
+    internal void StartCharge(int limit) => (Charge, _chargeLimit) = (0, limit);
+
+    internal void GrowCharge() => Charge = Charge is { } turns ? Math.Min(_chargeLimit, turns + 1) : null;
+
+    /// <summary>Гасит луч и отвечает, сколько ходов он копился.</summary>
+    internal int SpendCharge()
+    {
+        var turns = Charge ?? 0;
+        Charge = null;
+        return turns;
     }
 
     internal void GrowChest() => Chest = Chest is { } amount ? Math.Min(_chestLimit, amount + 1) : null;
@@ -472,7 +494,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     internal FighterMemory Remember() =>
         new(Will, MaxWill, Resource, Conviction, Effects, _pending, RisesLeft, Secrets, Grown,
             Streak, Drowsiness, Lent, _blowsMet, LostInBattle, Candle, _muted, MissPercent,
-            HealedInBattle, Chest, Coffers, [.. _losses]);
+            HealedInBattle, Chest, Coffers, [.. _losses], Charge, BestBlow);
 
     internal void Return(FighterMemory past)
     {
@@ -484,6 +506,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         MissPercent = past.MissPercent;
         (HealedInBattle, Chest, Coffers) = (past.HealedInBattle, past.Chest, past.Coffers);
         _losses = [.. past.Losses];
+        (Charge, BestBlow) = (past.Charge, past.BestBlow);
         (Guarding, Daze, LosesNextTurn, LostLately) = (false, Daze.None, false, 0);
     }
 
@@ -521,6 +544,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
             Slips = Slips,
             Candle = Candle,
             Chest = Chest,
+            Charge = Charge,
             Anger = Profile.GrowsBy == 0 ? Grown : 0,
             Coffers = Profile.Coffers > 0 ? Coffers : null,
             Aim = Profile.AimsBy > 0 ? 100 - MissPercent : null,
@@ -553,4 +577,6 @@ internal sealed record FighterMemory(
     int HealedInBattle,
     int? Chest,
     int Coffers,
-    IReadOnlyList<int> Losses);
+    IReadOnlyList<int> Losses,
+    int? Charge,
+    int BestBlow);

@@ -156,14 +156,13 @@ public partial class Main : Control
         _isTitle = false;
         story.Restore(_progress.Variables);
 
-        story.CheckpointReached += (reached, variables) =>
-        {
-            _progress.Reach(quest, reached, variables);
-            AutoSave();
-        };
-
         var novel = Open(new NovelScreen(_data, story, _backdrop, _progress.Hero));
         _novel = novel;
+        story.CheckpointReached += (reached, variables) =>
+        {
+            _progress.Reach(quest, reached, variables, novel.IsHeroShown);
+            AutoSave();
+        };
         novel.SkillFound += skill => _progress.Unlock(skill);
         novel.LeftForYard += LeaveToYard;
         // Дальняя дверь не книга: её нельзя пройти, из неё просто возвращаются
@@ -171,7 +170,14 @@ public partial class Main : Control
         novel.EndingReached += () => FinishQuest(quest);
         novel.BattleRequested += request => StartStoryBattle(novel, BattleRequest.Parse(request));
         // Сцену из старого сохранения могли убрать, тогда книга начинается сначала
-        novel.Play(story.Has(knot) ? knot : StartOf(quest));
+        if (story.Has(knot))
+        {
+            novel.Play(knot, _progress.CheckpointOf(quest) == knot && _progress.IsHeroShownIn(quest));
+        }
+        else
+        {
+            novel.Play(StartOf(quest), false);
+        }
     }
 
     private void FinishQuest(string quest)
@@ -188,7 +194,7 @@ public partial class Main : Control
         _backdrop.ShowScene(Route.Yard);
         YardScreen.Decorate(_backdrop, _data, _progress);
         _backdrop.Dim(1);
-        var yard = Open(new YardScreen(_data, _progress));
+        var yard = Open(new YardScreen(_data, _progress, _backdrop));
         yard.MenuChosen += () => OpenMenu(MenuPage.Pause);
         yard.Entered += Enter;
         yard.FarDoorChosen += OpenFarDoor;

@@ -444,5 +444,61 @@
     "dark": "cradle",
     "enemy": "living_robe",
     "scene": "agafya_room"
+  },
+  {
+    "id": "young_doctor",
+    "author": "bulgakov",
+    "name": "Записки юного врача",
+    "start": "yd_start",
+    "phases": [
+      "diagnosis",
+      "steel_throat"
+    ],
+    "light": "write_me_in",
+    "dark": "steady_hand",
+    "enemy": "mirror_doctor",
+    "scene": "doctor_room"
+  },
+  {
+    "id": "white_guard",
+    "author": "bulgakov",
+    "name": "Белая гвардия",
+    "start": "wg_start",
+    "phases": [
+      "inscription",
+      "stove"
+    ],
+    "light": "aida_ticket",
+    "dark": "hands_off",
+    "enemy": "mirror_doctor",
+    "scene": "doctor_room"
+  },
+  {
+    "id": "fatal_eggs",
+    "author": "bulgakov",
+    "name": "Роковые яйца",
+    "start": "fe_start",
+    "phases": [
+      "wrong_crate",
+      "red_ray"
+    ],
+    "light": "signature",
+    "dark": "by_the_papers",
+    "enemy": "misprint",
+    "scene": "ray_cellar"
+  },
+  {
+    "id": "master_and_margarita",
+    "author": "bulgakov",
+    "name": "Мастер и Маргарита",
+    "start": "mm_start",
+    "phases": [
+      "behemoth_trick",
+      "open_window"
+    ],
+    "light": "set_free",
+    "dark": "deserts",
+    "enemy": "behemoth",
+    "scene": "ball_flat"
   }
 ]

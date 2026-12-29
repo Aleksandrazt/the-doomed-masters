@@ -40,7 +40,8 @@ public partial class ShowLayerView : Control
             or ShowKind.Chairs or ShowKind.Train or ShowKind.Abacus or ShowKind.Dial
             or ShowKind.Sisters or ShowKind.Orchard or ShowKind.Mill or ShowKind.Hat
             or ShowKind.Suns or ShowKind.BrokenWings or ShowKind.Crag or ShowKind.Gale
-            or ShowKind.Stove or ShowKind.Divan or ShowKind.Abyss or ShowKind.Wave or ShowKind.Sunrise or ShowKind.Cradle;
+            or ShowKind.Stove or ShowKind.Divan or ShowKind.Abyss or ShowKind.Wave or ShowKind.Sunrise or ShowKind.Cradle
+            or ShowKind.Judge or ShowKind.Reflection;
 
     public override void _Process(double delta)
     {
@@ -404,6 +405,60 @@ public partial class ShowLayerView : Control
                 break;
             case ShowKind.Lilac:
                 DrawLilac();
+                break;
+            case ShowKind.Chart:
+                DrawChart();
+                break;
+            case ShowKind.Throat:
+                DrawThroat();
+                break;
+            case ShowKind.Towel:
+                DrawTowel();
+                break;
+            case ShowKind.Reflection:
+                DrawReflection();
+                break;
+            case ShowKind.Tile:
+                DrawTile();
+                break;
+            case ShowKind.Rope:
+                DrawRope();
+                break;
+            case ShowKind.Crate:
+                DrawCrate();
+                break;
+            case ShowKind.Beam:
+                DrawBeam();
+                break;
+            case ShowKind.Signature:
+                DrawSignature();
+                break;
+            case ShowKind.LongHen:
+                DrawLongHen();
+                break;
+            case ShowKind.Cat:
+                DrawCat();
+                break;
+            case ShowKind.Broom:
+                DrawBroom();
+                break;
+            case ShowKind.MoonRoad:
+                DrawMoonRoad();
+                break;
+            case ShowKind.Judge:
+                DrawJudge();
+                break;
+            case ShowKind.Numbers:
+                DrawNumbers();
+                break;
+            case ShowKind.Letters:
+                DrawLetters();
+                break;
+            case ShowKind.Primus:
+                DrawPrimus();
+                break;
+            case ShowKind.Chandelier:
+                DrawChandelier();
                 break;
             case ShowKind.Wash:
                 DrawRect(new Rect2(Vector2.Zero, Kit.Screen), new Color(_color, 0.62f * _seen));

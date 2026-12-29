@@ -57,6 +57,10 @@ public partial class YardScreen : Control
         ["ordinary_story"] = (new(465, 606), new(590, 366)),
         ["precipice"] = (new(1205, 606), new(1330, 366)),
         ["frigate"] = (new(1565, 606), new(1690, 366)),
+        ["young_doctor"] = (new(345, 606), new(470, 400)),
+        ["white_guard"] = (new(665, 606), new(790, 400)),
+        ["fatal_eggs"] = (new(1005, 606), new(1130, 400)),
+        ["master_and_margarita"] = (new(1325, 606), new(1450, 400)),
     };
 
     private static readonly Dictionary<string, Vector2> FarDoors = new()
@@ -70,6 +74,7 @@ public partial class YardScreen : Control
         ["pushkin"] = new(850, 700),
         ["lermontov"] = new(850, 762),
         ["goncharov"] = new(850, 486),
+        ["bulgakov"] = new(1676, 762),
     };
 
     // Что Толстой решил не выносить во вступлении и где это стоит
@@ -92,10 +97,14 @@ public partial class YardScreen : Control
         ["pushkin"] = (backdrop, _, marks) => backdrop.ShowPassers(marks),
         ["lermontov"] = (backdrop, _, marks) => backdrop.ShowBridges(marks),
         ["goncharov"] = (backdrop, _, marks) => backdrop.ShowRoom(marks, Sofa),
+        ["bulgakov"] = (backdrop, _, marks) => backdrop.ShowPosters(marks),
     };
 
     // Здесь на виду и то, что ещё не пройдено
-    private static readonly HashSet<string> ShowsAll = ["chekhov", "pushkin", "lermontov", "goncharov"];
+    private static readonly HashSet<string> ShowsAll = ["chekhov", "pushkin", "lermontov", "goncharov", "bulgakov"];
+
+    // Здесь двери привязаны к своим отметкам и плывут вместе с фоном, иначе видно, что они разъехались
+    private static readonly HashSet<string> DoorsDrift = ["goncharov", "bulgakov"];
 
     // Кто живёт в самом мире и ждёт у дверей
     private static readonly Dictionary<string, Action<YardScreen>> Dwellers = new()
@@ -106,11 +115,13 @@ public partial class YardScreen : Control
 
     private readonly GameData _data;
     private readonly RouteProgress _progress;
+    private readonly Backdrop _backdrop;
+    private readonly Dictionary<string, Button> _doors = [];
     private Label _words = null!;
     private Control _choices = null!;
 
-    public YardScreen(GameData data, RouteProgress progress) =>
-        (_data, _progress) = (data, progress);
+    public YardScreen(GameData data, RouteProgress progress, Backdrop backdrop) =>
+        (_data, _progress, _backdrop) = (data, progress, backdrop);
 
     [Signal]
     public delegate void EnteredEventHandler(string quest);
@@ -163,9 +174,10 @@ public partial class YardScreen : Control
         foreach (var quest in Quests)
         {
             var place = Places[quest.Id].Door;
-            Kit.Button(_data.Text($"yard.{quest.Id}") + Mark(quest), () => Knock(quest), 24)
-                .At(place.X, place.Y, 250, 116).In(this)
-                .Modulate = _progress.IsFinished(quest.Id) ? Quiet : Colors.White;
+            var door = Kit.Button(_data.Text($"yard.{quest.Id}") + Mark(quest), () => Knock(quest), 24)
+                .At(place.X, place.Y, 250, 116).In(this);
+            door.Modulate = _progress.IsFinished(quest.Id) ? Quiet : Colors.White;
+            _doors[quest.Id] = door;
         }
 
         var far = FarDoors[_progress.Hero];
@@ -179,6 +191,20 @@ public partial class YardScreen : Control
         }
 
         Greet();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!DoorsDrift.Contains(_progress.Hero))
+        {
+            return;
+        }
+
+        foreach (var (quest, door) in _doors)
+        {
+            var place = Places[quest];
+            door.Position = _backdrop.OnScreen(place.Mark) + place.Door - place.Mark;
+        }
     }
 
     /// <summary>На набережной говорят прохожие, а клякса ходит следом по краю таблички.</summary>

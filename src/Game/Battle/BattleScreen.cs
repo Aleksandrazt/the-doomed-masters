@@ -119,6 +119,17 @@ public partial class BattleScreen : Control
         [BattleEventKind.Unwrapped] = ("battle.pop.unwrapped", Kit.Gold),
         [BattleEventKind.AdviceTaken] = ("battle.pop.advice_taken", Kit.Faded),
         [BattleEventKind.AdviceRefused] = ("battle.pop.advice_refused", Kit.Gold),
+        [BattleEventKind.Diagnosed] = ("battle.pop.diagnosed", Kit.Gold),
+        [BattleEventKind.DiagnosisProved] = ("battle.pop.diagnosis_proved", Kit.Gold),
+        [BattleEventKind.StoveOut] = ("battle.pop.stove_out", Kit.Faded),
+        [BattleEventKind.RayLit] = ("battle.pop.ray_lit", Kit.Blood),
+        [BattleEventKind.Freed] = ("battle.pop.freed", Kit.Gold),
+        [BattleEventKind.EncoreOffered] = ("battle.pop.encore", Kit.Gold),
+        [BattleEventKind.WoundHidden] = ("battle.pop.wound_hidden", Kit.Faded),
+        [BattleEventKind.Confessed] = ("battle.pop.confessed", Kit.Gold),
+        [BattleEventKind.Misprinted] = ("battle.pop.misprinted", Kit.Blood),
+        [BattleEventKind.Caught] = ("battle.pop.caught", Kit.Gold),
+        [BattleEventKind.CatchFailed] = ("battle.pop.catch_failed", Kit.Blood),
     };
 
     private static readonly Dictionary<BattleEventKind, string> Sounds = new()
@@ -197,6 +208,17 @@ public partial class BattleScreen : Control
         [BattleEventKind.Unwrapped] = "weakness",
         [BattleEventKind.AdviceTaken] = "tick",
         [BattleEventKind.AdviceRefused] = "choice",
+        [BattleEventKind.Diagnosed] = "choice",
+        [BattleEventKind.DiagnosisProved] = "strike",
+        [BattleEventKind.StoveOut] = "tick",
+        [BattleEventKind.CrateOpened] = "axe",
+        [BattleEventKind.RayLit] = "bell",
+        [BattleEventKind.Freed] = "bell",
+        [BattleEventKind.EncoreOffered] = "choice",
+        [BattleEventKind.Confessed] = "weakness",
+        [BattleEventKind.Misprinted] = "tick",
+        [BattleEventKind.Caught] = "weakness",
+        [BattleEventKind.CatchFailed] = "tick",
     };
 
     // Какая реплика противника отвечает на событие
@@ -387,6 +409,9 @@ public partial class BattleScreen : Control
                 ShowModal("battle.lastword", _data.Text("battle.lastword.about"),
                     ("battle.argue", ActionKind.Argue), ("battle.speak", ActionKind.Speak));
                 break;
+            case BattlePhase.Encore:
+                OfferEncore();
+                break;
             case BattlePhase.FinalChoice:
                 ShowModal("battle.lastword", _duel.Enemy.Profile.Plead,
                     ("battle.spare", ActionKind.Spare), ("battle.finish", ActionKind.Finish));
@@ -424,7 +449,7 @@ public partial class BattleScreen : Control
             _ when _duel.Advice is { } advice => string.Format(
                 _data.Text("battle.rule.advice"), AdviceName(advice), _duel.Enemy.Profile.AdvicePercent,
                 _duel.Rightness, _duel.Enemy.Profile.RightnessLimit),
-            _ => "",
+            _ => InkRule(),
         };
         _rulePlate.Visible = _rule.Text.Length > 0;
     }
@@ -529,6 +554,10 @@ public partial class BattleScreen : Control
                 var read = _buttons[^1];
                 read.MouseEntered += () => _about.Text = _data.Text("battle.read.about.liar");
             }
+            else if (_duel.Enemy.Profile.MisprintsEvery > 0)
+            {
+                _buttons[^1].MouseEntered += () => _about.Text = _data.Text("battle.read.about.misprint");
+            }
         }
 
         DrawTabs();
@@ -538,8 +567,8 @@ public partial class BattleScreen : Control
         const float width = 484;
         foreach (var (index, skill) in skills.Index())
         {
-            var title = $"{_buttons.Count + 1}. {skill.Name}. {SkillPrice(skill)}\n{skill.Short}";
-            AddButton(title, SkillAbout(skill), new PlayerAction(ActionKind.Skill, skill.Id), 25)
+            var action = new PlayerAction(ActionKind.Skill, skill.Id);
+            AddButton(SkillTitle(skill), TrueAbout(action), action, 25)
                 .At(left + index * (width + 14), 876, width, 104);
         }
 
@@ -550,11 +579,13 @@ public partial class BattleScreen : Control
         }
 
         DrawHelpers();
+        DrawInkAnswer();
 
         void Add(string key, ActionKind kind)
         {
-            AddButton($"{_buttons.Count + 1}. {_data.Text(key)}", Own($"{key}.about"),
-                new PlayerAction(kind), 28).At(50, y, 316, 74);
+            var action = new PlayerAction(kind);
+            AddButton($"{_buttons.Count + 1}. {PrintedName(action, _data.Text(key))}{PriceBehind(action)}", TrueAbout(action), action, 28)
+                .At(50, y, 316, 74);
             y += 82;
         }
     }
@@ -593,7 +624,7 @@ public partial class BattleScreen : Control
     private Button AddButton(string title, string about, PlayerAction action, int size)
     {
         var button = Kit.Button(title, () => Choose(action), size).In(_actions);
-        button.Disabled = !_duel.CanAct(action);
+        button.Disabled = !_duel.CanAct(_duel.Behind(action));
         button.MouseEntered += () => _about.Text = about;
         button.MouseExited += () => _about.Text = "";
         _buttons.Add(button);
@@ -687,6 +718,8 @@ public partial class BattleScreen : Control
             ? _data.Text("battle.skill.taken")
         : _duel.Player.HasSpent(skill)
             ? _data.Text("battle.skill.spent")
+        : skill.ChargeLimit > 0 && _duel.Player.Charge is { } charge
+            ? string.Format(_data.Text("battle.skill.ray"), skill.ChargeBase + (charge * skill.ChargeStep))
         : skill.ChestLimit > 0 && _duel.Player.Chest is { } kept
             ? string.Format(_data.Text("battle.skill.chest"), kept)
         : skill.DamagePerResource > 0
@@ -712,7 +745,7 @@ public partial class BattleScreen : Control
         }
 
         if (skill.WoundAsDamage > 0 || skill.PlayedDamage > 0 || skill.LostAsDamage > 0 || skill.HealedLimit > 0
-            || skill.TurnDamage > 0)
+            || skill.TurnDamage > 0 || skill.BestLimit > 0 || skill.ReturnsTurns > 0)
         {
             return " " + string.Format(
                 _data.Text("battle.skill.hits"), skill.Damage + _duel.MemoryDamage(Side.Player, skill));
@@ -826,7 +859,7 @@ public partial class BattleScreen : Control
         ClearActions();
         _modal.Visible = false;
         ShowIntent("", []);
-        foreach (var happened in _duel.Act(action))
+        foreach (var happened in _duel.Press(action))
         {
             await Show(happened);
             // Пока шла пауза, игрок мог выйти в меню
@@ -855,6 +888,7 @@ public partial class BattleScreen : Control
             Pop(happened.Subject, string.Format(Own(popup.Text), happened.Amount), popup.Color, 38);
         }
 
+        PopCrate(happened);
         var spoke = Speak(happened);
         var quiet = happened.Kind is BattleEventKind.TurnStarted or BattleEventKind.Finished;
         var pause = spoke ? SpeechPause : quiet ? 0.05 : ShortPause;
@@ -903,7 +937,8 @@ public partial class BattleScreen : Control
                 or BattleEventKind.Idled or BattleEventKind.Shared or BattleEventKind.MaxWillCut
                 or BattleEventKind.WillDropped or BattleEventKind.Foreseen or BattleEventKind.CandleBurned
                 or BattleEventKind.WoundBled or BattleEventKind.Poisoned or BattleEventKind.Dragged
-                or BattleEventKind.LightningStruck or BattleEventKind.BurntOut or BattleEventKind.DebtCame:
+                or BattleEventKind.LightningStruck or BattleEventKind.BurntOut or BattleEventKind.DebtCame
+                or BattleEventKind.DiagnosisProved:
                 portrait.Shake(new Color(1.8f, 0.5f, 0.5f));
                 Pop(happened.Subject, $"-{happened.Amount}", Kit.Blood.Lightened(0.25f), 72);
                 break;

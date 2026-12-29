@@ -20,6 +20,18 @@ public enum ActionKind
     /// <summary>Отпустить схваченного.</summary>
     Release,
 
+    /// <summary>Признаться в скрытых ранах.</summary>
+    Confess,
+
+    /// <summary>Поймать жулика за лапу.</summary>
+    Catch,
+
+    /// <summary>Повторить ослабленный приём.</summary>
+    Again,
+
+    /// <summary>Приберечь повтор на потом.</summary>
+    Keep,
+
     Argue,
     Speak,
     Spare,

@@ -6,6 +6,10 @@ public enum BattlePhase
     PlayerTurn,
     LastWord,
     FinalChoice,
+
+    /// <summary>Ослабленный приём можно повторить даром или приберечь повтор.</summary>
+    Encore,
+
     Over,
 }
 
@@ -79,10 +83,13 @@ public sealed partial class Duel
         GiftsLeft = enemy.Gifts;
         Player.Hurt(enemy.OpeningToll);
         Flight = enemy.HoldTurns > 0 ? Flight.Air : Flight.None;
+        (HiddenWounds, _hintsLeft) = (enemy.StartWounds, enemy.HintedCheats);
         Remember();
         PlanFirst();
         Foresee();
         Advise();
+        SwapButtons();
+        PlotCheat();
     }
 
     public Fighter Player { get; }
@@ -111,7 +118,8 @@ public sealed partial class Duel
             Player.CanStrike && Player.Effects.TruceTurns == 0,
         (BattlePhase.PlayerTurn, ActionKind.Read) =>
             Player.Effects is { GuardOnlyTurns: 0, StrikeOnlyTurns: 0 } && !Enemy.Profile.Untouchable
-            && (!WeaknessKnown || !ResistanceKnown || Enemy.Profile.LiePercent > 0),
+            && (!WeaknessKnown || !ResistanceKnown || Enemy.Profile.LiePercent > 0
+                || Enemy.Profile.MisprintsEvery > 0),
         (BattlePhase.PlayerTurn, ActionKind.Look) => Enemy.Profile.EnduresFor > 0,
         (BattlePhase.PlayerTurn, ActionKind.Talk) => Enemy.Profile.Talks > 0,
         (BattlePhase.PlayerTurn, ActionKind.Skill) =>
@@ -123,6 +131,9 @@ public sealed partial class Duel
             && CanPick(action, _skills[id]),
         (BattlePhase.PlayerTurn, ActionKind.Grab) => Flight == Flight.Grounded,
         (BattlePhase.PlayerTurn, ActionKind.Release) => Flight == Flight.Held,
+        (BattlePhase.PlayerTurn, ActionKind.Confess) => CanConfess,
+        (BattlePhase.PlayerTurn, ActionKind.Catch) => Enemy.Profile.CheatPercent > 0,
+        (BattlePhase.Encore, ActionKind.Again or ActionKind.Keep) => true,
         (BattlePhase.LastWord, ActionKind.Argue or ActionKind.Speak) => true,
         (BattlePhase.FinalChoice, ActionKind.Spare or ActionKind.Finish) => true,
         _ => false,
@@ -142,6 +153,9 @@ public sealed partial class Duel
             case BattlePhase.LastWord:
                 TakeLastWord(action.Kind);
                 break;
+            case BattlePhase.Encore:
+                TakeEncore(action.Kind);
+                break;
             case BattlePhase.FinalChoice:
                 Finish(action.Kind == ActionKind.Spare
                     ? BattleOutcome.Spared
@@ -159,6 +173,7 @@ public sealed partial class Duel
     {
         var hitWeakness = false;
         _lastAction = action;
+        (_encore, Swap) = (null, null);
         _isForeseen = _foreseen == action;
         _hasAttacked |= IsAttack(action);
         Heed(action);
@@ -188,6 +203,12 @@ public sealed partial class Duel
             case ActionKind.Talk:
                 Talk();
                 break;
+            case ActionKind.Confess:
+                Confess();
+                break;
+            case ActionKind.Catch:
+                Catch();
+                break;
             case ActionKind.Grab:
                 Grab();
                 break;
@@ -203,11 +224,17 @@ public sealed partial class Duel
             return;
         }
 
-        if (Phase == BattlePhase.Over || CheckEnd() || OfferLastWord())
+        if (Phase == BattlePhase.Over || CheckEnd() || OfferLastWord() || OfferEncore(hitWeakness))
         {
             return;
         }
 
+        EndAction(hitWeakness);
+    }
+
+    /// <summary>Действие сделано: либо у игрока есть ещё одно, либо ходит противник.</summary>
+    private void EndAction(bool hitWeakness)
+    {
         if (hitWeakness && !_extraActionUsed)
         {
             _extraActionUsed = true;
@@ -286,6 +313,11 @@ public sealed partial class Duel
             return;
         }
 
+        if (!MeetDiagnosis())
+        {
+            return;
+        }
+
         var guardedLastTurn = false;
         switch (EnemyIntent)
         {
@@ -313,6 +345,8 @@ public sealed partial class Duel
                 break;
         }
 
+        _isDiagnosed = false;
+        PlayCheat();
         SufferIdleness(Side.Enemy, IsAttack(EnemyIntent));
         if (CheckEnd() || !PayDebt(Side.Enemy))
         {
@@ -361,6 +395,8 @@ public sealed partial class Duel
         Remember();
         Ask();
         Advise();
+        SwapButtons();
+        PlotCheat();
         Add(BattleEventKind.TurnStarted, Side.Player);
         if (Player.Effects.PuppetTurns > 0)
         {
@@ -388,6 +424,7 @@ public sealed partial class Duel
         Player.CountLossesAnew();
         Player.TickMuted();
         Player.GrowChest();
+        Player.GrowCharge();
         if (!Endure(Side.Player) || !MeetPending(Side.Player) || !BurnCandle() || !StrikeLightning())
         {
             return false;
@@ -422,6 +459,7 @@ public sealed partial class Duel
             Restore(side, effects.RegenAmount);
         }
 
+        FeedStove(side, effects);
         if (effects.SpringHeal > 0 && fighter.Will > 0)
         {
             Restore(side, effects.SpringHeal);
@@ -434,6 +472,7 @@ public sealed partial class Duel
     {
         // Кто врёт о намерении, того чтение раскрывает на следующий ход
         _readsNextIntent = Enemy.Profile.LiePercent > 0;
+        SeeClearly();
         if (WeaknessKnown && ResistanceKnown)
         {
             return;

@@ -1,4 +1,4 @@
-// Руты Достоевского, Гоголя, Толстого, Горького, Андреева, Чехова, Пушкина, Лермонтова и Гончарова. Все тексты — ЧЕРНОВИК.
+// Руты Достоевского, Гоголя, Толстого, Горького, Андреева, Чехова, Пушкина, Лермонтова, Гончарова и Булгакова. Все тексты — ЧЕРНОВИК.
 //
 // Как править:
 //   Имя: слова         — реплика персонажа (имена перечислены в characters.json)
@@ -196,6 +196,35 @@ VAR fr_asked = 0
 VAR fr_hour = 1
 VAR fr_end = 0
 
+// Булгаков: сколько раз он сжёг рукопись ещё раз
+VAR bu_burned = 0
+
+// «Записки юного врача»: честные и гладкие записи о враче и кто перехватил крючок. yd_end — исход: 1 светло, 2 темно
+VAR yd_honest = 0
+VAR yd_smooth = 0
+VAR yd_hook = false
+VAR yd_end = 0
+
+// «Белая гвардия»: за скольких заплачено и кто вернулся живым
+VAR wg_paid = 0
+VAR wg_lario = false
+VAR wg_vik = false
+VAR wg_nik = false
+VAR wg_lena = false
+VAR wg_end = 0
+
+// «Роковые яйца»: сколько ошибок поправили и сколько пропустили, поправлены ли отчёт и заметка
+VAR fe_fixed = 0
+VAR fe_missed = 0
+VAR fe_guard = false
+VAR fe_news = false
+VAR fe_end = 0
+
+// «Мастер и Маргарита»: сколько записей о вине и сколько о страхе
+VAR mm_guilt = 0
+VAR mm_fear = 0
+VAR mm_end = 0
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -244,3 +273,8 @@ INCLUDE story/oblomov.ink
 INCLUDE story/ordinary_story.ink
 INCLUDE story/precipice.ink
 INCLUDE story/frigate.ink
+INCLUDE story/bulgakov.ink
+INCLUDE story/young_doctor.ink
+INCLUDE story/white_guard.ink
+INCLUDE story/fatal_eggs.ink
+INCLUDE story/master.ink
