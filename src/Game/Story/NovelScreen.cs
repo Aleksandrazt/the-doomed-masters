@@ -97,6 +97,9 @@ public partial class NovelScreen : Control
         _choices = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
         _title = Kit.Text("", 60, Kit.Paper, Kit.Bold, HorizontalAlignment.Center)
             .At(0, 90, Kit.Screen.X, 90).In(this);
+        // Название появляется и на ярком фоне, поэтому буквы обведены тёмным
+        _title.AddThemeColorOverride("font_outline_color", Kit.Ink);
+        _title.AddThemeConstantOverride("outline_size", 18);
         _title.Modulate = Colors.Transparent;
         _notice = Kit.Text("", 26, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
             .At(260, 20, 1400, 160).In(this);

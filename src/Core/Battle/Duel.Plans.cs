@@ -35,8 +35,10 @@ public sealed partial class Duel
     {
         EnemyIntent = Enemy.Effects.SilentTurns > 1 ? LostHabit
             : Player.Effects.TruceTurns > 1 ? WaitHabit
+            : EnemySleepsNext ? LostHabit
             : Enemy.Effects.Habit is { } habit ? IsPossible(habit, false) ? habit : LastResort
             : Enemy.Profile.EchoPercent > 0 ? Repeat(guardedLastTurn)
+            : LoomingAnswer is { } looming && IsPossible(looming, false) ? looming
             : AnswersGuard ? Enemy.Profile.GuardAnswer!
             : FollowsScript ? FollowScript()
             : NextIntent(guardedLastTurn);

@@ -38,6 +38,7 @@ public sealed partial class Duel
         var healed = Math.Min(skill.HealedLimit, Of(Other(side)).HealedInBattle);
         return Math.Min(skill.WoundLimit, wound) + Math.Min(skill.PlayedLimit, played)
             + Math.Min(skill.LostLimit, lost)
+            + Math.Min(skill.TurnLimit, (_turn - 1) * skill.TurnDamage)
             // Вылеченное не прибавляется к удару, а становится им, если его набралось больше
             + Math.Max(0, healed - skill.Damage);
     }

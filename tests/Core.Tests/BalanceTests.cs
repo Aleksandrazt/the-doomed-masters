@@ -274,6 +274,53 @@ public class BalanceTests(ITestOutputHelper output)
         Assert.InRange(turns, 5, 24);
     }
 
+    public static TheoryData<string, string[], int> GoncharovBosses() => new()
+    {
+        { "living_robe", ["robe", "oblomovism"], 0 },
+        { "living_robe", ["robe", "oblomovism"], 1 },
+        { "living_robe", ["robe", "oblomovism"], 4 },
+        { "living_robe", ["nephew", "uncle", "read_aloud", "precipice", "grandmother", "me_too", "robe", "oblomovism"], 0 },
+        { "living_robe", ["nephew", "uncle", "all_me", "precipice", "grandmother", "all_fine", "robe", "oblomovism"], 2 },
+        { "living_robe", ["jug", "fresh_wind", "get_up", "robe", "oblomovism"], 2 },
+        { "living_robe", ["jug", "fresh_wind", "cradle", "robe", "oblomovism"], 0 },
+        { "living_robe", ["jug", "fresh_wind", "get_up"], 0 },
+        { "living_robe", ["jug", "fresh_wind", "cradle"], 0 },
+        { "living_robe", ["robe", "oblomovism", "sit_by"], 0 },
+        { "living_robe", ["robe", "oblomovism", "oblomov_dream"], 0 },
+        { "pyotr", ["nephew", "uncle"], 0 },
+        { "pyotr", ["nephew", "uncle", "read_aloud"], 0 },
+        { "pyotr", ["nephew", "uncle", "all_me"], 0 },
+        { "pyotr", ["precipice", "grandmother", "me_too"], 0 },
+        { "pyotr", ["precipice", "grandmother", "all_fine"], 0 },
+        { "pyotr", ["robe", "oblomovism", "sit_by", "nephew", "uncle"], 0 },
+        { "pyotr", ["robe", "oblomovism", "oblomov_dream", "jug", "fresh_wind", "get_up", "nephew", "uncle"], 0 },
+        { "pyotr", ["robe", "oblomovism", "sit_by", "precipice", "grandmother", "me_too", "jug", "fresh_wind", "cradle", "nephew", "uncle"], 0 },
+        { "pyotr", ["robe", "oblomovism", "sit_by", "precipice", "grandmother", "all_fine", "jug", "fresh_wind", "get_up", "nephew", "uncle", "read_aloud"], 0 },
+        { "living_robe", ["robe", "oblomovism", "sit_by", "precipice", "grandmother", "me_too", "jug", "fresh_wind", "cradle", "nephew", "uncle", "read_aloud"], 0 },
+    };
+
+    [Theory]
+    [MemberData(nameof(GoncharovBosses))]
+    public void Боссов_Гончарова_побеждают_умом_при_любых_угощениях(string enemy, string[] skills, int edge)
+    {
+        var (strikes, _) = Play(enemy, skills, 0, d => d.CanAct(Strike) ? Strike : Guard, edge);
+        var (careful, turns) = Play(enemy, skills, 0, Sleepy, edge);
+        output.WriteLine($"удары {strikes}, с умом {careful}, ходов {turns}");
+        Assert.True(strikes <= 15, $"одними ударами {strikes}%");
+        Assert.InRange(careful, 70, 100);
+        Assert.InRange(turns, 4.5, 24);
+    }
+
+    [Theory]
+    [InlineData("living_robe", 0)]
+    [InlineData("living_robe", 4)]
+    [InlineData("pyotr", 0)]
+    public void Боссов_Гончарова_нельзя_победить_одной_защитой(string enemy, int edge)
+    {
+        var (wins, _) = Play(enemy, ["robe", "oblomovism"], 2, _ => Guard, edge);
+        Assert.True(wins <= 15, $"одной защитой {wins}%");
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(4)]
@@ -659,6 +706,71 @@ public class BalanceTests(ITestOutputHelper output)
             worth += s.SpringHeal > 0 && enemy.Will > 35 ? 40 : 0;
             worth += s.LightningDamage > 0 && enemy.Will > 30 && hero.Will > 40 ? 45 : 0;
             return worth - (s.LostAsDamage > 0 && s.OncePerBattle && damage < 40 && enemy.Will > damage ? 40 : 0);
+        }
+    }
+
+    /// <summary>
+    /// Гончаров ждёт: снимает слои, пока халат не сжал, слушает дядю через раз, стойки чередует,
+    /// а тяжёлый удар встречает закрывшись или откладывает.
+    /// </summary>
+    private static PlayerAction Sleepy(Duel duel)
+    {
+        var (hero, enemy) = (duel.Player, duel.Enemy);
+        var planned = TestData.Game.Skills.GetValueOrDefault(duel.EnemyIntent);
+        var incoming = duel.EnemyIntent == Duel.StrikeHabit ? enemy.Profile.StrikeDamage
+            : planned is { Damage: > 0 } ? planned.Damage * planned.Hits : 0.0;
+        incoming += enemy.Pending.Where(l => l.Turns == 1).Sum(l => l.Damage);
+        incoming *= (100 + (hero.Effects.Stance?.Taken ?? 0)) / 100.0;
+        var lost = hero.MaxWill - hero.Will;
+        var (olga, agafya) = (new PlayerAction(ActionKind.Skill, "call_olga"), new PlayerAction(ActionKind.Skill, "call_agafya"));
+        if (hero.Layers >= 3 && duel.CanAct(agafya))
+        {
+            return agafya;
+        }
+
+        if (hero.Layers == 4 && hero.Will > 40 && duel.CanAct(olga))
+        {
+            return olga;
+        }
+
+        return hero.Profile.Skills.Select(id => TestData.Game.Skills[id])
+            .Select(s => (Action: new PlayerAction(ActionKind.Skill, s.Id), Worth: Worth(s) - (hero.CostOf(s) * 2.5)))
+            .Append((Action: Strike, Worth: Blow(hero.Profile.StrikeDamage) + 2.5))
+            .Append((Action: Guard, Worth: (incoming * 0.5) + 2.5 + (planned is { Damage: > 0 } ? 3 : 0)
+                - (hero.Effects.IdleTurns > 0 ? hero.Effects.IdleDamage : 0)))
+            .Where(a => duel.CanAct(a.Action))
+            .MaxBy(a => a.Worth + Heeded(a.Action)).Action;
+
+        // Послушаться выгодно, пока он не оказался прав трижды
+        double Heeded(PlayerAction action) => duel.Advice is not { } advice ? 0
+            : advice.Kind != action.Kind || (action.SkillId is { } id && TestData.Game.Skills[id].Theme != advice.Theme)
+                ? duel.Rightness * 2
+                : duel.Rightness == 3 ? -8 : 4;
+
+        double Blow(double damage) => Math.Min(enemy.Will + 5,
+            damage * (enemy.Guarding ? 0.5 : 1) * (100 + hero.Bonus) / 100 * (hero.Effects.DoubleTurns > 0 ? 1.6 : 1));
+
+        double Worth(Skill s)
+        {
+            var hitsWeakness = s.Theme == enemy.Profile.Weakness && !enemy.Guarding;
+            var damage = (s.Damage * s.Hits) + duel.MemoryDamage(Side.Player, s);
+            var worth = damage > 0
+                ? Blow(damage * (hitsWeakness ? 1.5 : s.Theme == enemy.Profile.Resistance ? 0.5 : 1)) + (hitsWeakness ? 12 : 0) : 0;
+            worth += hitsWeakness ? Math.Min(hero.Layers, s.Hits) * 5 : 0;
+            var heal = s.HealsFully ? lost * 0.6 : hero.WillPercent < s.NeedyBelow ? s.NeedyHeal : s.Heal;
+            worth += Math.Min(lost, heal);
+            worth += s.Absorbs > 0 && hero.Effects.Absorb == 0 ? Math.Min(15, incoming) * 0.7 : 0;
+            worth += s.Postpones ? incoming * 0.6 : 0;
+            worth += s.SilentTurns > 0 ? (incoming * 2) - 10 + (s.LaterDamage * 0.9) + (s.FreeSkillTurns > 0 && hero.Profile.Skills.Any(id => TestData.Game.Skills[id].HitsNow) ? 20 : -20) : 0;
+            worth += s.Stance is { } stance && !(hero.Effects.Stance is { IsLasting: true })
+                ? stance.IsLasting ? enemy.Will > 40 ? 45 : 0
+                    : hero.Effects.Stance is { } old && old.Name != s.Name ? 5 : 0
+                : 0;
+            worth += s.DoubleTurns > 0 ? 12 : 0;
+            worth += s.SharesWill > 0 ? Math.Clamp((enemy.Will - hero.Will) / 2, -45, 45) * 1.6 : 0;
+            worth += s.Gives > 0 && hero.Resource < 4 ? s.Gives * 3 : 0;
+            worth += s.Cradles && enemy.Will > 50 ? 35 : 0;
+            return worth;
         }
     }
 

@@ -102,7 +102,9 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         + (Effects.BurnTurns > 0 ? Effects.BurnPercent : 0)
         + (Profile.ExilePercent * (Profile.Conviction - Conviction))
         + (Profile.WoundedPercent * (100 - WillPercent) / 100)
-        - Effects.SoftPercent;
+        + (Effects.Stance?.Power ?? 0)
+        - Effects.SoftPercent
+        - (Layers * LayerSoftens);
 
     /// <summary>Ранен так, что бьёт дважды.</summary>
     public bool Frenzied => WillPercent < Profile.FrenzyBelow;
@@ -112,6 +114,33 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     /// <summary>Что боец сделал в прошлый раз.</summary>
     internal string? LastAct => _lastAct;
+
+    /// <summary>Сколько слоёв халата на бойце.</summary>
+    public int Layers { get; internal set; }
+
+    /// <summary>На сколько процентов каждый слой ослабляет его удары.</summary>
+    internal int LayerSoftens { get; init; }
+
+    /// <summary>Подремал ли боец: следующий удар по нему слабее.</summary>
+    public bool Napping { get; private set; }
+
+    // Дремал ли он уже в прошлый ход
+    private bool _hasNapped;
+
+    /// <summary>Кто в свой ход не нападал, тот успел подремать. Два хода подряд это не выходит.</summary>
+    internal void Nap(bool attacked)
+    {
+        _hasNapped = !attacked && !_hasNapped && Profile.NapPercent > 0;
+        Napping |= _hasNapped;
+    }
+
+    /// <summary>Удар будит. Возвращает, на сколько процентов он из-за дремоты слабее.</summary>
+    internal int WakeFromNap()
+    {
+        var percent = Napping ? Profile.NapPercent : 0;
+        Napping = false;
+        return percent;
+    }
 
     // Сколько ходов черта «Непротивление» ещё отдыхает
     private int _nonResistanceRest;
@@ -179,7 +208,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
 
     /// <summary>Последняя потраченная ульта другой книги, которую ещё можно вернуть.</summary>
     public string? LastUltimate(string ownBook, IReadOnlyDictionary<string, Skill> skills) =>
-        _spentUltimates.LastOrDefault(id => skills[id].Book != ownBook && !_gone.Contains(id));
+        _spentUltimates.LastOrDefault(id =>
+            Profile.Skills.Contains(id) && skills[id].Book != ownBook && !_gone.Contains(id));
 
     /// <summary>Возвращает последнюю потраченную ульту другой книги; null, если возвращать нечего.</summary>
     internal string? ReturnUltimate(string ownBook, IReadOnlyDictionary<string, Skill> skills)
@@ -368,7 +398,12 @@ public sealed class Fighter(FighterProfile profile, int startResource)
         return [.. moved[true]];
     }
 
-    internal void Gain(int amount) => Resource = Math.Clamp(Resource + amount, 0, MaxResource);
+    internal void Gain(int amount)
+    {
+        // Пока за двоих работает двойник, запас не растёт
+        amount = Effects.DoubleTurns > 0 ? Math.Min(0, amount) : amount;
+        Resource = Math.Clamp(Resource + amount, 0, MaxResource);
+    }
 
     internal void DropResource() => Resource = 0;
 
@@ -491,6 +526,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
             Aim = Profile.AimsBy > 0 ? 100 - MissPercent : null,
             Frenzied = Frenzied,
             Repeats = Repeats,
+            Napping = Napping,
+            Layers = Layers,
         };
 }
 

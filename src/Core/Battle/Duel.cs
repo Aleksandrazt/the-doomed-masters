@@ -64,7 +64,11 @@ public sealed partial class Duel
         _skills = skills;
         _random = random;
         _dream = player.Skills.Any(id => skills[id].Dreams) ? ShuffleDream(random) : [];
-        Player = new Fighter(player, startResource);
+        Player = new Fighter(player with { Will = player.Will + enemy.OpeningGift }, startResource)
+        {
+            Layers = enemy.Layers,
+            LayerSoftens = enemy.LayerSoftens,
+        };
         Enemy = new Fighter(enemy, enemy.StartResource);
         TurnsLeft = enemy.EnduresFor;
         _truthsLeft = enemy.Truths;
@@ -78,6 +82,7 @@ public sealed partial class Duel
         Remember();
         PlanFirst();
         Foresee();
+        Advise();
     }
 
     public Fighter Player { get; }
@@ -111,7 +116,7 @@ public sealed partial class Duel
         (BattlePhase.PlayerTurn, ActionKind.Talk) => Enemy.Profile.Talks > 0,
         (BattlePhase.PlayerTurn, ActionKind.Skill) =>
             action.SkillId is { } id
-            && Player.Profile.Skills.Contains(id)
+            && (Player.Profile.Skills.Contains(id) || IsHelper(id))
             && Mood is not { MutesAll: true }
             && CanUse(Side.Player, _skills[id])
             && CanGive(action, _skills[id])
@@ -156,6 +161,7 @@ public sealed partial class Duel
         _lastAction = action;
         _isForeseen = _foreseen == action;
         _hasAttacked |= IsAttack(action);
+        Heed(action);
         Player.Repeat(action.SkillId ?? action.Kind.ToString());
         if (action.Kind != ActionKind.Guard)
         {
@@ -190,6 +196,7 @@ public sealed partial class Duel
                 return;
         }
 
+        _isAdvised = false;
         AnswerForeseen();
         if (BreakTalk(action))
         {
@@ -222,6 +229,7 @@ public sealed partial class Duel
         }
 
         AnswerAsk();
+        Player.Nap(_hasAttacked);
         Waste(Side.Player);
         Player.Recover();
         TakeEnemyTurn();
@@ -257,12 +265,16 @@ public sealed partial class Duel
         Enemy.Recover();
         Plan();
         Add(BattleEventKind.TurnLost, Side.Enemy);
-        StartPlayerTurn();
+        // Ход противника пропущен, но долг приходит в срок. Если ход игрока уже начался, срок ещё впереди
+        if (_turnBegun || PayDebt(Side.Player))
+        {
+            StartPlayerTurn();
+        }
     }
 
     private void TakeEnemyTurn()
     {
-        if (!FightAlongside())
+        if (!FightAlongside() || !PayDebt(Side.Player))
         {
             return;
         }
@@ -302,10 +314,12 @@ public sealed partial class Duel
         }
 
         SufferIdleness(Side.Enemy, IsAttack(EnemyIntent));
-        if (CheckEnd())
+        if (CheckEnd() || !PayDebt(Side.Enemy))
         {
             return;
         }
+
+        Wrap();
 
         Waste(Side.Enemy);
         Enemy.Recover();
@@ -320,6 +334,7 @@ public sealed partial class Duel
     private void StartPlayerTurn()
     {
         Player.Guarding = false;
+        _guardsByAdvice = false;
         Player.BeginTurn();
         _extraActionUsed = false;
         _moreActions = 0;
@@ -341,9 +356,11 @@ public sealed partial class Duel
         Player.RestNonResistance();
         TurnMood();
         StepCloser();
+        Warm();
         Foresee();
         Remember();
         Ask();
+        Advise();
         Add(BattleEventKind.TurnStarted, Side.Player);
         if (Player.Effects.PuppetTurns > 0)
         {
@@ -351,12 +368,13 @@ public sealed partial class Duel
             return;
         }
 
-        if (Player.Daze != Daze.WholeTurn && !Player.LosesNextTurn)
+        if (Player.Daze != Daze.WholeTurn && !Player.LosesNextTurn && !PlayerSleepsNow)
         {
             return;
         }
 
         Player.LosesNextTurn = false;
+        Advice = null;
         _lastAction = null;
         Player.Daze = Daze.WholeTurn;
         Add(BattleEventKind.TurnLost, Side.Player);

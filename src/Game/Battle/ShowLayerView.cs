@@ -39,7 +39,8 @@ public partial class ShowLayerView : Control
             or ShowKind.Edge or ShowKind.Masks or ShowKind.LongShadow
             or ShowKind.Chairs or ShowKind.Train or ShowKind.Abacus or ShowKind.Dial
             or ShowKind.Sisters or ShowKind.Orchard or ShowKind.Mill or ShowKind.Hat
-            or ShowKind.Suns or ShowKind.BrokenWings or ShowKind.Crag or ShowKind.Gale;
+            or ShowKind.Suns or ShowKind.BrokenWings or ShowKind.Crag or ShowKind.Gale
+            or ShowKind.Stove or ShowKind.Divan or ShowKind.Abyss or ShowKind.Wave or ShowKind.Sunrise or ShowKind.Cradle;
 
     public override void _Process(double delta)
     {
@@ -364,6 +365,45 @@ public partial class ShowLayerView : Control
                 break;
             case ShowKind.Sail:
                 DrawSail();
+                break;
+            case ShowKind.Robe:
+                DrawRobe();
+                break;
+            case ShowKind.Calendar:
+                DrawCalendar();
+                break;
+            case ShowKind.Stove:
+                DrawStove();
+                break;
+            case ShowKind.Divan:
+                DrawDivan();
+                break;
+            case ShowKind.Schedule:
+                DrawSchedule();
+                break;
+            case ShowKind.Abyss:
+                DrawAbyss();
+                break;
+            case ShowKind.Scales:
+                DrawScales();
+                break;
+            case ShowKind.Wave:
+                DrawWave();
+                break;
+            case ShowKind.Sunrise:
+                DrawSunrise();
+                break;
+            case ShowKind.Cradle:
+                DrawCradle();
+                break;
+            case ShowKind.Sleeve:
+                DrawSleeve();
+                break;
+            case ShowKind.Needle:
+                DrawNeedle();
+                break;
+            case ShowKind.Lilac:
+                DrawLilac();
                 break;
             case ShowKind.Wash:
                 DrawRect(new Rect2(Vector2.Zero, Kit.Screen), new Color(_color, 0.62f * _seen));

@@ -216,6 +216,47 @@ public sealed record FighterProfile
 
     public int OpeningToll { get; init; }
 
+    /// <summary>
+    /// Черта «Послеобеденный час»: на сколько процентов слабее следующий удар по тому, кто в свой ход не нападал.
+    /// Два хода подряд не срабатывает.
+    /// </summary>
+    public int NapPercent { get; init; }
+
+    /// <summary>До скольких слоёв боец окутывает игрока; 0 — не окутывает.</summary>
+    public int LayersLimit { get; init; }
+
+    /// <summary>Сколько слоёв есть с самого начала.</summary>
+    public int Layers { get; init; }
+
+    /// <summary>Сколько воли каждый слой лечит игроку за ход и на сколько процентов ослабляет его удары.</summary>
+    public int LayerHeal { get; init; }
+
+    public int LayerSoftens { get; init; }
+
+    /// <summary>Приём, которым боец сжимает, когда слоёв набралось до предела, и сколько их останется после.</summary>
+    public string? LayersAnswer { get; init; }
+
+    public int LayersAfter { get; init; }
+
+    /// <summary>Кого игрок может позвать на помощь в этом бою.</summary>
+    public IReadOnlyList<string> Helpers { get; init; } = [];
+
+    /// <summary>Сколько воли игроку прибавило каждое угощение и сколько слоёв они дадут самое большее.</summary>
+    public int TreatWill { get; init; }
+
+    public int TreatLayers { get; init; }
+
+    /// <summary>Насколько крепче игрок входит в этот бой.</summary>
+    public int OpeningGift { get; init; }
+
+    /// <summary>Сколько раз боец должен оказаться прав, чтобы ударить всерьёз; 0 — он не советует.</summary>
+    public int RightnessLimit { get; init; }
+
+    public string? RightnessAnswer { get; init; }
+
+    /// <summary>На сколько процентов сильнее действие, которое он посоветовал.</summary>
+    public int AdvicePercent { get; init; }
+
     /// <summary>Подсказка, как с ним драться.</summary>
     public string Hint { get; init; } = "";
 
@@ -262,6 +303,7 @@ public sealed record FighterProfile
             Conviction = Math.Max(1, Conviction - edge),
             Will = Will - (WillPerEdge * edge),
         },
+        EdgeKind.Treats => this with { Layers = Math.Min(TreatLayers, edge), OpeningGift = TreatWill * edge },
         EdgeKind.FewerTalks => this with { Talks = Math.Max(1, Talks - edge) },
         _ => this,
     };

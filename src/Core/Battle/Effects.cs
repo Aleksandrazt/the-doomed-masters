@@ -220,6 +220,22 @@ public sealed record Effects
 
     public int LightningSelfPercent { get; init; }
 
+    /// <summary>Сколько ещё урона боец не почувствует.</summary>
+    public int Absorb { get; init; }
+
+    /// <summary>Как боец сейчас держится; null — обыкновенно.</summary>
+    public Stance? Stance { get; init; }
+
+    /// <summary>Сколько ходов второй такой же повторяет удары бойца и с какой силой, в процентах.</summary>
+    public int DoubleTurns { get; init; }
+
+    public int DoublePercent { get; init; }
+
+    /// <summary>Через сколько ходов вернётся вылеченное в долг и сколько его. Это плата, снять её нельзя.</summary>
+    public int DebtTurns { get; init; }
+
+    public int DebtDamage { get; init; }
+
     /// <summary>Только дурное, готовое перейти к противнику: он отсчитывает сроки с начала своего хода.</summary>
     internal Effects Harm => new()
     {
@@ -413,6 +429,12 @@ public sealed record Effects
         ActionsEachTurn = Math.Max(ActionsEachTurn, other.ActionsEachTurn),
         LightningDamage = Math.Max(LightningDamage, other.LightningDamage),
         LightningSelfPercent = Math.Max(LightningSelfPercent, other.LightningSelfPercent),
+        Absorb = Math.Max(Absorb, other.Absorb),
+        Stance = other.Stance ?? Stance,
+        DoubleTurns = Math.Max(DoubleTurns, other.DoubleTurns),
+        DoublePercent = Math.Max(DoublePercent, other.DoublePercent),
+        DebtTurns = Math.Max(DebtTurns, other.DebtTurns),
+        DebtDamage = DebtDamage + other.DebtDamage,
     };
 
     /// <summary>Отсчитывает прошедший ход; закончившееся исчезает.</summary>
@@ -461,5 +483,9 @@ public sealed record Effects
         BurnTurns = Math.Max(0, BurnTurns - 1),
         BurnPercent = BurnTurns > 1 ? BurnPercent : 0,
         ForesightTurns = Math.Max(0, ForesightTurns - 1),
+        Stance = Stance?.Next,
+        DoubleTurns = Math.Max(0, DoubleTurns - 1),
+        DoublePercent = DoubleTurns > 1 ? DoublePercent : 0,
+        DebtTurns = Math.Max(0, DebtTurns - 1),
     };
 }

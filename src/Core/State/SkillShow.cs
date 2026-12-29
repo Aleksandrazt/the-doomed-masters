@@ -305,6 +305,45 @@ public enum ShowKind
 
     /// <summary>Парус кренится на волне.</summary>
     Sail,
+
+    /// <summary>Халат запахивается вокруг и держит.</summary>
+    Robe,
+
+    /// <summary>Листок календаря переворачивается: завтра.</summary>
+    Calendar,
+
+    /// <summary>Печь, в которой кто-то следит за огнём.</summary>
+    Stove,
+
+    /// <summary>На диване спят, и одеяло дышит.</summary>
+    Divan,
+
+    /// <summary>Список дел, и строки вычёркиваются одна за другой.</summary>
+    Schedule,
+
+    /// <summary>Земля обрывается под ногами.</summary>
+    Abyss,
+
+    /// <summary>Две чаши сходятся на одной высоте.</summary>
+    Scales,
+
+    /// <summary>Волна идёт через весь экран.</summary>
+    Wave,
+
+    /// <summary>Солнце встаёт из воды.</summary>
+    Sunrise,
+
+    /// <summary>Подвесная койка качается.</summary>
+    Cradle,
+
+    /// <summary>Мягкий рукав закрывает лицо.</summary>
+    Sleeve,
+
+    /// <summary>Игла тянет нитку стежок за стежком.</summary>
+    Needle,
+
+    /// <summary>Ветка сирени.</summary>
+    Lilac,
 }
 
 /// <summary>Один слой зрелища.</summary>

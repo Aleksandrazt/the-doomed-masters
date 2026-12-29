@@ -188,6 +188,36 @@ public enum BattleEventKind
 
     /// <summary>Одно и то же в третий раз: противник этого ждал.</summary>
     RepeatPunished,
+
+    /// <summary>Урон принял на себя халат; величина — сколько.</summary>
+    Absorbed,
+
+    /// <summary>Задуманное отложено на завтра.</summary>
+    PutOff,
+
+    /// <summary>Удар повторяет второй такой же.</summary>
+    DoubleStruck,
+
+    /// <summary>Вернулась часть вылеченного в долг.</summary>
+    DebtCame,
+
+    /// <summary>Стойка сменилась раньше срока; величина — сколько запаса это дало.</summary>
+    StanceChanged,
+
+    /// <summary>Качает обоих: каждый будет просыпать свой черёд.</summary>
+    Cradled,
+
+    /// <summary>Халат запахнулся ещё раз; величина — сколько слоёв стало.</summary>
+    Wrapped,
+
+    /// <summary>Слои спали; величина — сколько.</summary>
+    Unwrapped,
+
+    /// <summary>Совета послушались; величина — сколько раз советчик теперь прав.</summary>
+    AdviceTaken,
+
+    /// <summary>Поступили по-своему; величина — сколько правоты у него осталось.</summary>
+    AdviceRefused,
     Finished,
 }
 
@@ -234,6 +264,12 @@ public sealed record FighterSnapshot(
 
     /// <summary>Сколько чужих сундуков ещё закрыто; null, если их не бывает.</summary>
     public int? Coffers { get; init; }
+
+    /// <summary>Подремал ли боец: следующий удар по нему слабее.</summary>
+    public bool Napping { get; init; }
+
+    /// <summary>Сколько слоёв халата на бойце.</summary>
+    public int Layers { get; init; }
 
     /// <summary>На сколько сильнее боец бьёт от злости; растёт она не сама, а от того, что сделал игрок.</summary>
     public int Anger { get; init; }

@@ -109,6 +109,16 @@ public partial class BattleScreen : Control
         [BattleEventKind.LightningStruck] = ("battle.pop.lightning", Kit.Gold),
         [BattleEventKind.StepTaken] = ("battle.pop.step", Kit.Faded),
         [BattleEventKind.RepeatPunished] = ("battle.pop.repeat", Kit.Blood),
+        [BattleEventKind.Absorbed] = ("battle.pop.absorbed", Kit.Gold),
+        [BattleEventKind.PutOff] = ("battle.pop.put_off", Kit.Amethyst),
+        [BattleEventKind.DoubleStruck] = ("battle.pop.double_struck", Kit.Gold),
+        [BattleEventKind.DebtCame] = ("battle.pop.debt_came", Kit.Blood),
+        [BattleEventKind.StanceChanged] = ("battle.pop.stance", Kit.Gold),
+        [BattleEventKind.Cradled] = ("battle.pop.cradled", Kit.Amethyst),
+        [BattleEventKind.Wrapped] = ("battle.pop.wrapped", Kit.Amethyst),
+        [BattleEventKind.Unwrapped] = ("battle.pop.unwrapped", Kit.Gold),
+        [BattleEventKind.AdviceTaken] = ("battle.pop.advice_taken", Kit.Faded),
+        [BattleEventKind.AdviceRefused] = ("battle.pop.advice_refused", Kit.Gold),
     };
 
     private static readonly Dictionary<BattleEventKind, string> Sounds = new()
@@ -177,6 +187,16 @@ public partial class BattleScreen : Control
         [BattleEventKind.LightningStruck] = "axe",
         [BattleEventKind.StepTaken] = "tick",
         [BattleEventKind.RepeatPunished] = "axe",
+        [BattleEventKind.Absorbed] = "guard",
+        [BattleEventKind.PutOff] = "bell",
+        [BattleEventKind.DoubleStruck] = "strike",
+        [BattleEventKind.DebtCame] = "axe",
+        [BattleEventKind.StanceChanged] = "tick",
+        [BattleEventKind.Cradled] = "bell",
+        [BattleEventKind.Wrapped] = "guard",
+        [BattleEventKind.Unwrapped] = "weakness",
+        [BattleEventKind.AdviceTaken] = "tick",
+        [BattleEventKind.AdviceRefused] = "choice",
     };
 
     // Какая реплика противника отвечает на событие
@@ -268,7 +288,7 @@ public partial class BattleScreen : Control
 
         _shows = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
 
-        _playerPanel = new FighterPanel(_data, _duel.Player.Profile, false)
+        _playerPanel = new FighterPanel(_data, _duel.Player.Profile, false, _duel.Enemy.Profile.LayerSoftens)
             .At(30, 24, 600, 160).In(this);
         _enemyPanel = new FighterPanel(_data, _duel.Enemy.Profile, true)
             .At(1290, 24, 600, 200).In(this);
@@ -399,6 +419,11 @@ public partial class BattleScreen : Control
             _ when _duel.Flight != Flight.None => FlightText(),
             _ when _duel.GiftsLeft > 0 => string.Format(_data.Text("battle.gifts"), _duel.GiftsLeft),
             _ when _duel.PacesLeft > 0 => PacesText(),
+            _ when _duel.Enemy.Profile is { LayersLimit: > 0 and var limit } =>
+                string.Format(_data.Text("battle.rule.layers"), _duel.Player.Layers, limit),
+            _ when _duel.Advice is { } advice => string.Format(
+                _data.Text("battle.rule.advice"), AdviceName(advice), _duel.Enemy.Profile.AdvicePercent,
+                _duel.Rightness, _duel.Enemy.Profile.RightnessLimit),
             _ => "",
         };
         _rulePlate.Visible = _rule.Text.Length > 0;
@@ -418,6 +443,10 @@ public partial class BattleScreen : Control
             _duel.Enemy.Profile.DealWill, _duel.Enemy.Profile.DealResource, _duel.HoldLeft),
         _ => string.Format(_data.Text("battle.flight.held"), _duel.HoldLeft),
     };
+
+    private string AdviceName(Advice advice) => advice.Kind == ActionKind.Skill
+        ? string.Format(_data.Text("battle.advice.skill"), _data.Text($"theme.{advice.Theme.ToString().ToLowerInvariant()}"))
+        : _data.Text($"battle.advice.{advice.Kind.ToString().ToLowerInvariant()}");
 
     private static string AskKey(PlayerAction asked) => asked.Kind.ToString().ToLowerInvariant();
 
@@ -442,9 +471,13 @@ public partial class BattleScreen : Control
     private void ShowIntent(string intent, IReadOnlyList<string> foretold)
     {
         _intent.Text = intent;
-        _foretold.Text = foretold.Count == 0 ? ""
+        // В «Колыбели» важнее знать, кто когда проспит
+        var cradled = intent.Length > 0 && _duel.IsCradled;
+        _foretold.Text = cradled
+            ? string.Format(_data.Text("battle.foretold.sleep"), _duel.EnemySleepsIn, _duel.PlayerSleepsIn)
+            : foretold.Count == 0 ? ""
             : string.Format(_data.Text("battle.foretold"), string.Join(" → ", foretold.Select(HabitName)));
-        _intentPlate.At(1290, 224, 600, foretold.Count == 0 ? 46 : 80);
+        _intentPlate.At(1290, 224, 600, _foretold.Text.Length == 0 ? 46 : 80);
     }
 
     private string IntentName() => HabitName(_duel.ShownIntent);
@@ -516,11 +549,25 @@ public partial class BattleScreen : Control
                 HorizontalAlignment.Center).At(left, 910, 1480, 40).In(_actions);
         }
 
+        DrawHelpers();
+
         void Add(string key, ActionKind kind)
         {
             AddButton($"{_buttons.Count + 1}. {_data.Text(key)}", Own($"{key}.about"),
                 new PlayerAction(kind), 28).At(50, y, 316, 74);
             y += 82;
+        }
+    }
+
+    /// <summary>Кого можно позвать в этом бою: они не из книг игрока, поэтому стоят отдельно, под репликой.</summary>
+    private void DrawHelpers()
+    {
+        const float width = 304;
+        foreach (var (index, id) in _duel.Enemy.Profile.Helpers.Index())
+        {
+            var helper = _data.Skills[id];
+            AddButton($"{_buttons.Count + 1}. {helper.Name}\n{helper.Short}", helper.Description,
+                new PlayerAction(ActionKind.Skill, id), 22).At(650 + index * (width + 12), 614, width, 84);
         }
     }
 
@@ -664,7 +711,8 @@ public partial class BattleScreen : Control
                 _duel.DreamThemes.Select(t => _data.Text($"theme.{t.ToString().ToLowerInvariant()}"))));
         }
 
-        if (skill.WoundAsDamage > 0 || skill.PlayedDamage > 0 || skill.LostAsDamage > 0 || skill.HealedLimit > 0)
+        if (skill.WoundAsDamage > 0 || skill.PlayedDamage > 0 || skill.LostAsDamage > 0 || skill.HealedLimit > 0
+            || skill.TurnDamage > 0)
         {
             return " " + string.Format(
                 _data.Text("battle.skill.hits"), skill.Damage + _duel.MemoryDamage(Side.Player, skill));
@@ -855,7 +903,7 @@ public partial class BattleScreen : Control
                 or BattleEventKind.Idled or BattleEventKind.Shared or BattleEventKind.MaxWillCut
                 or BattleEventKind.WillDropped or BattleEventKind.Foreseen or BattleEventKind.CandleBurned
                 or BattleEventKind.WoundBled or BattleEventKind.Poisoned or BattleEventKind.Dragged
-                or BattleEventKind.LightningStruck or BattleEventKind.BurntOut:
+                or BattleEventKind.LightningStruck or BattleEventKind.BurntOut or BattleEventKind.DebtCame:
                 portrait.Shake(new Color(1.8f, 0.5f, 0.5f));
                 Pop(happened.Subject, $"-{happened.Amount}", Kit.Blood.Lightened(0.25f), 72);
                 break;
@@ -880,7 +928,9 @@ public partial class BattleScreen : Control
         {
             return happened.Subject == Side.Enemy
                 ? SayLine(id)
-                : SayOnce(_duel.Player.Profile.Name, id, [_data.Skills[id].Quote]);
+                : SayOnce(
+                    _data.Skills[id].Speaker is { Length: > 0 } speaker ? speaker : _duel.Player.Profile.Name,
+                    id, [_data.Skills[id].Quote]);
         }
 
         if (HeroLines.TryGetValue((happened.Kind, happened.Subject), out var own)

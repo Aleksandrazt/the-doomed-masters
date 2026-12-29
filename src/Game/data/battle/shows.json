@@ -1479,6 +1479,7 @@
         "kind": "jugs",
         "color": "9cd0f0",
         "onSelf": true,
+        "count": 2,
         "seconds": 1.8
       },
       {
@@ -2242,6 +2243,462 @@
         "color": "f4f0ff",
         "count": 10,
         "seconds": 1.5
+      }
+    ]
+  },
+  "robe": {
+    "sound": "guard",
+    "pause": 1.0,
+    "layers": [
+      {
+        "kind": "robe",
+        "color": "9a7aa8",
+        "onSelf": true,
+        "seconds": 1.7
+      },
+      {
+        "kind": "rise",
+        "color": "e8c890",
+        "onSelf": true,
+        "count": 8,
+        "seconds": 1.2
+      }
+    ]
+  },
+  "oblomovism": {
+    "sound": "tick",
+    "pause": 1.0,
+    "layers": [
+      {
+        "kind": "calendar",
+        "color": "f0e4c8",
+        "seconds": 1.8
+      },
+      {
+        "kind": "fall",
+        "color": "e8d8b0",
+        "count": 10,
+        "seconds": 1.4
+      }
+    ]
+  },
+  "sit_by": {
+    "sound": "heal",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "1c1420",
+        "seconds": 2.5
+      },
+      {
+        "kind": "stove",
+        "color": "f0a050",
+        "onSelf": true,
+        "seconds": 2.4
+      },
+      {
+        "kind": "divan",
+        "color": "8a6a98",
+        "seconds": 2.4
+      }
+    ]
+  },
+  "oblomov_dream": {
+    "sound": "bell",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "6a4a18",
+        "seconds": 2.5
+      },
+      {
+        "kind": "divan",
+        "color": "c8a060",
+        "seconds": 2.4
+      },
+      {
+        "kind": "fall",
+        "color": "ffe0a0",
+        "count": 26,
+        "seconds": 2.0
+      }
+    ]
+  },
+  "nephew": {
+    "sound": "axe",
+    "pause": 1.0,
+    "layers": [
+      {
+        "kind": "papers",
+        "color": "f4ecd8",
+        "count": 6,
+        "seconds": 1.3
+      },
+      {
+        "kind": "blossoms",
+        "color": "f0cc50",
+        "count": 14,
+        "seconds": 1.4
+      },
+      {
+        "kind": "slash",
+        "color": "ffe890",
+        "count": 2,
+        "delay": 0.4,
+        "seconds": 0.8
+      }
+    ]
+  },
+  "uncle": {
+    "sound": "strike",
+    "pause": 1.0,
+    "layers": [
+      {
+        "kind": "schedule",
+        "color": "e8e4dc",
+        "seconds": 1.6
+      },
+      {
+        "kind": "ring",
+        "color": "8898b0",
+        "onSelf": true,
+        "count": 2,
+        "delay": 0.2,
+        "seconds": 1.1
+      }
+    ]
+  },
+  "read_aloud": {
+    "sound": "heal",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "2a2030",
+        "seconds": 2.4
+      },
+      {
+        "kind": "quill",
+        "color": "f4e8d0",
+        "onSelf": true,
+        "seconds": 2.2
+      },
+      {
+        "kind": "notes",
+        "color": "f0cc70",
+        "onSelf": true,
+        "count": 14,
+        "delay": 0.4,
+        "seconds": 1.8
+      }
+    ]
+  },
+  "all_me": {
+    "sound": "axe",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "1c2230",
+        "seconds": 2.4
+      },
+      {
+        "kind": "double",
+        "color": "a0a8b8",
+        "onSelf": true,
+        "seconds": 2.2
+      },
+      {
+        "kind": "schedule",
+        "color": "e8e4dc",
+        "delay": 0.3,
+        "seconds": 1.8
+      },
+      {
+        "kind": "shards",
+        "color": "c0c8d8",
+        "count": 26,
+        "delay": 1.0,
+        "seconds": 1.1
+      }
+    ]
+  },
+  "precipice": {
+    "sound": "axe",
+    "pause": 1.1,
+    "layers": [
+      {
+        "kind": "abyss",
+        "color": "2c3a30",
+        "seconds": 1.8
+      },
+      {
+        "kind": "fall",
+        "color": "8aa078",
+        "count": 14,
+        "seconds": 1.3
+      }
+    ]
+  },
+  "grandmother": {
+    "sound": "heal",
+    "pause": 1.0,
+    "layers": [
+      {
+        "kind": "keyring",
+        "color": "d8b060",
+        "onSelf": true,
+        "seconds": 1.6
+      },
+      {
+        "kind": "rise",
+        "color": "f4d8a0",
+        "onSelf": true,
+        "count": 14,
+        "seconds": 1.3
+      }
+    ]
+  },
+  "me_too": {
+    "sound": "bell",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "201a2c",
+        "seconds": 2.4
+      },
+      {
+        "kind": "scales",
+        "color": "e8c888",
+        "seconds": 2.2
+      },
+      {
+        "kind": "candle",
+        "color": "ffd890",
+        "onSelf": true,
+        "seconds": 2.2
+      }
+    ]
+  },
+  "all_fine": {
+    "sound": "heal",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "3a4a28",
+        "seconds": 2.4
+      },
+      {
+        "kind": "blossoms",
+        "color": "f0a8c0",
+        "onSelf": true,
+        "count": 40,
+        "seconds": 2.3
+      },
+      {
+        "kind": "blossoms",
+        "color": "f8e0a0",
+        "count": 30,
+        "seconds": 2.3
+      }
+    ]
+  },
+  "jug": {
+    "sound": "guard",
+    "pause": 0.9,
+    "layers": [
+      {
+        "kind": "jugs",
+        "color": "8ab0c8",
+        "onSelf": true,
+        "seconds": 1.5
+      },
+      {
+        "kind": "drops",
+        "color": "c0e0f0",
+        "onSelf": true,
+        "count": 12,
+        "seconds": 1.2
+      }
+    ]
+  },
+  "fresh_wind": {
+    "sound": "wind",
+    "pause": 1.1,
+    "layers": [
+      {
+        "kind": "gale",
+        "color": "b8d8e0",
+        "seconds": 1.6
+      },
+      {
+        "kind": "wave",
+        "color": "5a90a8",
+        "seconds": 1.6
+      },
+      {
+        "kind": "drops",
+        "color": "e0f4f8",
+        "count": 16,
+        "delay": 0.4,
+        "seconds": 1.0
+      }
+    ]
+  },
+  "get_up": {
+    "sound": "bell",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "sunrise",
+        "color": "ffd070",
+        "onSelf": true,
+        "seconds": 2.4
+      },
+      {
+        "kind": "drops",
+        "color": "d0ecf4",
+        "onSelf": true,
+        "count": 18,
+        "delay": 0.3,
+        "seconds": 1.4
+      },
+      {
+        "kind": "rise",
+        "color": "fff0c0",
+        "onSelf": true,
+        "count": 16,
+        "delay": 0.6,
+        "seconds": 1.6
+      }
+    ]
+  },
+  "cradle": {
+    "sound": "heal",
+    "pause": 1.5,
+    "layers": [
+      {
+        "kind": "wash",
+        "color": "14283a",
+        "seconds": 2.5
+      },
+      {
+        "kind": "cradle",
+        "color": "c8b088",
+        "seconds": 2.4
+      },
+      {
+        "kind": "wave",
+        "color": "4a7890",
+        "seconds": 2.4
+      }
+    ]
+  },
+  "call_olga": {
+    "sound": "axe",
+    "pause": 1.0,
+    "layers": [
+      {
+        "kind": "lilac",
+        "color": "b890d0",
+        "onSelf": true,
+        "seconds": 1.7
+      },
+      {
+        "kind": "slash",
+        "color": "f4e8ff",
+        "onSelf": true,
+        "count": 4,
+        "delay": 0.3,
+        "seconds": 0.8
+      }
+    ]
+  },
+  "call_agafya": {
+    "sound": "guard",
+    "pause": 1.0,
+    "layers": [
+      {
+        "kind": "needle",
+        "color": "f0e0b0",
+        "onSelf": true,
+        "seconds": 1.7
+      },
+      {
+        "kind": "rise",
+        "color": "f4d8a0",
+        "onSelf": true,
+        "count": 8,
+        "seconds": 1.2
+      }
+    ]
+  },
+  "squeeze": {
+    "sound": "axe",
+    "pause": 1.1,
+    "layers": [
+      {
+        "kind": "robe",
+        "color": "a07050",
+        "seconds": 1.6
+      },
+      {
+        "kind": "snare",
+        "color": "c89868",
+        "count": 4,
+        "delay": 0.3,
+        "seconds": 1.1
+      }
+    ]
+  },
+  "sleeve": {
+    "sound": "strike",
+    "pause": 0.9,
+    "layers": [
+      {
+        "kind": "sleeve",
+        "color": "a07050",
+        "seconds": 1.3
+      }
+    ]
+  },
+  "told_you": {
+    "sound": "axe",
+    "pause": 1.2,
+    "layers": [
+      {
+        "kind": "schedule",
+        "color": "f0e8d8",
+        "seconds": 1.6
+      },
+      {
+        "kind": "shards",
+        "color": "c8ccd4",
+        "count": 24,
+        "delay": 0.6,
+        "seconds": 1.0
+      }
+    ]
+  },
+  "by_points": {
+    "sound": "strike",
+    "pause": 0.9,
+    "layers": [
+      {
+        "kind": "schedule",
+        "color": "e8e4dc",
+        "seconds": 1.2
+      },
+      {
+        "kind": "slash",
+        "color": "c8ccd4",
+        "count": 3,
+        "delay": 0.2,
+        "seconds": 0.8
       }
     ]
   }

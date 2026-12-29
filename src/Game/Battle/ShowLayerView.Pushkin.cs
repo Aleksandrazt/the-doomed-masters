@@ -181,7 +181,8 @@ public partial class ShowLayerView
     /// <summary>Два кувшина льют по очереди: сперва тёмная вода, потом светлая.</summary>
     private void DrawJugs()
     {
-        for (var i = 0; i < 2; i++)
+        // Один кувшин — это светлый, второй по счёту
+        for (var i = 2 - _layer.Count; i < 2; i++)
         {
             var pour = Math.Clamp(_done * 2.4f - i, 0, 1);
             var side = i == 0 ? -1 : 1;
@@ -190,7 +191,7 @@ public partial class ShowLayerView
             if (pour > 0)
             {
                 DrawColoredPolygon(
-                    [place + new Vector2(-side * 60, 24), place + new Vector2(-side * 84, 20), _center + new Vector2(-side * 10 + 26, -240 + 520 * pour), _center + new Vector2(-side * 10 - 26, -240 + 520 * pour)],
+                    [place + new Vector2(-side * 60, 24), place + new Vector2(-side * 84, 20), _center + new Vector2(-side * 36, -200 + 480 * pour), _center + new Vector2(side * 16, -200 + 480 * pour)],
                     new Color(water, 0.75f * _seen));
             }
 
