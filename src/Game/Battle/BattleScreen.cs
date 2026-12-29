@@ -103,6 +103,12 @@ public partial class BattleScreen : Control
         [BattleEventKind.Grabbed] = ("battle.pop.grabbed", Kit.Gold),
         [BattleEventKind.FlewUp] = ("battle.pop.flew_up", Kit.Faded),
         [BattleEventKind.DealTaken] = ("battle.pop.deal_taken", Kit.Gold),
+        [BattleEventKind.Misfired] = ("battle.pop.misfired", Kit.Faded),
+        [BattleEventKind.Foresaw] = ("battle.pop.foresaw", Kit.Amethyst),
+        [BattleEventKind.BurntOut] = ("battle.pop.burnt_out", Kit.Blood),
+        [BattleEventKind.LightningStruck] = ("battle.pop.lightning", Kit.Gold),
+        [BattleEventKind.StepTaken] = ("battle.pop.step", Kit.Faded),
+        [BattleEventKind.RepeatPunished] = ("battle.pop.repeat", Kit.Blood),
     };
 
     private static readonly Dictionary<BattleEventKind, string> Sounds = new()
@@ -165,6 +171,12 @@ public partial class BattleScreen : Control
         [BattleEventKind.FlewUp] = "bell",
         [BattleEventKind.DealTaken] = "choice",
         [BattleEventKind.Dragged] = "strike",
+        [BattleEventKind.Misfired] = "tick",
+        [BattleEventKind.Foresaw] = "bell",
+        [BattleEventKind.BurntOut] = "bell",
+        [BattleEventKind.LightningStruck] = "axe",
+        [BattleEventKind.StepTaken] = "tick",
+        [BattleEventKind.RepeatPunished] = "axe",
     };
 
     // Какая реплика противника отвечает на событие
@@ -216,6 +228,8 @@ public partial class BattleScreen : Control
     private Portrait _enemy = null!;
     private Label _knowledge = null!;
     private Label _intent = null!;
+    private Label _foretold = null!;
+    private Control _intentPlate = null!;
     private Label _speaker = null!;
     private Label _speech = null!;
     private Label _about = null!;
@@ -259,9 +273,12 @@ public partial class BattleScreen : Control
         _enemyPanel = new FighterPanel(_data, _duel.Enemy.Profile, true)
             .At(1290, 24, 600, 200).In(this);
         _knowledge = Kit.Text("", 24, Kit.Faded).At(1314, 172, 552, 34).In(this);
-        Kit.Plate(0.7f, new Color(Kit.Gold, 0.2f)).At(1290, 224, 600, 46).In(this);
+        _intentPlate = Kit.Plate(0.7f, new Color(Kit.Gold, 0.2f)).In(this);
         _intent = Kit.Text("", 28, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
             .At(1290, 226, 600, 40).In(this);
+        _foretold = Kit.Text("", 24, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
+            .At(1290, 264, 600, 36).In(this);
+        ShowIntent("", []);
 
         Kit.Plate(0.62f, new Color(Kit.Gold, 0.18f)).At(650, 300, 620, 300).In(this);
         Kit.Plate(0.8f, new Color(Kit.Gold, 0.25f)).At(650, 24, 620, 190).In(this);
@@ -342,7 +359,7 @@ public partial class BattleScreen : Control
         switch (_duel.Phase)
         {
             case BattlePhase.PlayerTurn:
-                _intent.Text = string.Format(_data.Text(IntentKey()), IntentName());
+                ShowIntent(string.Format(_data.Text(IntentKey()), IntentName()), _duel.Foretold);
                 ShowActions();
                 break;
             case BattlePhase.LastWord:
@@ -381,10 +398,17 @@ public partial class BattleScreen : Control
                 : string.Format(_data.Text("battle.face.last"), face.Name),
             _ when _duel.Flight != Flight.None => FlightText(),
             _ when _duel.GiftsLeft > 0 => string.Format(_data.Text("battle.gifts"), _duel.GiftsLeft),
+            _ when _duel.PacesLeft > 0 => PacesText(),
             _ => "",
         };
         _rulePlate.Visible = _rule.Text.Length > 0;
     }
+
+    /// <summary>Сколько шагов до противника и не ждёт ли он, что игрок повторится.</summary>
+    private string PacesText() =>
+        string.Format(
+            _data.Text(_duel.PaceBonus > 0 ? "battle.paces" : "battle.paces.far"), _duel.PacesLeft, _duel.PaceBonus)
+        + (_duel.RepeatIsWatched ? " " + _data.Text("battle.repeat_watched") : "");
 
     private string FlightText() => _duel.Flight switch
     {
@@ -414,7 +438,18 @@ public partial class BattleScreen : Control
         : _duel.IntentIsSure ? "battle.intent.true"
         : "battle.intent.claimed";
 
-    private string IntentName() => _duel.ShownIntent switch
+    /// <summary>Ближайший ход противника, а под ним те, что видны наперёд: в одну строку они не входят.</summary>
+    private void ShowIntent(string intent, IReadOnlyList<string> foretold)
+    {
+        _intent.Text = intent;
+        _foretold.Text = foretold.Count == 0 ? ""
+            : string.Format(_data.Text("battle.foretold"), string.Join(" → ", foretold.Select(HabitName)));
+        _intentPlate.At(1290, 224, 600, foretold.Count == 0 ? 46 : 80);
+    }
+
+    private string IntentName() => HabitName(_duel.ShownIntent);
+
+    private string HabitName(string habit) => habit switch
     {
         Duel.WaitHabit when _duel.Flight is Flight.Grounded or Flight.Held => _data.Text("battle.wait.flight"),
         Duel.WaitHabit => _data.Text("battle.wait"),
@@ -717,7 +752,7 @@ public partial class BattleScreen : Control
         }
 
         ClearActions();
-        _intent.Text = "";
+        ShowIntent("", []);
         (_rule.Text, _rulePlate.Visible) = ("", false);
         _speaker.Text = "";
         _speech.Text = _data.Text(
@@ -742,7 +777,7 @@ public partial class BattleScreen : Control
     {
         ClearActions();
         _modal.Visible = false;
-        _intent.Text = "";
+        ShowIntent("", []);
         foreach (var happened in _duel.Act(action))
         {
             await Show(happened);
@@ -819,7 +854,8 @@ public partial class BattleScreen : Control
                 or BattleEventKind.Backfired or BattleEventKind.DeferredCame or BattleEventKind.Recoiled
                 or BattleEventKind.Idled or BattleEventKind.Shared or BattleEventKind.MaxWillCut
                 or BattleEventKind.WillDropped or BattleEventKind.Foreseen or BattleEventKind.CandleBurned
-                or BattleEventKind.WoundBled or BattleEventKind.Poisoned or BattleEventKind.Dragged:
+                or BattleEventKind.WoundBled or BattleEventKind.Poisoned or BattleEventKind.Dragged
+                or BattleEventKind.LightningStruck or BattleEventKind.BurntOut:
                 portrait.Shake(new Color(1.8f, 0.5f, 0.5f));
                 Pop(happened.Subject, $"-{happened.Amount}", Kit.Blood.Lightened(0.25f), 72);
                 break;

@@ -1158,5 +1158,209 @@
       "unseen",
       "living_water"
     ]
+  },
+  {
+    "group": "Мцыри",
+    "name": "Пролог: привал на перевале",
+    "knot": "le_prologue",
+    "skills": []
+  },
+  {
+    "group": "Мцыри",
+    "name": "Часть 1: сад",
+    "knot": "mt_start",
+    "skills": []
+  },
+  {
+    "group": "Мцыри",
+    "name": "Часть 2: река и сакля",
+    "knot": "mt_river",
+    "skills": [
+      "thunderstorm"
+    ]
+  },
+  {
+    "group": "Мцыри",
+    "name": "Бой: барс",
+    "knot": "mt_fight",
+    "skills": [
+      "thunderstorm"
+    ]
+  },
+  {
+    "group": "Мцыри",
+    "name": "Часть 3: подъём",
+    "knot": "mt_climb",
+    "skills": [
+      "thunderstorm",
+      "clinch"
+    ]
+  },
+  {
+    "group": "Мцыри",
+    "name": "Исход: дома",
+    "knot": "mt_light",
+    "skills": [
+      "thunderstorm",
+      "clinch"
+    ]
+  },
+  {
+    "group": "Мцыри",
+    "name": "Исход: белые акации",
+    "knot": "mt_dark",
+    "skills": [
+      "thunderstorm",
+      "clinch"
+    ]
+  },
+  {
+    "group": "Герой нашего времени",
+    "name": "Часть 1: крепость",
+    "knot": "he_start",
+    "skills": []
+  },
+  {
+    "group": "Герой нашего времени",
+    "name": "Часть 2: воды",
+    "knot": "he_waters",
+    "skills": [
+      "misfire"
+    ]
+  },
+  {
+    "group": "Герой нашего времени",
+    "name": "Бой: Печорин",
+    "knot": "he_fight",
+    "skills": [
+      "misfire",
+      "fatalist"
+    ]
+  },
+  {
+    "group": "Герой нашего времени",
+    "name": "Часть 3: постоялый двор",
+    "knot": "he_road",
+    "skills": [
+      "misfire",
+      "fatalist"
+    ]
+  },
+  {
+    "group": "Герой нашего времени",
+    "name": "Исход: виноват",
+    "knot": "he_light",
+    "skills": [
+      "misfire",
+      "fatalist"
+    ]
+  },
+  {
+    "group": "Герой нашего времени",
+    "name": "Исход: журнал",
+    "knot": "he_dark",
+    "skills": [
+      "misfire",
+      "fatalist"
+    ]
+  },
+  {
+    "group": "Демон",
+    "name": "Часть 1: развалины",
+    "knot": "dm_start",
+    "skills": []
+  },
+  {
+    "group": "Демон",
+    "name": "Часть 2: камень",
+    "knot": "dm_stone",
+    "skills": [
+      "flight"
+    ]
+  },
+  {
+    "group": "Демон",
+    "name": "Бой: ангел-хранитель",
+    "knot": "dm_fight",
+    "skills": [
+      "flight",
+      "tempest"
+    ]
+  },
+  {
+    "group": "Демон",
+    "name": "Часть 3: церковь",
+    "knot": "dm_church",
+    "skills": [
+      "flight",
+      "tempest"
+    ]
+  },
+  {
+    "group": "Демон",
+    "name": "Исход: он отдал крылья",
+    "knot": "dm_light",
+    "skills": [
+      "flight",
+      "tempest"
+    ]
+  },
+  {
+    "group": "Демон",
+    "name": "Исход: всё то же самое",
+    "knot": "dm_dark",
+    "skills": [
+      "flight",
+      "tempest"
+    ]
+  },
+  {
+    "group": "Стихи",
+    "name": "Часть 1: вечер",
+    "knot": "po_start",
+    "skills": []
+  },
+  {
+    "group": "Стихи",
+    "name": "Часть 2: ночь",
+    "knot": "po_leaf",
+    "skills": [
+      "lone_cliff"
+    ]
+  },
+  {
+    "group": "Стихи",
+    "name": "Тихая минута",
+    "knot": "po_quiet",
+    "skills": [
+      "lone_cliff"
+    ]
+  },
+  {
+    "group": "Стихи",
+    "name": "Часть 3: парус",
+    "knot": "po_sail",
+    "skills": [
+      "lone_cliff",
+      "oak_leaf"
+    ]
+  },
+  {
+    "group": "Стихи",
+    "name": "Исход: сон под дубом",
+    "knot": "po_light",
+    "skills": [
+      "lone_cliff",
+      "oak_leaf"
+    ]
+  },
+  {
+    "group": "Стихи",
+    "name": "Исход: вечная буря",
+    "knot": "po_dark",
+    "skills": [
+      "lone_cliff",
+      "oak_leaf"
+    ]
   }
 ]

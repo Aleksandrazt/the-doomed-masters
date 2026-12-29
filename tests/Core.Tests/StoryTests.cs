@@ -9,7 +9,8 @@ public class StoryTests
     private const int MaxLineLength = 260;
     private const int MaxOptionLength = 48;
     private static readonly string[] Commands =
-        ["scene", "title", "black", "phase", "recall", "veil", "quiet", "clock", "gloss"];
+        ["scene", "title", "black", "phase", "recall", "veil", "quiet", "clock", "gloss",
+            "wind", "thought"];
 
     public static TheoryData<string, string> Routes()
     {
@@ -39,7 +40,9 @@ public class StoryTests
         // Светлый исход «Маленьких трагедий» наугад находят редко, поэтому ищем его дольше
         for (var seed = 0; seed < 60 || (seed < 2000 && ultimates.Count < outcomes); seed++)
         {
-            var skills = Walk(quest.Start, new Random(seed), battleResult, "ending");
+            // Терпение наугад не выпадает: после случайных игроков идут упрямые
+            var player = seed is >= 60 and < 63 ? new Stubborn(seed - 60) : new Random(seed);
+            var skills = Walk(quest.Start, player, battleResult, "ending");
             Assert.Equal(quest.Phases, skills.Take(quest.Phases.Count));
             Assert.Equal(quest.Phases.Count + 1, skills.Count);
             Assert.Contains(skills[^1], quest.Skills.Skip(quest.Phases.Count));
@@ -415,6 +418,146 @@ public class StoryTests
         int heard, int left, int answer, string skill) =>
         Assert.Equal(skill, UltimateAfter("ft_chain", answer, ("ft_heard", heard), ("ft_left", left)));
 
+    [Theory]
+    [InlineData(3, 0, 0, "home")]
+    [InlineData(2, 0, 1, "three_days")]
+    [InlineData(1, 0, 0, "home")]
+    [InlineData(7, 0, 9, "three_days")]
+    public void Монах_дойдёт_если_попросить_или_если_хватит_сил(int strength, int slow, int answer, string skill) =>
+        Assert.Equal(skill, UltimateAfter("mt_ridge", answer, ("mt_strength", strength), ("mt_slow", slow)));
+
+    [Fact]
+    public void Без_единой_просьбы_до_аула_не_дойти()
+    {
+        // Два неспешных полудня из пяти переходов, остальные бегом: лучшее, что можно без людей
+        const int crossings = 5;
+        var story = TestData.Story();
+        story.Start("mt_start");
+        for (var step = story.Next(); step is not StoryCommand { Name: "scene" }; step = story.Next())
+        {
+        }
+
+        Assert.True(story.Get<int>("mt_strength") - story.Get<int>("mt_slow")
+            - (crossings - story.Get<int>("mt_slow")) * 2 < 1);
+    }
+
+    [Theory]
+    [InlineData(3, "both_hands")]
+    [InlineData(2, "journal")]
+    public void Печорин_замолчит_после_трёх_прямых_фраз(int exact, string skill) =>
+        Assert.Equal(skill, UltimateAfter("he_road", 0, ("he_exact", exact)));
+
+    [Theory]
+    [InlineData(3, 0, 0, "on_foot")]
+    [InlineData(2, 0, 0, "paradise_exile")]
+    [InlineData(4, 1, 1, "on_foot")]
+    [InlineData(4, 2, 1, "paradise_exile")]
+    public void Демон_спросит_её_если_повторы_ловили_а_живое_не_обижали(
+        int caught, int hurt, int answer, string skill) =>
+        // Дальше отвечаем «Не перебивать», поэтому поймать здесь можно только первую строку
+        Assert.Equal(skill, UltimateAfter("dm_third", answer, ("dm_caught", caught), ("dm_hurt", hurt)));
+
+    [Theory]
+    [InlineData(2, true, false, 1, "under_oak")]
+    [InlineData(3, true, false, 0, "asks_storm")]
+    [InlineData(2, false, false, 1, "asks_storm")]
+    [InlineData(2, true, true, 1, "asks_storm")]
+    public void Уснёт_под_дубом_тот_кто_вытерпел_тишину_и_не_позвал_бурю(
+        int wind, bool calm, bool blown, int answer, string skill) =>
+        Assert.Equal(skill, UltimateAfter(
+            "po_choice", answer, ("po_wind", wind), ("po_calm", calm), ("po_blown", blown)));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Трещина_пуста_только_если_листок_унесло(bool blown)
+    {
+        var story = TestData.Story();
+        story.Start("po_choice");
+        story.Set("po_blown", blown);
+        var lines = new List<string>();
+        for (var step = story.Next(); step is not StoryCommand { Name: "unlock" }; step = story.Next())
+        {
+            if (step is StoryLine line)
+            {
+                lines.Add(line.Text);
+            }
+            else if (step is StoryChoices choices)
+            {
+                story.Choose(choices.Options.Count - 1);
+            }
+        }
+
+        Assert.Equal(blown, lines.Any(l => l.Contains("трещине было пусто")));
+        Assert.Equal(!blown, lines.Any(l => l.StartsWith("Листок в трещине")));
+    }
+
+    [Fact]
+    public void Утро_с_листком_наступает_и_на_картинке()
+    {
+        var story = TestData.Story();
+        story.Start("po_leaf_end");
+        var scene = "";
+        var step = story.Next();
+        for (; step is not StoryLine; step = story.Next())
+        {
+            scene = step is StoryCommand { Name: "scene" } command ? command.Argument : scene;
+        }
+
+        Assert.StartsWith("Утром", ((StoryLine)step).Text);
+        Assert.Equal("sea_cliff", scene);
+    }
+
+    [Fact]
+    public void Обида_на_тучку_поднимает_ветер_и_на_экране()
+    {
+        var story = TestData.Story();
+        story.Start("po_cloud_night");
+        story.Set("po_wind", 1);
+        var winds = new List<string>();
+        for (var step = story.Next(); step is not StoryCommand { Name: "unlock" }; step = story.Next())
+        {
+            if (step is StoryCommand { Name: "wind" } wind)
+            {
+                winds.Add(wind.Argument);
+            }
+            else if (step is StoryChoices choices)
+            {
+                // Погоду оставляем как есть, а тучке говорим, что всё равно
+                var free = choices.Options.ToList().FindIndex(o => o.Contains("Мне всё равно"));
+                story.Choose(free < 0 ? choices.Options.Count - 1 : free);
+            }
+        }
+
+        Assert.Equal("2", winds[^1]);
+    }
+
+    [Fact]
+    public void Мысль_о_тучке_уходит_раньше_самой_тучки()
+    {
+        var story = TestData.Story();
+        story.Start("po_cloud_night");
+        story.Set("po_wind", 1);
+        var thoughts = new List<string>();
+        var step = story.Next();
+        // Прощается тучка сразу после выбора погоды
+        for (; step is not StoryLine { Speaker: "Тучка" }; step = story.Next())
+        {
+            if (step is StoryCommand { Name: "thought" } thought)
+            {
+                thoughts.Add(thought.Argument);
+            }
+            else if (step is StoryChoices choices)
+            {
+                story.Choose(choices.Options.Count - 1);
+            }
+        }
+
+        Assert.Equal(2, thoughts.Count);
+        Assert.NotEmpty(thoughts[0]);
+        Assert.Empty(thoughts[1]);
+    }
+
     /// <summary>Чем кончится книга с этого места: на первый выбор отвечаем, дальше везде последний вариант.</summary>
     private static string UltimateAfter(string knot, int answer, params (string Name, object Value)[] variables)
     {
@@ -488,6 +631,9 @@ public class StoryTests
     [InlineData("cd_fight")]
     [InlineData("eo_fight")]
     [InlineData("ft_fight")]
+    [InlineData("mt_fight")]
+    [InlineData("he_fight")]
+    [InlineData("dm_fight")]
     public void Проиграть_можно_сколько_угодно_раз(string knot)
     {
         var story = TestData.Story();
@@ -604,6 +750,12 @@ public class StoryTests
         });
     }
 
+    /// <summary>Игрок, который всегда выбирает один и тот же по счёту ответ.</summary>
+    private sealed class Stubborn(int index) : Random
+    {
+        public override int Next(int maxValue) => Math.Min(index, maxValue - 1);
+    }
+
     private static List<string> Walk(string start, Random random, string battleResult, string end)
     {
         var story = TestData.Story();
@@ -635,7 +787,14 @@ public class StoryTests
                     var request = BattleRequest.Parse(battle.Argument);
                     Assert.Contains(request.Enemy, TestData.Game.Fighters);
                     Assert.InRange(request.Resource, 0, 3);
-                    Assert.InRange(request.Edge, 0, 3);
+                    Assert.InRange(request.Edge, 0, 4);
+                    // Подсказка не должна советовать приём этой книги, которого у игрока ещё нет
+                    var enemy = TestData.Game.Fighters[request.Enemy];
+                    var books = skills.Select(id => TestData.Game.Skills[id].Book).ToHashSet();
+                    Assert.All(
+                        TestData.Game.Skills.Values.Where(s => enemy.Hint.Contains($"«{s.Name}»")
+                            && books.Contains(s.Book) && !enemy.Skills.Contains(s.Id)),
+                        s => Assert.True(skills.Contains(s.Id), $"{request.Enemy}: «{s.Name}» ещё не выдан"));
                     story.Set("battle_result", battleResult);
                     // После поражения игрок пробует снова и на этот раз щадит
                     battleResult = battleResult == "lost" ? "spared" : battleResult;
@@ -655,6 +814,10 @@ public class StoryTests
                     else if (command.Name == "gloss")
                     {
                         GlossRequest.Parse(command.Argument);
+                    }
+                    else if (command.Name == "wind")
+                    {
+                        WindRequest.Parse(command.Argument);
                     }
 
                     break;

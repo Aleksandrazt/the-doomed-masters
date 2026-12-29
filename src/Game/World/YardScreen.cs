@@ -46,6 +46,10 @@ public partial class YardScreen : Control
         ["captains_daughter"] = (new(465, 690), new(766, 784)),
         ["eugene_onegin"] = (new(1205, 690), new(1146, 784)),
         ["fairy_tales"] = (new(1590, 712), new(1432, 800)),
+        ["mtsyri"] = (new(85, 712), new(230, 596)),
+        ["hero_of_our_time"] = (new(475, 690), new(610, 596)),
+        ["demon"] = (new(1195, 690), new(1200, 596)),
+        ["poems"] = (new(1585, 712), new(1580, 596)),
     };
 
     private static readonly Dictionary<string, Vector2> FarDoors = new()
@@ -57,6 +61,7 @@ public partial class YardScreen : Control
         ["andreev"] = new(850, 762),
         ["chekhov"] = new(850, 762),
         ["pushkin"] = new(850, 700),
+        ["lermontov"] = new(850, 762),
     };
 
     // Что Толстой решил не выносить во вступлении и где это стоит
@@ -77,10 +82,11 @@ public partial class YardScreen : Control
         ["andreev"] = (backdrop, _, marks) => backdrop.ShowMirror(marks, Mirror),
         ["chekhov"] = (backdrop, _, marks) => backdrop.ShowSets(marks),
         ["pushkin"] = (backdrop, _, marks) => backdrop.ShowPassers(marks),
+        ["lermontov"] = (backdrop, _, marks) => backdrop.ShowBridges(marks),
     };
 
     // Здесь на виду и то, что ещё не пройдено
-    private static readonly HashSet<string> ShowsAll = ["chekhov", "pushkin"];
+    private static readonly HashSet<string> ShowsAll = ["chekhov", "pushkin", "lermontov"];
 
     // Кто живёт в самом мире и ждёт у дверей
     private static readonly Dictionary<string, Action<YardScreen>> Dwellers = new()

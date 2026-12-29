@@ -263,6 +263,48 @@ public enum ShowKind
 
     /// <summary>Борода разматывается через весь экран.</summary>
     Beard,
+
+    /// <summary>Молнии бьют сверху.</summary>
+    Lightning,
+
+    /// <summary>Барс прыгает, вытянувшись в воздухе.</summary>
+    Leopard,
+
+    /// <summary>Очаг в сакле, и дым идёт вверх.</summary>
+    Hearth,
+
+    /// <summary>Три солнца встают и садятся одно за другим.</summary>
+    Suns,
+
+    /// <summary>Дуэльный пистолет поднимается и ждёт.</summary>
+    Pistol,
+
+    /// <summary>Карты открываются по одной.</summary>
+    Cards,
+
+    /// <summary>Тетрадь раскрыта, и строки бегут сами.</summary>
+    Journal,
+
+    /// <summary>Тень с крыльями: левое сломано.</summary>
+    BrokenWings,
+
+    /// <summary>Ветер гнёт полосы воздуха через весь экран.</summary>
+    Gale,
+
+    /// <summary>Следы идут по одному, без крыльев и без спешки.</summary>
+    Footprints,
+
+    /// <summary>Перья падают, кружась.</summary>
+    Feathers,
+
+    /// <summary>Скала поднимается вокруг хозяина.</summary>
+    Crag,
+
+    /// <summary>Дубовые листья летят по ветру.</summary>
+    OakLeaves,
+
+    /// <summary>Парус кренится на волне.</summary>
+    Sail,
 }
 
 /// <summary>Один слой зрелища.</summary>

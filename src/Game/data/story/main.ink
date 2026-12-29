@@ -1,4 +1,4 @@
-// Руты Достоевского, Гоголя, Толстого, Горького, Андреева, Чехова и Пушкина. Все тексты — ЧЕРНОВИК.
+// Руты Достоевского, Гоголя, Толстого, Горького, Андреева, Чехова, Пушкина и Лермонтова. Все тексты — ЧЕРНОВИК.
 //
 // Как править:
 //   Имя: слова         — реплика персонажа (имена перечислены в characters.json)
@@ -137,6 +137,28 @@ VAR ft_heard = 0
 VAR ft_missed = 0
 VAR ft_last = false
 
+// Лермонтов. Что он сделал на привале: 0 сказал, что не знает, 1 расправил крылья, 2 ушёл
+VAR le_step = 0
+
+// «Мцыри»: силы монаха, неспешные полудни, просьбы о помощи и спешные переходы до леса
+VAR mt_strength = 7
+VAR mt_slow = 2
+VAR mt_asked = 0
+VAR mt_hurried = 0
+
+// «Герой нашего времени»: сколько раз сказали то же самое, но прямо
+VAR he_exact = 0
+
+// «Демон»: пойманные повторы, пропущенные и обиженные живые фразы
+VAR dm_caught = 0
+VAR dm_missed = 0
+VAR dm_hurt = 0
+
+// Стихи: погода от 0 до 4, дотерпели ли тихую минуту и унесло ли листок
+VAR po_wind = 1
+VAR po_calm = false
+VAR po_blown = false
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -175,3 +197,8 @@ INCLUDE story/little_tragedies.ink
 INCLUDE story/captains_daughter.ink
 INCLUDE story/eugene_onegin.ink
 INCLUDE story/fairy_tales.ink
+INCLUDE story/lermontov.ink
+INCLUDE story/mtsyri.ink
+INCLUDE story/hero_of_our_time.ink
+INCLUDE story/demon.ink
+INCLUDE story/poems.ink

@@ -3,7 +3,7 @@ using Godot;
 
 namespace DoomedMasters.Game.Ui;
 
-/// <summary>Застилает сцену по краям красным, тьмой или инеем, а то и ставит поверх неё прутья.</summary>
+/// <summary>Застилает сцену по краям красным, тьмой, инеем или закатом, а то и ставит поверх неё прутья.</summary>
 public partial class SceneVeil : Control
 {
     // Меняется медленно и никогда не мигает: резкие вспышки красного опасны
@@ -57,6 +57,7 @@ public partial class SceneVeil : Control
             VeilKind.Laugh => new Color("a01820"),
             VeilKind.Hush => new Color("030207"),
             VeilKind.Frost => new Color("a8c4d8"),
+            VeilKind.Dusk => new Color("4a2478"),
             _ => Colors.Transparent,
         });
         _edges.SetShaderParameter("power", _shown == VeilKind.Bars ? 0 : _power);

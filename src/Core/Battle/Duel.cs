@@ -73,6 +73,7 @@ public sealed partial class Duel
         _moodTurns = Mood?.Turns ?? 0;
         (_extraAsks, ReturnsLeft) = (enemy.ExtraAsks, enemy.Returns);
         GiftsLeft = enemy.Gifts;
+        Player.Hurt(enemy.OpeningToll);
         Flight = enemy.HoldTurns > 0 ? Flight.Air : Flight.None;
         Remember();
         PlanFirst();
@@ -329,6 +330,7 @@ public sealed partial class Duel
         }
 
         _turnBegun = false;
+        _moreActions = Player.Effects.ActionsEachTurn;
 
         if (Enemy.Profile.EnduresFor > 0 && --TurnsLeft <= 0)
         {
@@ -338,6 +340,7 @@ public sealed partial class Duel
 
         Player.RestNonResistance();
         TurnMood();
+        StepCloser();
         Foresee();
         Remember();
         Ask();
@@ -364,9 +367,10 @@ public sealed partial class Duel
     /// <summary>Срабатывает всё отложенное. Возвращает false, если ход прервался.</summary>
     private bool BeginPlayerTurn()
     {
+        Player.CountLossesAnew();
         Player.TickMuted();
         Player.GrowChest();
-        if (!Endure(Side.Player) || !MeetPending(Side.Player) || !BurnCandle())
+        if (!Endure(Side.Player) || !MeetPending(Side.Player) || !BurnCandle() || !StrikeLightning())
         {
             return false;
         }
@@ -388,6 +392,7 @@ public sealed partial class Duel
         }
 
         Bleed(side);
+        BurnOut(side, effects);
         if (effects is { DeferTurns: 1, DeferredDamage: > 0 })
         {
             fighter.Hurt(effects.DeferredDamage);
@@ -488,10 +493,13 @@ public sealed partial class Duel
         Add(BattleEventKind.Finished, Side.Player);
     }
 
-    private string PickIntent(bool guardedLastTurn = false)
+    private string PickIntent(bool guardedLastTurn = false) =>
+        PickIntent(habit => IsPossible(habit, guardedLastTurn));
+
+    private string PickIntent(Func<string, bool> isPossible)
     {
         var options = Enemy.Profile.Habits
-            .Where(h => IsPossible(h.Key, guardedLastTurn))
+            .Where(h => isPossible(h.Key))
             .ToArray();
         if (options.Length == 0)
         {

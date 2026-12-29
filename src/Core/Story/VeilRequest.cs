@@ -16,6 +16,9 @@ public enum VeilKind
 
     /// <summary>По краям намерзает иней.</summary>
     Frost,
+
+    /// <summary>Края заливает лиловым закатом: чем красивее речь, тем гуще.</summary>
+    Dusk,
 }
 
 /// <summary>Завеса поверх сцены: команда «veil вид сила».</summary>

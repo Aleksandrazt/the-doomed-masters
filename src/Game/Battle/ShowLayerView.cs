@@ -38,7 +38,8 @@ public partial class ShowLayerView : Control
             or ShowKind.Blaze or ShowKind.Wings or ShowKind.Ally or ShowKind.Boat
             or ShowKind.Edge or ShowKind.Masks or ShowKind.LongShadow
             or ShowKind.Chairs or ShowKind.Train or ShowKind.Abacus or ShowKind.Dial
-            or ShowKind.Sisters or ShowKind.Orchard or ShowKind.Mill or ShowKind.Hat;
+            or ShowKind.Sisters or ShowKind.Orchard or ShowKind.Mill or ShowKind.Hat
+            or ShowKind.Suns or ShowKind.BrokenWings or ShowKind.Crag or ShowKind.Gale;
 
     public override void _Process(double delta)
     {
@@ -321,6 +322,48 @@ public partial class ShowLayerView : Control
                 break;
             case ShowKind.Beard:
                 DrawBeard();
+                break;
+            case ShowKind.Lightning:
+                DrawLightning();
+                break;
+            case ShowKind.Leopard:
+                DrawLeopard();
+                break;
+            case ShowKind.Hearth:
+                DrawHearth();
+                break;
+            case ShowKind.Suns:
+                DrawSuns();
+                break;
+            case ShowKind.Pistol:
+                DrawPistol();
+                break;
+            case ShowKind.Cards:
+                DrawCards();
+                break;
+            case ShowKind.Journal:
+                DrawJournal();
+                break;
+            case ShowKind.BrokenWings:
+                DrawBrokenWings();
+                break;
+            case ShowKind.Gale:
+                DrawGale();
+                break;
+            case ShowKind.Footprints:
+                DrawFootprints();
+                break;
+            case ShowKind.Feathers:
+                DrawFeathers();
+                break;
+            case ShowKind.Crag:
+                DrawCrag();
+                break;
+            case ShowKind.OakLeaves:
+                DrawOakLeaves();
+                break;
+            case ShowKind.Sail:
+                DrawSail();
                 break;
             case ShowKind.Wash:
                 DrawRect(new Rect2(Vector2.Zero, Kit.Screen), new Color(_color, 0.62f * _seen));

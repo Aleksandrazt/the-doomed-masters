@@ -39,7 +39,8 @@ public partial class FighterPanel : Control
         _resource = Kit.Text("", 26).At(24, 80, 340, 36).In(this);
         _conviction = Kit.Text("", 26, null, null, HorizontalAlignment.Right)
             .At(270, 80, 306, 36).In(this);
-        _conviction.Visible = (_isEnemy && _profile.Conviction > 0) || _profile.CandleTurns > 0;
+        _conviction.Visible = (_isEnemy && _profile.Conviction > 0) || _profile.CandleTurns > 0
+            || _profile.ExilePercent > 0;
         _state = Kit.Text("", 22, Kit.Gold, Kit.Italic).At(24, 116, 552, _isEnemy ? 34 : 64).In(this);
     }
 
@@ -142,6 +143,11 @@ public partial class FighterPanel : Control
             effects.Discount > 0 ? Own("battle.state.discount") : "",
             Turns("battle.state.spring", effects.SpringHeal),
             Turns("battle.state.secrets", fighter.Secrets),
+            Turns("battle.state.burn", effects.BurnTurns),
+            Turns("battle.state.foresight", effects.ForesightTurns),
+            effects.ActionsEachTurn > 0 ? Own("battle.state.two_actions") : "",
+            effects.LightningDamage > 0 ? Own("battle.state.lightning") : "",
+            fighter.Frenzied ? Own("battle.state.frenzied") : "",
             Turns("battle.state.rises", fighter.RisesLeft),
         ]).Where(s => s.Length > 0));
 
