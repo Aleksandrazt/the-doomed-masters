@@ -69,13 +69,13 @@ public sealed partial class Duel
     {
         var target = Of(side);
         if (target.Profile.Untouchable
-            || (!target.Guarding && target.Effects is { Armor: null, CircleTurns: 0 }))
+            || (!target.Guarding && target.Effects is { Armor: null, CircleTurns: 0, Absorb: 0 }))
         {
             return;
         }
 
         target.Guarding = false;
-        target.Effects = target.Effects with { Armor = null, CircleTurns = 0 };
+        target.Effects = target.Effects with { Armor = null, CircleTurns = 0, Absorb = 0 };
         Add(BattleEventKind.GuardBroken, side);
     }
 
@@ -119,6 +119,8 @@ public sealed partial class Duel
         {
             NoHealingTurns = skill.FoeNoHealingTurns > 0 ? skill.FoeNoHealingTurns + 1 : 0,
             SilentTurns = skill.SilentTurns > 0 ? skill.SilentTurns + 1 : 0,
+            RegenTurns = skill.SleepHeal > 0 ? skill.SilentTurns : 0,
+            RegenAmount = skill.SleepHeal,
         });
         if (skill.SilentTurns == 0)
         {

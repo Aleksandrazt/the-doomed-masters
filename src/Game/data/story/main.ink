@@ -1,4 +1,4 @@
-// Руты Достоевского, Гоголя, Толстого, Горького, Андреева, Чехова, Пушкина и Лермонтова. Все тексты — ЧЕРНОВИК.
+// Руты Достоевского, Гоголя, Толстого, Горького, Андреева, Чехова, Пушкина, Лермонтова и Гончарова. Все тексты — ЧЕРНОВИК.
 //
 // Как править:
 //   Имя: слова         — реплика персонажа (имена перечислены в characters.json)
@@ -159,6 +159,43 @@ VAR po_wind = 1
 VAR po_calm = false
 VAR po_blown = false
 
+// Гончаров: сколько раз он остался лежать во вступлении
+VAR gn_lay = 0
+
+// «Обломов»: сколько раз приняли угощение, отказались и угадали, что нужно хозяйке. ob_end — исход: 1 светло, 2 темно
+VAR ob_taken = 0
+VAR ob_refused = 0
+VAR ob_shared = 0
+VAR ob_end = 0
+
+// «Обыкновенная история»: сколько раз вычеркнули каждое дело, часы с Лизаветой и с Александром, сколько раз её дождались
+VAR or_boss = 0
+VAR or_dowry = 0
+VAR or_people = 0
+VAR or_book = 0
+VAR or_hours = 0
+VAR or_waited = 0
+VAR or_nephew = 0
+VAR or_end = 0
+
+// «Обрыв»: цветы за добрые неправды, солгали ли Марфеньке, что сказали бабушке и Вере, сколько раз промолчали
+VAR pr_flowers = 0
+VAR pr_martha = false
+VAR pr_told = false
+VAR pr_blessed = false
+VAR pr_quiet = 0
+VAR pr_end = 0
+
+// «Паллада»: рулевой (0 стоит, 1 повис, 2 спит), уснул ли хоть раз, сколько каких историй рассказано, время ночи
+VAR fr_drowsy = 0
+VAR fr_slept = false
+VAR fr_cosy = 0
+VAR fr_funny = 0
+VAR fr_true = 0
+VAR fr_asked = 0
+VAR fr_hour = 1
+VAR fr_end = 0
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -202,3 +239,8 @@ INCLUDE story/mtsyri.ink
 INCLUDE story/hero_of_our_time.ink
 INCLUDE story/demon.ink
 INCLUDE story/poems.ink
+INCLUDE story/goncharov.ink
+INCLUDE story/oblomov.ink
+INCLUDE story/ordinary_story.ink
+INCLUDE story/precipice.ink
+INCLUDE story/frigate.ink

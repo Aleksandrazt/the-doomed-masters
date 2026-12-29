@@ -16,6 +16,7 @@ public partial class FighterPanel : Control
     private readonly GameData _data;
     private readonly FighterProfile _profile;
     private readonly bool _isEnemy;
+    private readonly int _layerSoftens;
     private ColorRect _will = null!;
     private ColorRect _lost = null!;
     private Label _numbers = null!;
@@ -23,8 +24,9 @@ public partial class FighterPanel : Control
     private Label _conviction = null!;
     private Label _state = null!;
 
-    public FighterPanel(GameData data, FighterProfile profile, bool isEnemy) =>
-        (_data, _profile, _isEnemy) = (data, profile, isEnemy);
+    /// <param name="layerSoftens">На сколько процентов слабее бьёт этот боец за каждый слой халата.</param>
+    public FighterPanel(GameData data, FighterProfile profile, bool isEnemy, int layerSoftens = 0) =>
+        (_data, _profile, _isEnemy, _layerSoftens) = (data, profile, isEnemy, layerSoftens);
 
     public override void _Ready()
     {
@@ -149,6 +151,19 @@ public partial class FighterPanel : Control
             effects.LightningDamage > 0 ? Own("battle.state.lightning") : "",
             fighter.Frenzied ? Own("battle.state.frenzied") : "",
             Turns("battle.state.rises", fighter.RisesLeft),
+            fighter.Layers > 0
+                ? string.Format(Own("battle.state.layers"), fighter.Layers, fighter.Layers * _layerSoftens) : "",
+            Turns("battle.state.absorb", effects.Absorb),
+            effects.Stance switch
+            {
+                null => "",
+                { IsLasting: true } => Own("battle.state.stance_lasting"),
+                var stance => string.Format(Own("battle.state.stance"), stance.Name, stance.Turns),
+            },
+            Turns("battle.state.double", effects.DoubleTurns),
+            effects.DebtTurns > 0
+                ? string.Format(Own("battle.state.debt"), effects.DebtDamage, effects.DebtTurns) : "",
+            fighter.Napping ? Own("battle.state.napping") : "",
         ]).Where(s => s.Length > 0));
 
         // Противнику срок ставят с запасом на ход: отсчёт начнётся с начала его хода

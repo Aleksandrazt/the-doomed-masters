@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using DoomedMasters.Core.State;
 using Godot;
 
 namespace DoomedMasters.Game.Ui;
@@ -187,6 +189,29 @@ public partial class Backdrop : Control
         foreach (var bridge in bridges)
         {
             Mark(new PassBridge(bridge.Book, bridge.Outcome), bridge.Place);
+        }
+    }
+
+    /// <summary>Открывает вид из окон комнаты и решает, кто лежит на диване, когда все книги закрыты.</summary>
+    public void ShowRoom(IEnumerable<BookMark> marks, Vector2 sofa)
+    {
+        var windows = marks.ToArray();
+        var isOver = windows.All(w => w.Outcome != QuestOutcome.None);
+        var isNight = isOver && windows.All(w => w.IsLight);
+        if (isNight)
+        {
+            new ColorRect { Color = new Color(0.05f, 0.05f, 0.14f, 0.72f), MouseFilter = MouseFilterEnum.Ignore }
+                .At(0, 0, Kit.Screen.X * DriftScale, Kit.Screen.Y * DriftScale).In(_marks);
+            Mark(new RoomSleeper(), sofa);
+        }
+        else if (isOver && windows.All(w => !w.IsLight))
+        {
+            Mark(new RoomLilac(), sofa);
+        }
+
+        foreach (var window in windows)
+        {
+            Mark(new RoomWindow(window.Book, window.Outcome), window.Place);
         }
     }
 

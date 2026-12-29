@@ -198,8 +198,11 @@ public partial class Main : Control
     private void OpenFarDoor()
     {
         PlayStory(Route.FarDoor, Route.FarDoor);
-        // Сцена идёт в том же месте, следы пройденных книг должны остаться
-        YardScreen.Decorate(_backdrop, _data, _progress);
+        // Если сцена идёт в том же месте, следы пройденных книг должны остаться
+        if (_backdrop.SceneName == Route.Yard)
+        {
+            YardScreen.Decorate(_backdrop, _data, _progress);
+        }
     }
 
     private Quest QuestOf(string id) => _data.Quests.Single(q => q.Id == id);

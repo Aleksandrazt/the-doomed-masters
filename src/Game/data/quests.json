@@ -388,5 +388,61 @@
     "dark": "asks_storm",
     "enemy": "guardian",
     "scene": "convent_wall"
+  },
+  {
+    "id": "oblomov",
+    "author": "goncharov",
+    "name": "Обломов",
+    "start": "ob_start",
+    "phases": [
+      "robe",
+      "oblomovism"
+    ],
+    "light": "sit_by",
+    "dark": "oblomov_dream",
+    "enemy": "living_robe",
+    "scene": "agafya_room"
+  },
+  {
+    "id": "ordinary_story",
+    "author": "goncharov",
+    "name": "Обыкновенная история",
+    "start": "or_start",
+    "phases": [
+      "nephew",
+      "uncle"
+    ],
+    "light": "read_aloud",
+    "dark": "all_me",
+    "enemy": "pyotr",
+    "scene": "uncle_study"
+  },
+  {
+    "id": "precipice",
+    "author": "goncharov",
+    "name": "Обрыв",
+    "start": "pr_start",
+    "phases": [
+      "precipice",
+      "grandmother"
+    ],
+    "light": "me_too",
+    "dark": "all_fine",
+    "enemy": "pyotr",
+    "scene": "uncle_study"
+  },
+  {
+    "id": "frigate",
+    "author": "goncharov",
+    "name": "Фрегат «Паллада»",
+    "start": "fr_start",
+    "phases": [
+      "jug",
+      "fresh_wind"
+    ],
+    "light": "get_up",
+    "dark": "cradle",
+    "enemy": "living_robe",
+    "scene": "agafya_room"
   }
 ]

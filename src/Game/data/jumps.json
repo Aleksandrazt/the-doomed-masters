@@ -1362,5 +1362,199 @@
       "lone_cliff",
       "oak_leaf"
     ]
+  },
+  {
+    "group": "Обломов",
+    "name": "Пролог: сквозняк",
+    "knot": "gn_prologue",
+    "skills": []
+  },
+  {
+    "group": "Обломов",
+    "name": "Пролог: калитка",
+    "knot": "gn_gate_open",
+    "skills": []
+  },
+  {
+    "group": "Обломов",
+    "name": "Часть 1: утро",
+    "knot": "ob_start",
+    "skills": []
+  },
+  {
+    "group": "Обломов",
+    "name": "Часть 2: именины",
+    "knot": "ob_day",
+    "skills": [
+      "robe"
+    ]
+  },
+  {
+    "group": "Обломов",
+    "name": "Бой: халат",
+    "knot": "ob_fight",
+    "skills": [
+      "robe",
+      "oblomovism"
+    ]
+  },
+  {
+    "group": "Обломов",
+    "name": "Часть 3: ночь",
+    "knot": "ob_night",
+    "skills": [
+      "robe",
+      "oblomovism"
+    ]
+  },
+  {
+    "group": "Обломов",
+    "name": "Исход: Агафья засыпает",
+    "knot": "ob_light",
+    "skills": [
+      "robe",
+      "oblomovism"
+    ]
+  },
+  {
+    "group": "Обломов",
+    "name": "Исход: золотая рамка",
+    "knot": "ob_dark",
+    "skills": [
+      "robe",
+      "oblomovism"
+    ]
+  },
+  {
+    "group": "Обыкновенная история",
+    "name": "Часть 1: кабинет",
+    "knot": "or_start",
+    "skills": []
+  },
+  {
+    "group": "Обыкновенная история",
+    "name": "Часть 2: гостиная",
+    "knot": "or_day3",
+    "skills": [
+      "nephew"
+    ]
+  },
+  {
+    "group": "Обыкновенная история",
+    "name": "Бой: дядя",
+    "knot": "or_fight",
+    "skills": [
+      "nephew",
+      "uncle"
+    ]
+  },
+  {
+    "group": "Обыкновенная история",
+    "name": "Часть 3: утро свадьбы",
+    "knot": "or_morning",
+    "skills": [
+      "nephew",
+      "uncle"
+    ]
+  },
+  {
+    "group": "Обыкновенная история",
+    "name": "Исход: письмо прочитано",
+    "knot": "or_light",
+    "skills": [
+      "nephew",
+      "uncle"
+    ]
+  },
+  {
+    "group": "Обыкновенная история",
+    "name": "Исход: блестящая свадьба",
+    "knot": "or_dark",
+    "skills": [
+      "nephew",
+      "uncle"
+    ]
+  },
+  {
+    "group": "Обрыв",
+    "name": "Часть 1: двор",
+    "knot": "pr_start",
+    "skills": []
+  },
+  {
+    "group": "Обрыв",
+    "name": "Часть 2: дно",
+    "knot": "pr_martha_asks",
+    "skills": [
+      "precipice"
+    ]
+  },
+  {
+    "group": "Обрыв",
+    "name": "Часть 3: старый дом",
+    "knot": "pr_mark",
+    "skills": [
+      "precipice",
+      "grandmother"
+    ]
+  },
+  {
+    "group": "Обрыв",
+    "name": "Исход: бабушка рассказала",
+    "knot": "pr_light",
+    "skills": [
+      "precipice",
+      "grandmother"
+    ]
+  },
+  {
+    "group": "Обрыв",
+    "name": "Исход: тихая усадьба",
+    "knot": "pr_dark",
+    "skills": [
+      "precipice",
+      "grandmother"
+    ]
+  },
+  {
+    "group": "Фрегат «Паллада»",
+    "name": "Часть 1: вечер",
+    "knot": "fr_start",
+    "skills": []
+  },
+  {
+    "group": "Фрегат «Паллада»",
+    "name": "Часть 2: полночь",
+    "knot": "fr_night",
+    "skills": [
+      "jug"
+    ]
+  },
+  {
+    "group": "Фрегат «Паллада»",
+    "name": "Часть 3: рассвет",
+    "knot": "fr_dawn",
+    "skills": [
+      "jug",
+      "fresh_wind"
+    ]
+  },
+  {
+    "group": "Фрегат «Паллада»",
+    "name": "Исход: кувшин для Фаддеева",
+    "knot": "fr_light",
+    "skills": [
+      "jug",
+      "fresh_wind"
+    ]
+  },
+  {
+    "group": "Фрегат «Паллада»",
+    "name": "Исход: море-колыбель",
+    "knot": "fr_dark",
+    "skills": [
+      "jug",
+      "fresh_wind"
+    ]
   }
 ]

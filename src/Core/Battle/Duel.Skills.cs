@@ -9,7 +9,7 @@ public sealed partial class Duel
         actor.Gain(1);
         Reveal(side);
         Add(BattleEventKind.Struck, side);
-        var damage = Strengthen(actor, actor.Profile.StrikeDamage);
+        var damage = Strengthen(actor, actor.Profile.StrikeDamage, AdviceBonus(side));
         var blows = actor.Frenzied ? 2 : 1;
         for (var i = 0; i < blows && actor.Will > 0 && Of(Other(side)).Will > 0; i++)
         {
@@ -20,6 +20,7 @@ public sealed partial class Duel
             }
         }
 
+        StrikeAsDouble(side, damage, Theme.None);
         actor.AfterAttack();
         Recoil(side);
     }
@@ -39,6 +40,8 @@ public sealed partial class Duel
         Of(side).CanUse(skill)
         && (skill.CopyPercent == 0 || Of(Other(side)).LastSkill is not null)
         && !(skill.IsAttack && Of(side).Effects.TruceTurns > 0)
+        // Кто и так ничего не делает, тому и откладывать нечего
+        && !(skill.Postpones && (side == Side.Enemy || EnemyIntent is LostHabit or WaitHabit))
         // Привычкой становится только атака, иначе противник застрял бы в защите навсегда
         && (!skill.RepeatsIntent || (IsAttack(EnemyIntent) && Enemy.Effects.Habit is null));
 
@@ -68,7 +71,7 @@ public sealed partial class Duel
         var damage = skill.Damage + (skill.DamagePerResource * paid) + SpendWill(side, skill)
             + MemoryDamage(side, skill);
         SpendMemory(side, skill);
-        var strength = Strengthen(actor, damage, actor.Voice(skill.Theme));
+        var strength = Strengthen(actor, damage, actor.Voice(skill.Theme) + AdviceBonus(side));
         var hitWeakness = Perform(side, skill with { Damage = strength });
         // Ружьё на стене ещё не выстрел: усиление подождёт настоящего удара
         if (skill.IsAttack && (skill.HitsNow || actor.Effects.BoostHits == 0))
@@ -102,7 +105,9 @@ public sealed partial class Duel
         {
             // У каждого чудовища из сна своя тема, поэтому каждое бьёт как первое
             var theme = skill.Dreams ? DreamThemes[i % DreamSize] : skill.Theme;
-            if (Hit(side, skill.Damage, theme, i == 0 || skill.Dreams, sure: skill.NeverMisses) is { } hit)
+            // Порыв распахивает того, кто закрылся
+            var gust = i == hits - 1 && Of(Other(side)).Guarding ? skill.GuardedLastHit : 0;
+            if (Hit(side, skill.Damage * (100 + gust) / 100, theme, i == 0 || skill.Dreams, sure: skill.NeverMisses) is { } hit)
             {
                 landed = true;
                 hitWeakness |= hit.HitsWeakness;
@@ -113,6 +118,7 @@ public sealed partial class Duel
 
         if (landed)
         {
+            StrikeAsDouble(side, skill.Damage * hits, skill.Theme);
             ReachFoe(side, skill);
         }
 
@@ -192,6 +198,21 @@ public sealed partial class Duel
         Enchant(side, skill);
         TakeResource(side, skill);
         RethinkIntent(side);
+        if (skill.SharesWill > 0)
+        {
+            ShareWill(skill.SharesWill);
+        }
+
+        if (skill.Postpones && side == Side.Player)
+        {
+            PutOff(skill);
+        }
+
+        if (skill.Cradles && side == Side.Player)
+        {
+            _cradledAt = _turn;
+            Add(BattleEventKind.Cradled, Side.Player);
+        }
     }
 
     /// <summary>Приём, который цепляет противника, на этого не подействовал.</summary>
@@ -203,7 +224,8 @@ public sealed partial class Duel
             || skill.IdleTurns > 0 || skill.FoeNoSkillTurns > 0 || skill.FadeStep > 0
             || skill.CutsMaxWill > 0 || skill.DropsWillTo > 0 || skill.Scatters
             || skill.WoundDamage > 0 || skill.LockTurns > 0 || skill.TakesSkills > 0
-            || skill.PoisonTurns > 0 || skill.Blunts || skill.PassesHarm)
+            || skill.PoisonTurns > 0 || skill.Blunts || skill.PassesHarm
+            || skill.SharesWill > 0 || skill.Postpones || skill.Cradles)
         {
             Add(BattleEventKind.Unshaken, side);
         }
@@ -255,15 +277,20 @@ public sealed partial class Duel
             Add(BattleEventKind.Cleansed, side);
         }
 
-        var heal = skill.HealsFully ? actor.MaxWill : skill.Heal;
+        var before = actor.Will;
+        var heal = skill.HealsFully ? actor.MaxWill
+            : actor.WillPercent < skill.NeedyBelow ? skill.NeedyHeal
+            : skill.Heal;
         heal += skill.HealsByDamage ? damage : 0;
         heal += actor.LostLately * skill.RecallPercent / 100;
         heal += skill.RecallTurns > 0 ? actor.LostOver(skill.RecallTurns) : 0;
+        heal = heal * (100 + AdviceBonus(side)) / 100;
         if (heal > 0)
         {
             Restore(side, heal);
         }
 
+        var healed = Math.Max(0, actor.Will - before);
         if (skill.WillToll > 0 && actor.Will > 0)
         {
             ReportToll(side, actor.PayToll(actor.TollOf(skill)));
@@ -323,6 +350,7 @@ public sealed partial class Duel
         KeepStage(side, skill);
         KeepVoice(side, skill);
         KeepExile(side, skill);
+        KeepSleep(side, skill, healed);
         actor.LosesNextTurn |= skill.LosesNextTurn;
         actor.Gain(skill.Gives);
         if (skill.LaterTurns > 0)
@@ -513,6 +541,7 @@ public sealed partial class Duel
             damage, theme, actor.Profile, target.Profile,
             target.Guarding || target.Effects.CircleTurns > 0);
         hit = hit with { Damage = hit.Damage * (100 - (target.Effects.Armor?.Percent ?? 0)) / 100 };
+        hit = hit with { Damage = Soften(Other(side), hit.Damage) };
         hit = hit with { Damage = BreakGlass(Other(side), hit.Damage) };
         if (first)
         {
@@ -526,6 +555,11 @@ public sealed partial class Duel
         if (hit.Damage > 0 || Of(Other(side)).Profile.Coffers == 0)
         {
             Suffer(Other(side), hit.Damage);
+        }
+
+        if (hit.HitsWeakness && side == Side.Player)
+        {
+            Unwrap(1);
         }
 
         GiveBack(side, returned);
@@ -542,7 +576,13 @@ public sealed partial class Duel
     private void Suffer(Side side, int damage)
     {
         var target = Of(side);
-        damage -= Share(side, damage);
+        var arrived = Absorb(side, damage);
+        if (arrived == 0 && damage > 0)
+        {
+            return;
+        }
+
+        damage = arrived - Share(side, arrived);
         if (target.Effects.DeferTurns > 0)
         {
             target.Effects = target.Effects with

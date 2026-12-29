@@ -425,6 +425,55 @@ public sealed record Skill
 
     public int LightningSelfPercent { get; init; }
 
+    /// <summary>Сколько первого урона приём забирает на себя целиком.</summary>
+    public int Absorbs { get; init; }
+
+    /// <summary>Противник откладывает задуманное: удар придёт через ход, вместе со следующим, но вдвое слабее.</summary>
+    public bool Postpones { get; init; }
+
+    /// <summary>Сколько воли за ход лечит противник, пока молчит или спит.</summary>
+    public int SleepHeal { get; init; }
+
+    /// <summary>В какую стойку хозяин встаёт.</summary>
+    public Stance? Stance { get; init; }
+
+    /// <summary>Сколько ходов второй такой же повторяет удары хозяина и с какой силой, в процентах. Запас при этом не растёт.</summary>
+    public int DoubleTurns { get; init; }
+
+    public int DoublePercent { get; init; }
+
+    /// <summary>Сколько урона добавляет каждый прошедший ход боя и до какого предела.</summary>
+    public int TurnDamage { get; init; }
+
+    public int TurnLimit { get; init; }
+
+    /// <summary>Сколько приём лечит того, у кого воли меньше этой доли, в процентах.</summary>
+    public int NeedyHeal { get; init; }
+
+    public int NeedyBelow { get; init; }
+
+    /// <summary>Воля обоих делится поровну, но сдвинется не больше чем на столько; 0 — не делится.</summary>
+    public int SharesWill { get; init; }
+
+    /// <summary>Через сколько ходов часть вылеченного вернётся ударом и какая, в процентах.</summary>
+    public int DebtTurns { get; init; }
+
+    public int DebtPercent { get; init; }
+
+    /// <summary>На сколько процентов сильнее последний удар по тому, кто закрылся.</summary>
+    public int GuardedLastHit { get; init; }
+
+    /// <summary>До конца боя каждый третий ход просыпает противник, а в другой черёд хозяин.</summary>
+    public bool Cradles { get; init; }
+
+    /// <summary>Сколько слоёв халата приём снимает и сколько ходов новых не прибавится.</summary>
+    public int StripsLayers { get; init; }
+
+    public int LayersRest { get; init; }
+
+    /// <summary>Кто говорит реплику приёма, если не сам хозяин.</summary>
+    public string? Speaker { get; init; }
+
     /// <summary>Нужно ли что-то выбрать, чтобы применить приём.</summary>
     public bool NeedsPick => Choices.Count > 0 || SendTurns > 0 || GivesSkill;
 

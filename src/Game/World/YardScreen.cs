@@ -15,6 +15,9 @@ public partial class YardScreen : Control
     // У Андреева зеркало одно на все книги, каждой в нём достался осколок
     private static readonly Vector2 Mirror = new(906, 300);
 
+    // Посреди комнаты Гончарова стоит диван
+    private static readonly Vector2 Sofa = new(960, 700);
+
     // Двери, окна над ними и места для теней нарисованы на фоне именно здесь
     private static readonly Dictionary<string, (Vector2 Door, Vector2 Mark)> Places = new()
     {
@@ -50,6 +53,10 @@ public partial class YardScreen : Control
         ["hero_of_our_time"] = (new(475, 690), new(610, 596)),
         ["demon"] = (new(1195, 690), new(1200, 596)),
         ["poems"] = (new(1585, 712), new(1580, 596)),
+        ["oblomov"] = (new(105, 606), new(230, 366)),
+        ["ordinary_story"] = (new(465, 606), new(590, 366)),
+        ["precipice"] = (new(1205, 606), new(1330, 366)),
+        ["frigate"] = (new(1565, 606), new(1690, 366)),
     };
 
     private static readonly Dictionary<string, Vector2> FarDoors = new()
@@ -62,6 +69,7 @@ public partial class YardScreen : Control
         ["chekhov"] = new(850, 762),
         ["pushkin"] = new(850, 700),
         ["lermontov"] = new(850, 762),
+        ["goncharov"] = new(850, 486),
     };
 
     // Что Толстой решил не выносить во вступлении и где это стоит
@@ -83,15 +91,17 @@ public partial class YardScreen : Control
         ["chekhov"] = (backdrop, _, marks) => backdrop.ShowSets(marks),
         ["pushkin"] = (backdrop, _, marks) => backdrop.ShowPassers(marks),
         ["lermontov"] = (backdrop, _, marks) => backdrop.ShowBridges(marks),
+        ["goncharov"] = (backdrop, _, marks) => backdrop.ShowRoom(marks, Sofa),
     };
 
     // Здесь на виду и то, что ещё не пройдено
-    private static readonly HashSet<string> ShowsAll = ["chekhov", "pushkin", "lermontov"];
+    private static readonly HashSet<string> ShowsAll = ["chekhov", "pushkin", "lermontov", "goncharov"];
 
     // Кто живёт в самом мире и ждёт у дверей
     private static readonly Dictionary<string, Action<YardScreen>> Dwellers = new()
     {
         ["pushkin"] = yard => yard.PeopleEmbankment(),
+        ["goncharov"] = yard => yard.OfferSofa(),
     };
 
     private readonly GameData _data;
@@ -177,6 +187,22 @@ public partial class YardScreen : Control
         new PassersTalk(_data, [.. Quests.Select(q => MarkOf(q, _progress))]).In(this);
         var look = Convert.ToInt32(_progress.Variables.GetValueOrDefault("pu_blot", 0));
         new LivingBlot(look, 400, 1520).At(700, 852, 0, 0).In(this);
+    }
+
+    /// <summary>На диван можно прилечь в любую минуту: это ничего не портит, только свет становится гуще.</summary>
+    private void OfferSofa()
+    {
+        const int cosiest = 3;
+        var lain = 0;
+        var isTaken = GreetKey() == "yard.done.light";
+        var warmth = new ColorRect { Color = new Color(Kit.Gold, 0), MouseFilter = MouseFilterEnum.Ignore }
+            .At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(this);
+        Kit.Button(_data.Text("yard.sofa", _progress.Hero), () =>
+        {
+            lain = Math.Min(cosiest, lain + 1);
+            Say(isTaken ? "yard.sofa.busy" : $"yard.sofa.{lain}");
+            CreateTween().TweenProperty(warmth, "color:a", isTaken ? 0f : 0.05f * lain, 1.2);
+        }, 24).At(850, 770, 220, 58).In(this);
     }
 
     /// <summary>Подпись на двери: пройдена книга или на какой фазе её оставили.</summary>

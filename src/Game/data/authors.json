@@ -7,7 +7,7 @@
   { "id": "chekhov", "name": "Чехов", "idea": "Упущенная жизнь", "route": { "prologue": "ce_prologue", "farDoor": "ce_wing", "yard": "empty_stage", "autoSave": "auto_chekhov" }, "description": "Замечает, как мимо проходит жизнь. Говорит об этом так тихо, что его не слышат." },
   { "id": "pushkin", "name": "Пушкин", "idea": "Гармония", "route": { "prologue": "pu_prologue", "farDoor": "pu_edge", "yard": "paper_embankment", "autoSave": "auto_pushkin" }, "description": "Находит меру и красоту во всём. Там, где красоты нет, ему трудно дышать." },
   { "id": "lermontov", "name": "Лермонтов", "idea": "Изгнание", "route": { "prologue": "le_prologue", "farDoor": "le_echo", "yard": "pass_peaks", "autoSave": "auto_lermontov" }, "description": "Ищет того, кто его поймёт. Уходит раньше, чем это случится." },
-  { "id": "goncharov", "name": "Гончаров", "idea": "Сон", "description": "Хранит дом, где тепло и никуда не надо. Просыпаться в нём не принято." },
+  { "id": "goncharov", "name": "Гончаров", "idea": "Сон", "route": { "prologue": "gn_prologue", "farDoor": "gn_gate", "yard": "noon_room", "autoSave": "auto_goncharov" }, "description": "Хранит дом, где тепло и никуда не надо. Просыпаться в нём не принято." },
   { "id": "bulgakov", "name": "Булгаков", "idea": "Творчество", "description": "Верит, что написанное не исчезает. Ни хорошее, ни то, что хочется забыть." },
   { "id": "platonov", "name": "Платонов", "idea": "Утопия", "description": "Строит дом для всех людей сразу. Забывает спросить, кому холодно сейчас." }
 ]

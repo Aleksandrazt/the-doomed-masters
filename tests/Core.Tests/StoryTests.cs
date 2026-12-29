@@ -41,7 +41,9 @@ public class StoryTests
         for (var seed = 0; seed < 60 || (seed < 2000 && ultimates.Count < outcomes); seed++)
         {
             // Терпение наугад не выпадает: после случайных игроков идут упрямые
-            var player = seed is >= 60 and < 63 ? new Stubborn(seed - 60) : new Random(seed);
+            // Соседние зёрна Random дают похожие ответы, поэтому дальше берём перемешанные
+            var player = seed is >= 60 and < 63 ? new Stubborn(seed - 60)
+                : new Random(seed < 60 ? seed : new Random(seed).Next());
             var skills = Walk(quest.Start, player, battleResult, "ending");
             Assert.Equal(quest.Phases, skills.Take(quest.Phases.Count));
             Assert.Equal(quest.Phases.Count + 1, skills.Count);
@@ -558,6 +560,169 @@ public class StoryTests
         Assert.Empty(thoughts[1]);
     }
 
+    [Theory]
+    [InlineData(2, 2, 0, "sit_by")]
+    [InlineData(5, 0, 0, "sit_by")]
+    [InlineData(1, 0, 0, "oblomov_dream")]
+    [InlineData(2, 3, 0, "oblomov_dream")]
+    [InlineData(3, 0, 1, "oblomov_dream")]
+    public void Агафья_уснёт_если_угадали_что_ей_нужно_и_пошли_на_свет(
+        int shared, int refused, int answer, string skill) =>
+        Assert.Equal(skill, UltimateAfter("ob_choice", answer, ("ob_shared", shared), ("ob_refused", refused)));
+
+    [Theory]
+    [InlineData(3, 1, 0, "read_aloud")]
+    [InlineData(2, 2, 0, "all_me")]
+    [InlineData(5, 0, 0, "all_me")]
+    [InlineData(5, 5, 1, "all_me")]
+    public void Письмо_прочтут_если_с_Лизаветой_сидели_и_дождались_её_ответа(
+        int hours, int waited, int answer, string skill) =>
+        Assert.Equal(skill, UltimateAfter("or_morning", answer, ("or_hours", hours), ("or_waited", waited)));
+
+    [Theory]
+    [InlineData(2, false, true, true, "me_too")]
+    [InlineData(3, false, true, true, "all_fine")]
+    [InlineData(0, true, true, true, "all_fine")]
+    [InlineData(0, false, false, true, "all_fine")]
+    [InlineData(0, false, true, false, "all_fine")]
+    public void Бабушка_расскажет_если_сказано_кому_надо_и_цветов_мало(
+        int flowers, bool martha, bool told, bool blessed, string skill) =>
+        Assert.Equal(skill, UltimateAfter("pr_door", 0,
+            ("pr_flowers", flowers), ("pr_martha", martha), ("pr_told", told), ("pr_blessed", blessed)));
+
+    [Theory]
+    [InlineData(2, false, 0, "get_up")]
+    [InlineData(1, false, 0, "cradle")]
+    [InlineData(4, true, 0, "cradle")]
+    [InlineData(4, false, 1, "cradle")]
+    public void Гончаров_принесёт_воду_если_рулевой_не_уснул_и_слышал_неудобное(
+        int honest, bool slept, int answer, string skill) =>
+        Assert.Equal(skill, UltimateAfter("fr_relief", answer, ("fr_true", honest), ("fr_slept", slept)));
+
+    [Fact]
+    public void Вторая_уютная_история_подряд_усыпляет_рулевого()
+    {
+        var story = TestData.Story();
+        story.Start("fr_eve1");
+        for (var told = 0; told < 2;)
+        {
+            if (story.Next() is StoryChoices)
+            {
+                Assert.False(story.Get<bool>("fr_slept"));
+                story.Choose(0);
+                told++;
+            }
+        }
+
+        for (var step = story.Next(); step is not StoryChoices; step = story.Next())
+        {
+        }
+
+        Assert.True(story.Get<bool>("fr_slept"));
+        Assert.Equal(1, story.Get<int>("fr_drowsy"));
+    }
+
+    [Fact]
+    public void Рулевой_не_уснёт_без_единой_уютной_истории()
+    {
+        var story = TestData.Story();
+        story.Start("fr_start");
+        StoryStep step;
+        do
+        {
+            step = story.Next();
+            if (step is StoryChoices { Options: var options })
+            {
+                // Первая неуютная из тех, что ещё остались
+                Assert.True(options.Count > 1);
+                story.Choose(1);
+            }
+        }
+        while (step is not StoryCommand { Name: "title", Argument: "Смена" });
+
+        Assert.False(story.Get<bool>("fr_slept"));
+        Assert.Equal(0, story.Get<int>("fr_cosy"));
+    }
+
+    [Theory]
+    [InlineData(1, "garden_gate_night")]
+    [InlineData(2, "garden_gate")]
+    [InlineData(0, "garden_gate")]
+    public void У_калитки_ночь_если_все_книги_Гончарова_светлые(int last, string scene)
+    {
+        var story = TestData.Story();
+        story.Start("gn_gate");
+        foreach (var end in new[] { "ob_end", "or_end", "pr_end" })
+        {
+            story.Set(end, 1);
+        }
+
+        story.Set("fr_end", last);
+        Assert.Equal(new StoryCommand("scene", scene), story.Next());
+        while (story.Next() is not StoryChoices)
+        {
+        }
+
+        story.Choose(0);
+        var heard = "";
+        for (var step = story.Next(); step is not StoryCommand; step = story.Next())
+        {
+            heard += (step as StoryLine)?.Text;
+        }
+
+        Assert.Equal(last != 1, heard.Contains("полудня", StringComparison.Ordinal));
+        Assert.Contains("Он таял", heard);
+    }
+
+    [Theory]
+    [InlineData("fr_light", 1)]
+    [InlineData("fr_dark", 2)]
+    public void Исход_Паллады_попадает_в_сохранение(string knot, int end)
+    {
+        var story = TestData.Story();
+        object? saved = null;
+        story.CheckpointReached += (_, variables) => saved = variables["fr_end"];
+        story.Start(knot);
+        while (saved is null)
+        {
+            story.Next();
+        }
+
+        Assert.Equal(end, saved);
+    }
+
+    [Theory]
+    [InlineData(1, "Она уснула")]
+    [InlineData(2, "пирог подали")]
+    [InlineData(0, "Был у меня один знакомый")]
+    public void На_вахте_Гончаров_рассказывает_то_что_случилось_в_пройденной_книге(int end, string words)
+    {
+        var story = TestData.Story();
+        story.Start("fr_eve1");
+        story.Set("ob_end", end);
+        var heard = "";
+        for (var chosen = false; ;)
+        {
+            var step = story.Next();
+            if (step is StoryLine line)
+            {
+                heard += line.Text + "\n";
+            }
+            else if (step is StoryChoices { Options: var options })
+            {
+                if (chosen)
+                {
+                    break;
+                }
+
+                story.Choose(options.ToList().IndexOf("Неудобную"));
+                chosen = true;
+            }
+        }
+
+        Assert.Contains(words, heard);
+    }
+
     /// <summary>Чем кончится книга с этого места: на первый выбор отвечаем, дальше везде последний вариант.</summary>
     private static string UltimateAfter(string knot, int answer, params (string Name, object Value)[] variables)
     {
@@ -605,6 +770,8 @@ public class StoryTests
 
     [Theory]
     [InlineData("first_fight")]
+    [InlineData("ob_fight")]
+    [InlineData("or_fight")]
     [InlineData("boss_fight")]
     [InlineData("br_devil")]
     [InlineData("de_boss")]
