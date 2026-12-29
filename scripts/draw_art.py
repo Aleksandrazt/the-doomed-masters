@@ -57,8 +57,6 @@ PEOPLE = {
                       accent=(160, 130, 90), hairline="high", sideburns=True),
     "bulgakov": dict(skin=(208, 188, 172), hair=(120, 96, 64), coat=(36, 38, 46),
                      accent=(190, 190, 190), glasses=True, collar=True, cravat=True),
-    "platonov": dict(skin=(190, 164, 146), hair=(70, 58, 50), coat=(84, 78, 64),
-                     accent=(120, 110, 80), hat="cap"),
     "ivan": dict(skin=(204, 186, 168), hair=(58, 46, 44), coat=(44, 50, 66),
                  accent=(120, 130, 160), collar=True, eyes=(120, 130, 150)),
     "devil": dict(skin=(196, 178, 158), hair=(104, 92, 84), coat=(104, 74, 48),

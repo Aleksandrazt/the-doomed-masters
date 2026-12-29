@@ -19,7 +19,6 @@ ORDER = (
     "Чехов",
     "Гончаров",
     "Горький",
-    "Платонов",
     "Пушкин",
     "Лермонтов",
     "Андреев",
@@ -147,7 +146,7 @@ def build(text: str) -> str:
     Собирает схему из таблиц документа
     """
     ideas = {
-        find_authors(row[0])[0]: (row[1], row[3]) for row in section_rows(text, "Одиннадцать идей")
+        find_authors(row[0])[0]: (row[1], row[3]) for row in section_rows(text, "Десять идей")
     }
     allies = [find_authors(row[0]) for row in section_rows(text, "Кто к кому тянется")]
     disputes = [
@@ -168,7 +167,7 @@ def build(text: str) -> str:
         [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" '
             'font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">',
-            "<title>Идеи, союзы и споры одиннадцати писателей</title>",
+            "<title>Идеи, союзы и споры десяти писателей</title>",
             '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" '
             f'markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="{DISPUTE}"/>'
             "</marker></defs>",
