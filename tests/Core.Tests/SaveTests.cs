@@ -138,6 +138,44 @@ public class SaveTests
     }
 
     [Fact]
+    public void Сохранение_помнит_стоял_ли_герой_на_экране()
+    {
+        var none = new Dictionary<string, object>();
+        var progress = new RouteProgress("bulgakov");
+        progress.Reach("white_guard", "wg_lariosik", none, isHeroShown: true);
+        progress.Reach("young_doctor", "yd_start", none);
+        var loaded = RouteProgress.From(SaveData.Parse(progress.ToSave(DateTime.Now).ToJson()), TestData.Game);
+        Assert.True(loaded.IsHeroShownIn("white_guard"));
+        Assert.False(loaded.IsHeroShownIn("young_doctor"));
+
+        // Сцена могла спрятать героя, тогда и после загрузки его быть не должно
+        loaded.Reach("white_guard", "wg_cup", none, isHeroShown: false);
+        Assert.False(loaded.IsHeroShownIn("white_guard"));
+    }
+
+    [Fact]
+    public void Старое_сохранение_второй_версии_читается()
+    {
+        // Этот текст менять нельзя: так выглядят файлы, которые уже есть у игроков
+        const string old = """
+            {
+              "version": 2,
+              "savedAt": "2026-12-29T10:00:00",
+              "hero": "bulgakov",
+              "current": "white_guard",
+              "skills": [],
+              "finished": ["prologue"],
+              "checkpoints": { "white_guard": "wg_lariosik" },
+              "variables": { "wg_paid": 1 }
+            }
+            """;
+        var progress = RouteProgress.From(SaveData.Parse(old), TestData.Game);
+        Assert.Equal(("bulgakov", "wg_lariosik"), (progress.Hero, progress.CheckpointOf("white_guard")));
+        Assert.False(progress.IsHeroShownIn("white_guard"));
+        Assert.Equal(SaveData.CurrentVersion, progress.ToSave(DateTime.Now).Version);
+    }
+
+    [Fact]
     public void Рут_Гоголя_сохраняется_отдельно_от_чужих_книг()
     {
         var progress = new RouteProgress("gogol");
@@ -152,7 +190,7 @@ public class SaveTests
 
     [Theory]
     [InlineData("")]
-    [InlineData("bulgakov")]
+    [InlineData("platonov")]
     public void Сохранение_ненаписанного_рута_объясняет_себя(string hero) =>
         Assert.Throws<InvalidDataException>(
             () => RouteProgress.From(new SaveData { Hero = hero }, TestData.Game));

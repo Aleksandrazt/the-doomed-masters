@@ -344,6 +344,60 @@ public enum ShowKind
 
     /// <summary>Ветка сирени.</summary>
     Lilac,
+
+    /// <summary>Температурный лист, и линия на нём ползёт вверх.</summary>
+    Chart,
+
+    /// <summary>Стальное кольцо дышит.</summary>
+    Throat,
+
+    /// <summary>Полотенце с вышитым петухом.</summary>
+    Towel,
+
+    /// <summary>Зеркало, и у того, кто в нём, рука не дрожит.</summary>
+    Reflection,
+
+    /// <summary>Изразцы, на которых появляются строчки.</summary>
+    Tile,
+
+    /// <summary>Музейный шнурок и стекло.</summary>
+    Rope,
+
+    /// <summary>Ящик раскрывается, а внутри не то.</summary>
+    Crate,
+
+    /// <summary>Красный луч из чёрной камеры.</summary>
+    Beam,
+
+    /// <summary>Подпись и печать.</summary>
+    Signature,
+
+    /// <summary>Длинная курица без ног.</summary>
+    LongHen,
+
+    /// <summary>Чёрный кот проходит мимо и что-то уносит.</summary>
+    Cat,
+
+    /// <summary>Окно распахивается, и кто-то улетает на щётке.</summary>
+    Broom,
+
+    /// <summary>По лунной дороге уходят двое с собакой.</summary>
+    MoonRoad,
+
+    /// <summary>Судейское кресло и молоток.</summary>
+    Judge,
+
+    /// <summary>Номерки из очереди.</summary>
+    Numbers,
+
+    /// <summary>Буквы осыпаются.</summary>
+    Letters,
+
+    /// <summary>Примус плюётся огнём.</summary>
+    Primus,
+
+    /// <summary>На люстре кто-то качается.</summary>
+    Chandelier,
 }
 
 /// <summary>Один слой зрелища.</summary>

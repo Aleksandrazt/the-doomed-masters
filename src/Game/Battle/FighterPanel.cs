@@ -124,10 +124,7 @@ public partial class FighterPanel : Control
             Turns("battle.state.unsteady", effects.UnsteadyPercent),
             Turns("battle.state.drain", effects.DrainDamage),
             Turns("battle.state.lock", effects.LockTurns),
-            effects.Habit is { } habit
-                ? string.Format(Own("battle.state.habit"),
-                    _data.Skills.TryGetValue(habit, out var repeated) ? $"«{repeated.Name}»" : _data.Text("battle.strike"))
-                : "",
+            effects.Habit is { } habit ? string.Format(Own("battle.state.habit"), HabitName(habit)) : "",
             effects.Unnoticed ? Turns("battle.state.unnoticed", effects.UntouchedTurns) : "",
             fighter.Chest is { } chest ? string.Format(Own("battle.state.chest"), chest) : "",
             fighter.Coffers switch
@@ -164,10 +161,19 @@ public partial class FighterPanel : Control
             effects.DebtTurns > 0
                 ? string.Format(Own("battle.state.debt"), effects.DebtDamage, effects.DebtTurns) : "",
             fighter.Napping ? Own("battle.state.napping") : "",
+            effects.Diagnosis is { } diagnosis ? string.Format(Own("battle.state.diagnosis"), HabitName(diagnosis.Habit)) : "",
+            Turns("battle.state.stove", effects.StoveTurns),
+            Turns("battle.state.still", Left(effects.StillTurns)),
+            Turns("battle.state.paper", effects.PaperTurns),
+            fighter.Charge is null ? "" : Own("battle.state.ray"),
         ]).Where(s => s.Length > 0));
 
         // Противнику срок ставят с запасом на ход: отсчёт начнётся с начала его хода
         int Left(int turns, bool always = false) => _isEnemy || always ? Math.Max(0, turns - 1) : turns;
+
+        string HabitName(string habit) => _data.Skills.TryGetValue(habit, out var skill)
+            ? $"«{skill.Name}»"
+            : _data.Text(habit == Duel.GuardHabit ? "battle.guard" : "battle.strike");
 
         string Own(string key) => _data.Text(key, _profile.Id);
 

@@ -386,11 +386,12 @@ public class BalanceTests(ITestOutputHelper output)
             var duel = TestData.Fight(
                 TestData.Game.Fighters[enemy].WithEdge(edge), skills, seed, resource);
             var actions = 0;
-            while (duel.Phase is BattlePhase.PlayerTurn or BattlePhase.LastWord)
+            while (duel.Phase is BattlePhase.PlayerTurn or BattlePhase.LastWord or BattlePhase.Encore)
             {
                 Assert.True(++actions < MaxActions, $"Бой с «{enemy}» не кончается, зерно {seed}");
                 var action = duel.Phase == BattlePhase.LastWord
                     ? new PlayerAction(ActionKind.Argue)
+                    : duel.Phase == BattlePhase.Encore ? new PlayerAction(ActionKind.Again)
                     : tactic(duel);
                 turns += duel.Act(action).Count(e => e.Kind == BattleEventKind.TurnStarted);
             }
@@ -771,6 +772,127 @@ public class BalanceTests(ITestOutputHelper output)
             worth += s.Gives > 0 && hero.Resource < 4 ? s.Gives * 3 : 0;
             worth += s.Cradles && enemy.Will > 50 ? 35 : 0;
             return worth;
+        }
+    }
+
+    public static TheoryData<string, string[], int> BulgakovBosses()
+    {
+        string[][] sets =
+        [
+            ["diagnosis", "steel_throat"],
+            ["diagnosis", "steel_throat", "write_me_in"],
+            ["diagnosis", "steel_throat", "steady_hand"],
+            ["inscription", "stove", "aida_ticket"],
+            ["inscription", "stove", "hands_off"],
+            ["wrong_crate", "red_ray"],
+            ["wrong_crate", "red_ray", "signature"],
+            ["wrong_crate", "red_ray", "by_the_papers"],
+            ["behemoth_trick", "open_window"],
+            ["behemoth_trick", "open_window", "set_free"],
+            ["behemoth_trick", "open_window", "deserts"],
+            ["diagnosis", "steel_throat", "write_me_in", "inscription", "stove", "aida_ticket", "wrong_crate", "red_ray", "signature", "behemoth_trick", "open_window", "set_free"],
+            ["diagnosis", "steel_throat", "steady_hand", "inscription", "stove", "hands_off", "wrong_crate", "red_ray", "by_the_papers", "behemoth_trick", "open_window", "deserts"],
+        ];
+        var data = new TheoryData<string, string[], int>();
+        foreach (var (enemy, own) in new[] { ("mirror_doctor", "diagnosis"), ("misprint", "wrong_crate"), ("behemoth", "behemoth_trick") })
+        {
+            foreach (var skills in sets)
+            {
+                // В бою своей книги её приёмы уже есть, даже если до неё прошли другую
+                var known = skills.Contains(own) ? skills
+                    : [.. skills, .. TestData.Game.Quests.Single(q => q.Phases[0] == own).Phases];
+                data.Add(enemy, known, 0);
+                data.Add(enemy, known, 4);
+            }
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(BulgakovBosses))]
+    public void Боссов_Булгакова_побеждают_умом_при_любых_записях(string enemy, string[] skills, int edge)
+    {
+        var (strikes, _) = Play(enemy, skills, 0, d => d.CanAct(Strike) ? Strike : Guard, edge);
+        var (careful, turns) = Play(enemy, skills, 0, Inky, edge);
+        output.WriteLine($"удары {strikes}, с умом {careful}, ходов {turns}");
+        Assert.True(strikes <= 15, $"одними ударами {strikes}%");
+        Assert.InRange(careful, 70, 100);
+        Assert.InRange(turns, 4.5, 24);
+    }
+
+    [Theory]
+    [InlineData("mirror_doctor", "diagnosis", "steel_throat")]
+    [InlineData("misprint", "wrong_crate", "red_ray")]
+    [InlineData("behemoth", "behemoth_trick", "open_window")]
+    public void Боссов_Булгакова_нельзя_победить_одной_защитой(string enemy, string first, string second)
+    {
+        var (wins, _) = Play(enemy, [first, second], 2, _ => Guard);
+        Assert.True(wins <= 15, $"одной защитой {wins}%");
+    }
+
+    /// <summary>
+    /// Булгаков читает внимательно: признаётся, когда ран накопилось, находит подменённую кнопку,
+    /// ловит кота по приметам и ставит диагноз тому, что повторяется чаще всего.
+    /// </summary>
+    private static PlayerAction Inky(Duel duel)
+    {
+        var (hero, enemy) = (duel.Player, duel.Enemy);
+        var planned = TestData.Game.Skills.GetValueOrDefault(duel.EnemyIntent);
+        var incoming = duel.EnemyIntent == Duel.StrikeHabit ? enemy.Profile.StrikeDamage + enemy.Grown
+            : planned is { Damage: > 0 } ? planned.Damage * planned.Hits : 0.0;
+        incoming *= (100 + duel.WoundBonus) / 100.0;
+        incoming *= enemy.Effects.Diagnosis?.Habit == duel.EnemyIntent ? 0.6 : 1;
+        incoming = hero.Effects.StillTurns > 1 ? 0 : hero.Effects.PaperTurns > 1 ? 5 : incoming;
+        var lost = hero.MaxWill - hero.Will;
+        var (confess, grab) = (new PlayerAction(ActionKind.Confess), new PlayerAction(ActionKind.Catch));
+        if (duel.Cheat != Cheat.None && duel.CanAct(grab))
+        {
+            return grab;
+        }
+
+        if (duel.HiddenWounds >= 3 && enemy.Will > 16 && duel.CanAct(confess))
+        {
+            return confess;
+        }
+
+        return hero.Profile.Skills.Select(id => TestData.Game.Skills[id])
+            .Select(s => (Action: new PlayerAction(ActionKind.Skill, s.Id), Worth: Worth(s) - (hero.CostOf(s) * 2.5)))
+            .Append((Action: Strike, Worth: Blow(hero.Profile.StrikeDamage) + 2.5))
+            .Append((Action: Guard, Worth: (incoming * 0.5) + 2.5 + (planned is { Damage: > 0 } ? 3 : 0)))
+            .Where(a => duel.CanAct(a.Action))
+            .MaxBy(a => a.Worth).Action;
+
+        double Blow(double damage) => enemy.Effects.StillTurns > 0 ? 0 : Math.Min(enemy.Will + 5,
+            damage * (enemy.Guarding ? 0.5 : 1) * (100 + hero.Bonus) / 100);
+
+        double Worth(Skill s)
+        {
+            var hitsWeakness = s.Theme == enemy.Profile.Weakness && !enemy.Guarding;
+            var damage = s.Damage + duel.MemoryDamage(Side.Player, s);
+            damage = s.Surprises.Count > 0 ? (int)s.Surprises.Average(x => x.Damage) : damage;
+            var worth = 0.0;
+            if (s.ChargeLimit > 0)
+            {
+                damage = hero.Charge is { } turns && (turns == s.ChargeLimit || enemy.Will <= 24)
+                    ? s.ChargeBase + (s.ChargeStep * turns) : 0;
+                worth += hero.Charge is null && enemy.Will > 25 ? 30 : 0;
+            }
+
+            worth += damage > 0
+                ? Blow(damage * (hitsWeakness ? 1.5 : s.Theme == enemy.Profile.Resistance ? 0.5 : 1)) + (hitsWeakness ? 12 : 0) : 0;
+            worth += s.DiagnosisPercent > 0 && enemy.Effects.Diagnosis is null
+                && enemy.Profile.Habits.GetValueOrDefault(duel.EnemyIntent) >= 4 ? 40 : 0;
+            worth += hero.Will < 55 ? Math.Min(lost, Math.Max(s.Heal, s.LaterHeal)) * 0.9 : 0;
+            worth += s.LaterDamage * 0.8;
+            worth += s.StoveTurns > 0 && hero.Effects.StoveTurns == 0 && hero.Will < 50 ? 32 : 0;
+            worth += hero.Will < 45 ? lost * s.MissingHealPercent / 100.0 : 0;
+            worth += s.DeferTurns > 0 && enemy.Will is < 70 and > 20 ? 40 : 0;
+            worth += s.StillTurns > 0 && hero.Will < 35 ? 32 : 0;
+            worth += s.PaperTurns > 0 && hero.Will < 70 && enemy.Will > 25 ? 35 : 0;
+            worth += s.DodgeHits > 0 ? incoming + 4 : 0;
+            worth += s.FreesBelow >= enemy.WillPercent ? 200 : 0;
+            return worth - (s.ReturnsTurns > 0 && damage < 35 && enemy.Will > damage ? 40 : 0);
         }
     }
 

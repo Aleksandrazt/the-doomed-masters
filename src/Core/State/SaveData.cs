@@ -8,7 +8,7 @@ namespace DoomedMasters.Core.State;
 /// <summary>Содержимое файла сохранения. При смене формата повышай версию и добавляй перенос.</summary>
 public sealed record SaveData
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     // В первой версии рут был один, и имени героя в файле нет
     private const string FirstHero = "dostoevsky";
@@ -31,6 +31,9 @@ public sealed record SaveData
     public IReadOnlyDictionary<string, string> Checkpoints { get; init; } =
         new Dictionary<string, string>();
 
+    /// <summary>Квесты, где на отметке герой уже стоял на экране. До третьей версии этого не помнили.</summary>
+    public IReadOnlyList<string> HeroShown { get; init; } = [];
+
     public IReadOnlyDictionary<string, object> Variables { get; init; } =
         new Dictionary<string, object>();
 
@@ -52,6 +55,7 @@ public sealed record SaveData
         return save?.Version switch
         {
             CurrentVersion when save.IsComplete => save,
+            2 when save.IsComplete => save with { Version = CurrentVersion },
             1 when save.IsComplete => save with { Version = CurrentVersion, Hero = FirstHero },
             > CurrentVersion => throw new InvalidDataException(
                 "Сохранение сделано в более новой версии игры"),
@@ -61,7 +65,7 @@ public sealed record SaveData
 
     /// <summary>Явное null в файле обходит значения по умолчанию.</summary>
     private bool IsComplete => Hero is not null && Current is not null && Skills is not null
-        && Finished is not null && Checkpoints is not null && Variables is not null;
+        && Finished is not null && Checkpoints is not null && HeroShown is not null && Variables is not null;
 
     /// <summary>Переменные сцен бывают числом, строкой и «да/нет», тип нужно сохранить.</summary>
     private sealed class PlainValue : JsonConverter<object>

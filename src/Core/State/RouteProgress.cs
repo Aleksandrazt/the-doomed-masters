@@ -9,6 +9,7 @@ public sealed class RouteProgress(string hero)
 
     private readonly List<string> _skills = [];
     private readonly Dictionary<string, string> _checkpoints = [];
+    private readonly HashSet<string> _heroShown = [];
     private readonly HashSet<string> _finished = [];
 
     /// <summary>За какого писателя играем.</summary>
@@ -37,15 +38,32 @@ public sealed class RouteProgress(string hero)
     }
 
     /// <summary>Запоминает начало сцены: отсюда игра продолжится.</summary>
-    public void Reach(string quest, string knot, IReadOnlyDictionary<string, object> variables)
+    /// <param name="quest">Квест, в котором идёт сцена.</param>
+    /// <param name="knot">Узел сцены.</param>
+    /// <param name="variables">Переменные сцен.</param>
+    /// <param name="isHeroShown">Стоит ли уже герой на экране.</param>
+    public void Reach(
+        string quest, string knot, IReadOnlyDictionary<string, object> variables, bool isHeroShown = false)
     {
         Current = quest;
         _checkpoints[quest] = knot;
+        if (isHeroShown)
+        {
+            _heroShown.Add(quest);
+        }
+        else
+        {
+            _heroShown.Remove(quest);
+        }
+
         Variables = variables;
     }
 
     /// <summary>Сцена, на которой брошен квест, или null.</summary>
     public string? CheckpointOf(string quest) => _checkpoints.GetValueOrDefault(quest);
+
+    /// <summary>Стоял ли герой на экране там, где брошен квест.</summary>
+    public bool IsHeroShownIn(string quest) => _heroShown.Contains(quest);
 
     /// <summary>Игрок вышел во двор, не закончив квест.</summary>
     public void LeaveToYard() => Current = "";
@@ -54,6 +72,7 @@ public sealed class RouteProgress(string hero)
     public void Finish(string quest)
     {
         _checkpoints.Remove(quest);
+        _heroShown.Remove(quest);
         _finished.Add(quest);
         Current = "";
     }
@@ -76,6 +95,7 @@ public sealed class RouteProgress(string hero)
         Current = Current,
         Skills = [.. _skills],
         Checkpoints = new Dictionary<string, string>(_checkpoints),
+        HeroShown = [.. _heroShown],
         Finished = [.. _finished],
         Variables = new Dictionary<string, object>(Variables),
     };
@@ -100,6 +120,7 @@ public sealed class RouteProgress(string hero)
         };
         progress._skills.AddRange(save.Skills.Where(game.Skills.ContainsKey));
         progress._finished.UnionWith(save.Finished.Where(places.Contains));
+        progress._heroShown.UnionWith(save.HeroShown.Where(places.Contains));
         foreach (var (quest, knot) in save.Checkpoints.Where(c => places.Contains(c.Key)))
         {
             progress._checkpoints[quest] = knot;

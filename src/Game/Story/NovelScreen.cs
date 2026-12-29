@@ -74,6 +74,9 @@ public partial class NovelScreen : Control
     /// <summary>Всё, что уже сказано, по порядку.</summary>
     public IReadOnlyList<string> History => _history;
 
+    /// <summary>Стоит ли на экране герой: после загрузки сцену нужно показать такой же.</summary>
+    public bool IsHeroShown => _own.IsShown;
+
     public override void _Ready()
     {
         this.At(0, 0, Kit.Screen.X, Kit.Screen.Y);
@@ -108,8 +111,16 @@ public partial class NovelScreen : Control
     }
 
     /// <summary>Начинает сцену с указанного узла.</summary>
-    public void Play(string knot)
+    /// <param name="knot">Узел сцены.</param>
+    /// <param name="isHeroShown">Герой уже был на экране, когда сцену оставили.</param>
+    public void Play(string knot, bool isHeroShown)
     {
+        if (isHeroShown)
+        {
+            _own.Show(_hero);
+            _own.Speak(false);
+        }
+
         _story.Start(knot);
         Advance();
     }

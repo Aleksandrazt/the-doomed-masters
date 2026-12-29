@@ -72,7 +72,8 @@ public sealed partial class Duel
     /// <summary>Нападает ли приём, если выбрать в нём это.</summary>
     private bool Attacks(Skill skill, string? pick) => skill.Choices.Count > 0
         ? _skills[pick ?? skill.Choices[0]].IsAttack
-        : skill.IsAttack || (skill.ChestLimit > 0 && Player.Chest > 0);
+        : skill.IsAttack || (skill.ChestLimit > 0 && Player.Chest > 0)
+            || (skill.ChargeLimit > 0 && Player.Charge is not null);
 
     private static Theme[] ShuffleDream(Random random)
     {

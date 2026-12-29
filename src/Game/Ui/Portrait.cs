@@ -13,6 +13,9 @@ public partial class Portrait : TextureRect
     private float _growth = 1;
     private float _grown = 1;
 
+    /// <summary>Стоит ли здесь кто-нибудь.</summary>
+    public bool IsShown => _character.Length > 0;
+
     public override void _Ready()
     {
         ExpandMode = ExpandModeEnum.IgnoreSize;

@@ -218,6 +218,42 @@ public enum BattleEventKind
 
     /// <summary>Поступили по-своему; величина — сколько правоты у него осталось.</summary>
     AdviceRefused,
+
+    /// <summary>Действие противника названо болезнью.</summary>
+    Diagnosed,
+
+    /// <summary>Противник сделал то, что названо болезнью; величина — сколько воли это стоило.</summary>
+    DiagnosisProved,
+
+    /// <summary>Печь погасла: кормить её нечем.</summary>
+    StoveOut,
+
+    /// <summary>Ящик открыли; величина — с какой силой бьёт то, что внутри.</summary>
+    CrateOpened,
+
+    /// <summary>Луч зажгли, и он набирает силу.</summary>
+    RayLit,
+
+    /// <summary>Противника отпустили, и бой окончен.</summary>
+    Freed,
+
+    /// <summary>Ослабленный приём можно повторить даром.</summary>
+    EncoreOffered,
+
+    /// <summary>Рану скрыли; величина — сколько их теперь.</summary>
+    WoundHidden,
+
+    /// <summary>В ранах признались; величина — сколько их было.</summary>
+    Confessed,
+
+    /// <summary>Нажата подменённая кнопка.</summary>
+    Misprinted,
+
+    /// <summary>Жулика поймали; величина — сколько украденного вернулось.</summary>
+    Caught,
+
+    /// <summary>Поймать хотели честного; величина — насколько сильнее он теперь бьёт.</summary>
+    CatchFailed,
     Finished,
 }
 
@@ -270,6 +306,9 @@ public sealed record FighterSnapshot(
 
     /// <summary>Сколько слоёв халата на бойце.</summary>
     public int Layers { get; init; }
+
+    /// <summary>Сколько ходов луч набирает силу; null, если он не горит.</summary>
+    public int? Charge { get; init; }
 
     /// <summary>На сколько сильнее боец бьёт от злости; растёт она не сама, а от того, что сделал игрок.</summary>
     public int Anger { get; init; }

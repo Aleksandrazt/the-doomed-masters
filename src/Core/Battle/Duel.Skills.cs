@@ -40,6 +40,9 @@ public sealed partial class Duel
         Of(side).CanUse(skill)
         && (skill.CopyPercent == 0 || Of(Other(side)).LastSkill is not null)
         && !(skill.IsAttack && Of(side).Effects.TruceTurns > 0)
+        // Кто не действует, тому и диагноз ставить не по чему, разве что приём нужен для другого
+        && !(skill is { DiagnosisPercent: > 0, Cleanses: false }
+            && (side == Side.Enemy || EnemyIntent is LostHabit or WaitHabit))
         // Кто и так ничего не делает, тому и откладывать нечего
         && !(skill.Postpones && (side == Side.Enemy || EnemyIntent is LostHabit or WaitHabit))
         // Привычкой становится только атака, иначе противник застрял бы в защите навсегда
@@ -53,7 +56,7 @@ public sealed partial class Duel
         skill = skill.Choices.Count > 0 ? _skills[Picked(skill)] : skill;
         Add(BattleEventKind.SkillUsed, side, 0, skill.Id);
         DrinkPoison(side, paid);
-        if (actor.Will <= 0 || MissesDive(side, skill) || Misfires(side, skill))
+        if (actor.Will <= 0 || MissesDive(side, skill) || Misfires(side, skill) || SetFree(side, skill))
         {
             return false;
         }
@@ -68,11 +71,14 @@ public sealed partial class Duel
             ReportToll(side, actor.PayToll(actor.Effects.SkillToll));
         }
 
+        skill = Unpack(side, skill);
+        _isSoftened = false;
         var damage = skill.Damage + (skill.DamagePerResource * paid) + SpendWill(side, skill)
             + MemoryDamage(side, skill);
         SpendMemory(side, skill);
         var strength = Strengthen(actor, damage, actor.Voice(skill.Theme) + AdviceBonus(side));
         var hitWeakness = Perform(side, skill with { Damage = strength });
+        _encore = side == Side.Player && skill.IsAttack ? skill with { Damage = strength } : _encore;
         // Ружьё на стене ещё не выстрел: усиление подождёт настоящего удара
         if (skill.IsAttack && (skill.HitsNow || actor.Effects.BoostHits == 0))
         {
@@ -192,6 +198,7 @@ public sealed partial class Duel
             Add(BattleEventKind.EffectsErased, side);
         }
 
+        Diagnose(side, skill);
         PassHarm(side, skill);
         Unsettle(side, skill);
         Haunt(side, skill);
@@ -225,7 +232,7 @@ public sealed partial class Duel
             || skill.CutsMaxWill > 0 || skill.DropsWillTo > 0 || skill.Scatters
             || skill.WoundDamage > 0 || skill.LockTurns > 0 || skill.TakesSkills > 0
             || skill.PoisonTurns > 0 || skill.Blunts || skill.PassesHarm
-            || skill.SharesWill > 0 || skill.Postpones || skill.Cradles)
+            || skill.SharesWill > 0 || skill.Postpones || skill.Cradles || skill.DiagnosisPercent > 0)
         {
             Add(BattleEventKind.Unshaken, side);
         }
@@ -283,6 +290,7 @@ public sealed partial class Duel
             : skill.Heal;
         heal += skill.HealsByDamage ? damage : 0;
         heal += actor.LostLately * skill.RecallPercent / 100;
+        heal += (actor.MaxWill - actor.Will) * skill.MissingHealPercent / 100;
         heal += skill.RecallTurns > 0 ? actor.LostOver(skill.RecallTurns) : 0;
         heal = heal * (100 + AdviceBonus(side)) / 100;
         if (heal > 0)
@@ -351,6 +359,7 @@ public sealed partial class Duel
         KeepVoice(side, skill);
         KeepExile(side, skill);
         KeepSleep(side, skill, healed);
+        KeepInk(side, skill);
         actor.LosesNextTurn |= skill.LosesNextTurn;
         actor.Gain(skill.Gives);
         if (skill.LaterTurns > 0)
@@ -461,7 +470,7 @@ public sealed partial class Duel
     private void Restore(Side side, int amount)
     {
         var fighter = Of(side);
-        if (fighter.Effects.CannotHeal)
+        if (fighter.Effects.CannotHeal || fighter.Effects.StillTurns > 0)
         {
             Add(BattleEventKind.HealingBlocked, side);
         }
@@ -509,7 +518,7 @@ public sealed partial class Duel
             return null;
         }
 
-        if (target.Profile.Untouchable || target.Effects.UntouchedTurns > 0
+        if (target.Profile.Untouchable || target.Effects.UntouchedTurns > 0 || target.Effects.StillTurns > 0
             || (side == Side.Player && Flight == Flight.Air))
         {
             Add(BattleEventKind.Untouched, Other(side));
@@ -519,6 +528,12 @@ public sealed partial class Duel
         damage = actor.PowerOf(actor.Effects.WeakTurns > 0 ? damage / 2 : damage)
             * (100 - actor.Effects.FadePercent) / 100;
         damage = damage * (100 + PaceBonus) / 100 * AnswerToRepeat(side, first);
+        if (side == Side.Enemy)
+        {
+            damage = damage * (100 + WoundBonus) / 100;
+            damage = _isDiagnosed ? damage * (100 - Enemy.Effects.Diagnosis!.Percent) / 100 : damage;
+        }
+
         damage = _isForeseen && side == Side.Player ? damage / 2 : damage;
         if (target.Effects.MirrorTurns > 0)
         {
@@ -542,7 +557,14 @@ public sealed partial class Duel
             target.Guarding || target.Effects.CircleTurns > 0);
         hit = hit with { Damage = hit.Damage * (100 - (target.Effects.Armor?.Percent ?? 0)) / 100 };
         hit = hit with { Damage = Soften(Other(side), hit.Damage) };
-        hit = hit with { Damage = BreakGlass(Other(side), hit.Damage) };
+        // По бумагам удар всегда один и тот же, и стекло о нём не знает
+        hit = hit with
+        {
+            Damage = target.Effects.PaperTurns > 0 && hit.Damage > 0
+                ? target.Effects.PaperDamage
+                : BreakGlass(Other(side), hit.Damage),
+        };
+        _isSoftened |= side == Side.Player && (hit.Resisted || target.Guarding || target.Effects.CircleTurns > 0);
         if (first)
         {
             AddHitDetails(hit, side);
@@ -555,7 +577,10 @@ public sealed partial class Duel
         if (hit.Damage > 0 || Of(Other(side)).Profile.Coffers == 0)
         {
             Suffer(Other(side), hit.Damage);
+            HideWound(Other(side), hit.Damage);
         }
+
+        actor.BestBlow = Math.Max(actor.BestBlow, hit.Damage);
 
         if (hit.HitsWeakness && side == Side.Player)
         {

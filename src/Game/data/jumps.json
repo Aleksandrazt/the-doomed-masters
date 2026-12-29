@@ -1556,5 +1556,202 @@
       "jug",
       "fresh_wind"
     ]
+  },
+  {
+    "group": "Записки юного врача",
+    "name": "Пролог: лишняя страница",
+    "knot": "bu_prologue",
+    "skills": []
+  },
+  {
+    "group": "Записки юного врача",
+    "name": "Часть 1: второй",
+    "knot": "yd_start",
+    "skills": []
+  },
+  {
+    "group": "Записки юного врача",
+    "name": "Часть 2: стальное горло",
+    "knot": "yd_night",
+    "skills": [
+      "diagnosis"
+    ]
+  },
+  {
+    "group": "Записки юного врача",
+    "name": "Часть 3: зеркало",
+    "knot": "yd_mirror",
+    "skills": [
+      "diagnosis",
+      "steel_throat"
+    ]
+  },
+  {
+    "group": "Записки юного врача",
+    "name": "Бой: врач из зеркала",
+    "knot": "yd_fight",
+    "skills": [
+      "diagnosis",
+      "steel_throat"
+    ]
+  },
+  {
+    "group": "Записки юного врача",
+    "name": "Исход: графа «больные»",
+    "knot": "yd_light",
+    "skills": [
+      "diagnosis",
+      "steel_throat"
+    ]
+  },
+  {
+    "group": "Записки юного врача",
+    "name": "Исход: безупречный врач",
+    "knot": "yd_dark",
+    "skills": [
+      "diagnosis",
+      "steel_throat"
+    ]
+  },
+  {
+    "group": "Белая гвардия",
+    "name": "Часть 1: обрывок",
+    "knot": "wg_start",
+    "skills": []
+  },
+  {
+    "group": "Белая гвардия",
+    "name": "Часть 2: молитва",
+    "knot": "wg_prayer",
+    "skills": [
+      "inscription"
+    ]
+  },
+  {
+    "group": "Белая гвардия",
+    "name": "Часть 3: чистая печь",
+    "knot": "wg_knock",
+    "skills": [
+      "inscription",
+      "stove"
+    ]
+  },
+  {
+    "group": "Белая гвардия",
+    "name": "Исход: новая надпись",
+    "knot": "wg_light",
+    "skills": [
+      "inscription",
+      "stove"
+    ]
+  },
+  {
+    "group": "Белая гвардия",
+    "name": "Исход: дом-музей",
+    "knot": "wg_dark",
+    "skills": [
+      "inscription",
+      "stove"
+    ]
+  },
+  {
+    "group": "Роковые яйца",
+    "name": "Часть 1: осторожно, яйца",
+    "knot": "fe_start",
+    "skills": []
+  },
+  {
+    "group": "Роковые яйца",
+    "name": "Часть 2: луч",
+    "knot": "fe_news_scene",
+    "skills": [
+      "wrong_crate"
+    ]
+  },
+  {
+    "group": "Роковые яйца",
+    "name": "Часть 3: поправка",
+    "knot": "fe_order",
+    "skills": [
+      "wrong_crate",
+      "red_ray"
+    ]
+  },
+  {
+    "group": "Роковые яйца",
+    "name": "Бой: Опечатка",
+    "knot": "fe_fight",
+    "skills": [
+      "wrong_crate",
+      "red_ray"
+    ]
+  },
+  {
+    "group": "Роковые яйца",
+    "name": "Исход: последняя страница",
+    "knot": "fe_light",
+    "skills": [
+      "wrong_crate",
+      "red_ray"
+    ]
+  },
+  {
+    "group": "Роковые яйца",
+    "name": "Исход: так и было задумано",
+    "knot": "fe_dark",
+    "skills": [
+      "wrong_crate",
+      "red_ray"
+    ]
+  },
+  {
+    "group": "Мастер и Маргарита",
+    "name": "Часть 1: лишний",
+    "knot": "mm_start",
+    "skills": []
+  },
+  {
+    "group": "Мастер и Маргарита",
+    "name": "Часть 2: балкон",
+    "knot": "mm_balcony",
+    "skills": [
+      "behemoth_trick"
+    ]
+  },
+  {
+    "group": "Мастер и Маргарита",
+    "name": "Часть 3: суд",
+    "knot": "mm_court",
+    "skills": [
+      "behemoth_trick",
+      "open_window"
+    ]
+  },
+  {
+    "group": "Мастер и Маргарита",
+    "name": "Бой: Бегемот",
+    "knot": "mm_fight",
+    "skills": [
+      "behemoth_trick",
+      "open_window"
+    ]
+  },
+  {
+    "group": "Мастер и Маргарита",
+    "name": "Исход: последняя строка",
+    "knot": "mm_light",
+    "skills": [
+      "behemoth_trick",
+      "open_window"
+    ]
+  },
+  {
+    "group": "Мастер и Маргарита",
+    "name": "Исход: безупречный суд",
+    "knot": "mm_dark",
+    "skills": [
+      "behemoth_trick",
+      "open_window"
+    ]
   }
 ]

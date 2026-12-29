@@ -51,7 +51,7 @@ public partial class Backdrop : Control
     ];
 
     private static readonly HashSet<string> Snowy =
-        ["night_square", "village", "mill_field", "pass_night", "kazbek_church"];
+        ["night_square", "village", "mill_field", "pass_night", "kazbek_church", "blizzard_gate"];
 
     private static readonly GradientTexture2D Halo = new()
     {
@@ -215,8 +215,32 @@ public partial class Backdrop : Control
         }
     }
 
+    /// <summary>Клеит афиши и решает, кто стоит у тумбы, когда все книги закрыты.</summary>
+    public void ShowPosters(IEnumerable<BookMark> marks)
+    {
+        var posters = marks.ToArray();
+        foreach (var poster in posters)
+        {
+            Mark(new PosterView(poster.Book, poster.Outcome), poster.Place);
+        }
+
+        // Те, кого отпустили в последней книге, прошли здесь
+        if (posters.Any(p => p is { Book: "master_and_margarita", IsLight: true }))
+        {
+            Mark(new MoonTracks(), new Vector2(1836, 730));
+        }
+
+        if (posters.All(p => p.Outcome != QuestOutcome.None) && posters.Select(p => p.IsLight).Distinct().Count() == 1)
+        {
+            Mark(new PosterCrowd(posters[0].IsLight), new Vector2(960, 836));
+        }
+    }
+
     private void Mark(Control mark, Vector2 place) =>
         mark.At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
+
+    /// <summary>Где на экране сейчас место, нарисованное на плывущем фоне.</summary>
+    public Vector2 OnScreen(Vector2 place) => place * DriftScale + _pictures.Position;
 
     /// <summary>Затемняет картинку, чтобы на ней лучше читались бойцы.</summary>
     public void Dim(float brightness) =>
