@@ -23,8 +23,11 @@ public partial class NovelScreen : Control
     private readonly StoryRunner _story;
     private readonly Backdrop _backdrop;
     private readonly string _hero;
+    private readonly string _world;
     private readonly Dictionary<string, string> _pictures;
 
+    private RisingLetters _letters = null!;
+    private CinemaBars _bars = null!;
     private Portrait _own = null!;
     private Portrait _other = null!;
     private VeiledPortrait _recalled = null!;
@@ -50,9 +53,10 @@ public partial class NovelScreen : Control
     /// <param name="story">Сцены.</param>
     /// <param name="backdrop">Фон за экраном.</param>
     /// <param name="hero">За кого играем: он стоит слева.</param>
-    public NovelScreen(GameData data, StoryRunner story, Backdrop backdrop, string hero)
+    /// <param name="world">В чьём мире идёт сцена.</param>
+    public NovelScreen(GameData data, StoryRunner story, Backdrop backdrop, string hero, string world)
     {
-        (_data, _story, _backdrop, _hero) = (data, story, backdrop, hero);
+        (_data, _story, _backdrop, _hero, _world) = (data, story, backdrop, hero, world);
         _pictures = data.Characters.ToDictionary(c => c.Name, c => c.Id);
     }
 
@@ -67,6 +71,19 @@ public partial class NovelScreen : Control
 
     [Signal]
     public delegate void EndingReachedEventHandler();
+
+    [Signal]
+    public delegate void MapReachedEventHandler();
+
+    [Signal]
+    public delegate void HomeReachedEventHandler();
+
+    [Signal]
+    public delegate void DuelRequestedEventHandler(string author);
+
+    /// <summary>Судьба писателя решилась: ally, destroy или part.</summary>
+    [Signal]
+    public delegate void FateDecidedEventHandler(string fate, string author);
 
     [Signal]
     public delegate void SkillFoundEventHandler(string skill);
@@ -88,6 +105,8 @@ public partial class NovelScreen : Control
         _other = new Portrait().At(1210, 130, 690, 920).In(this);
         _recalled = new VeiledPortrait().At(745, 90, 430, 573).In(this);
         _veil = new SceneVeil().In(this);
+        _letters = new RisingLetters().In(this);
+        _bars = new CinemaBars().In(this);
         _thought = new ThoughtLine().In(this);
         _clock = new MotherClock().At(1790, 130, 0, 0).In(this);
         _plate = Kit.Plate(0.9f).In(this);
@@ -253,6 +272,29 @@ public partial class NovelScreen : Control
                 _other.Show("");
                 _recalled.Dismiss();
                 return false;
+            case "cinema":
+                _bars.Turn(command.Argument == "on");
+                ShowPanel(!_bars.IsOn);
+                (_speaker.Visible, _text.Visible, _hint.Visible) = (true, true, true);
+                return false;
+            case "camera":
+                var move = CameraRequest.Parse(command.Argument);
+                _backdrop.MoveCamera(_bars.IsOn ? move with { Y = move.Y + CinemaBars.Lift / move.Zoom } : move);
+                return false;
+            case "letters":
+                _letters.Turn(command.Argument == "on");
+                return false;
+            case "sound":
+                SoundBank.Play(command.Argument);
+                return false;
+            case "street":
+                HidePeople();
+                _backdrop.ShowStreet(LostWriters(), command.Argument);
+                _backdrop.Dim(1);
+                return false;
+            case "world":
+                ShowWorld(command.Argument);
+                return false;
             case "recall":
                 _recalled.Reveal(RecallRequest.Parse(command.Argument));
                 return false;
@@ -279,6 +321,12 @@ public partial class NovelScreen : Control
                 return false;
             case "unlock":
                 EmitSignal(SignalName.SkillFound, command.Argument);
+                if (_hero != _world)
+                {
+                    Notify(string.Format(_data.Text("guest.unlock"), _data.Skills[command.Argument].Name), 3);
+                    return false;
+                }
+
                 ShowCard(command.Argument);
                 return true;
             case "phase":
@@ -291,6 +339,21 @@ public partial class NovelScreen : Control
                 _waiting = true;
                 EmitSignal(SignalName.YardReached);
                 return true;
+            case "duel":
+                _waiting = true;
+                EmitSignal(SignalName.DuelRequested, command.Argument);
+                return true;
+            case "ally" or "destroy" or "part":
+                EmitSignal(SignalName.FateDecided, command.Name, command.Argument);
+                return false;
+            case "map":
+                _waiting = true;
+                EmitSignal(SignalName.MapReached);
+                return true;
+            case "home":
+                _waiting = true;
+                EmitSignal(SignalName.HomeReached);
+                return true;
             case "ending":
                 _waiting = true;
                 EmitSignal(SignalName.EndingReached);
@@ -298,6 +361,29 @@ public partial class NovelScreen : Control
             default:
                 throw new InvalidOperationException($"Неизвестная команда сцены: {command.Name}");
         }
+    }
+
+    private void HidePeople()
+    {
+        _own.Show("");
+        _other.Show("");
+        _recalled.Dismiss();
+    }
+
+    private string[] LostWriters() =>
+        [.. _data.Authors.Where(a => a.Open && FateOf(a.Id) == "destroyed").Select(a => a.Id)];
+
+    /// <summary>Судьба писателя в сценах: её записывает игра, когда открывает разговор.</summary>
+    private string FateOf(string author) => _story.Get<string>($"fate_{author}");
+
+    /// <summary>Мир писателя издалека: погибший медленно гаснет. Без имени это мир самого героя.</summary>
+    private void ShowWorld(string author)
+    {
+        HidePeople();
+        var isOwn = author.Length == 0;
+        _backdrop.ShowScene(_data.Author(isOwn ? _hero : author).Route!.Yard);
+        var isLost = !isOwn && FateOf(author) == "destroyed";
+        _backdrop.Dim(isLost ? 0.3f : 1, isLost ? 4 : 1);
     }
 
     /// <summary>Слов больше нет: экран пуст, пока игрок сам не решит уйти.</summary>
@@ -338,9 +424,11 @@ public partial class NovelScreen : Control
     private void ShowText(string? speaker, string text)
     {
         PlaceText(250);
+        var align = _bars.IsOn ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+        (_speaker.HorizontalAlignment, _text.HorizontalAlignment) = (align, align);
         _speaker.Text = speaker ?? "";
         _text.AddThemeFontOverride("font", speaker is null ? Kit.Italic : Kit.Regular);
-        _text.AddThemeColorOverride("font_color", speaker is null ? Kit.Faded : Kit.Paper);
+        _text.AddThemeColorOverride("font_color", speaker is null && !_bars.IsOn ? Kit.Faded : Kit.Paper);
         _text.Text = text;
         _text.VisibleCharacters = 0;
         _typed = 0;
@@ -354,8 +442,8 @@ public partial class NovelScreen : Control
             return false;
         }
 
-        ShowText(null, _data.Text("phase.text", _hero));
-        Offer([_data.Text("phase.next"), _data.Text("phase.yard", _hero)], index =>
+        ShowText(null, _data.Text("phase.text", _world));
+        Offer([_data.Text("phase.next"), _data.Text("phase.yard", _world)], index =>
         {
             if (index == 0)
             {
@@ -395,6 +483,13 @@ public partial class NovelScreen : Control
     /// <summary>Ставит нижнюю панель нужной высоты и текст в ней.</summary>
     private void PlaceText(float height)
     {
+        if (_bars.IsOn)
+        {
+            _speaker.At(260, 876, 1400, 44);
+            _text.At(260, 922, 1400, 150);
+            return;
+        }
+
         var top = PanelBottom - height;
         _plate.At(PanelLeft, top, PanelWidth, height);
         _speaker.At(PanelLeft + 40, top + 12, 900, 46);
@@ -423,6 +518,8 @@ public partial class NovelScreen : Control
 
         Kit.Clear(_choices);
         Kit.Clear(_card);
+        _bars.Turn(false);
+        _letters.Turn(false);
         ShowPanel(true);
         Notify(_data.Text("novel.reloaded"), 2);
         Advance();
@@ -442,6 +539,7 @@ public partial class NovelScreen : Control
     {
         SoundBank.Play("bell");
         _title.Text = text;
+        _title.Position = new Vector2(_title.Position.X, _bars.IsOn ? 130 : 90);
         var fade = CreateTween();
         fade.TweenProperty(_title, "modulate", Colors.White, 0.8);
         fade.TweenInterval(3.2);

@@ -225,6 +225,23 @@ VAR mm_guilt = 0
 VAR mm_fear = 0
 VAR mm_end = 0
 
+// Встречи писателей: кто пришёл в гости, проигрывал ли он хозяину и сколько у него союзников. Их ставит игра
+VAR guest = ""
+VAR beaten = false
+VAR allies = 0
+// Чем кончилось с каждым писателем и сколько миров погибло
+VAR fate_dostoevsky = ""
+VAR fate_gogol = ""
+VAR fate_tolstoy = ""
+VAR fate_gorky = ""
+VAR fate_andreev = ""
+VAR fate_chekhov = ""
+VAR fate_pushkin = ""
+VAR fate_lermontov = ""
+VAR fate_goncharov = ""
+VAR fate_bulgakov = ""
+VAR lost = 0
+
 INCLUDE story/prologue.ink
 INCLUDE story/part1.ink
 INCLUDE story/part2.ink
@@ -278,3 +295,8 @@ INCLUDE story/young_doctor.ink
 INCLUDE story/white_guard.ink
 INCLUDE story/fatal_eggs.ink
 INCLUDE story/master.ink
+INCLUDE story/travels.ink
+INCLUDE story/allies.ink
+INCLUDE story/finals.ink
+INCLUDE story/worlds.ink
+INCLUDE story/intro.ink

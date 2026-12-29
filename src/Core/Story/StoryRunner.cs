@@ -13,6 +13,7 @@ public sealed class StoryRunner
     private readonly HashSet<string> _speakers;
     private InkStory _story;
     private string? _compiled;
+    private StoryStep? _held;
     private string? _checkpoint;
     private Dictionary<string, object> _checkpointVariables = [];
 
@@ -34,6 +35,17 @@ public sealed class StoryRunner
         _compiled ??= _story.ToJson();
         return new StoryRunner(new InkStory(_compiled), _speakers);
     }
+
+    /// <summary>Возвращает тексты к началу: это быстрее, чем разбирать их заново.</summary>
+    internal StoryRunner Rewind()
+    {
+        _story.ResetState();
+        (_held, _checkpoint, _checkpointVariables) = (null, null, []);
+        return this;
+    }
+
+    /// <summary>Гость, который вставляет в сцены свои слова; null, если герой у себя дома.</summary>
+    public GuestVoice? Guest { get; set; }
 
     /// <summary>Сцена дошла до отметки, с которой её можно продолжить.</summary>
     public event Action<string, IReadOnlyDictionary<string, object>>? CheckpointReached;
@@ -63,6 +75,24 @@ public sealed class StoryRunner
 
     /// <summary>Отдаёт следующий шаг сцены.</summary>
     public StoryStep Next()
+    {
+        if (_held is { } held)
+        {
+            _held = null;
+            return held;
+        }
+
+        var step = Read();
+        if (Guest?.Before(step) is not { } words)
+        {
+            return step;
+        }
+
+        _held = step;
+        return words;
+    }
+
+    private StoryStep Read()
     {
         while (_story.canContinue)
         {
@@ -112,6 +142,7 @@ public sealed class StoryRunner
         }
 
         _story = story;
+        _held = null;
     }
 
     private void Remember(string knot)

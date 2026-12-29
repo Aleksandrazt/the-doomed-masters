@@ -15,6 +15,9 @@ public sealed class RouteProgress(string hero)
     /// <summary>За какого писателя играем.</summary>
     public string Hero { get; } = hero;
 
+    /// <summary>Другие писатели: где игрок и чем с ними кончилось.</summary>
+    public Travels Travels { get; private init; } = new(hero);
+
     /// <summary>Открытые приёмы в порядке получения.</summary>
     public IReadOnlyList<string> Skills => _skills;
 
@@ -46,6 +49,7 @@ public sealed class RouteProgress(string hero)
         string quest, string knot, IReadOnlyDictionary<string, object> variables, bool isHeroShown = false)
     {
         Current = quest;
+        Travels.KeepWitnessed();
         _checkpoints[quest] = knot;
         if (isHeroShown)
         {
@@ -66,7 +70,11 @@ public sealed class RouteProgress(string hero)
     public bool IsHeroShownIn(string quest) => _heroShown.Contains(quest);
 
     /// <summary>Игрок вышел во двор, не закончив квест.</summary>
-    public void LeaveToYard() => Current = "";
+    public void LeaveToYard()
+    {
+        Travels.ForgetFresh();
+        Current = "";
+    }
 
     /// <summary>Квест пройден до конца.</summary>
     public void Finish(string quest)
@@ -74,17 +82,21 @@ public sealed class RouteProgress(string hero)
         _checkpoints.Remove(quest);
         _heroShown.Remove(quest);
         _finished.Add(quest);
+        Travels.KeepWitnessed();
         Current = "";
     }
 
     /// <summary>Пройден ли квест до конца.</summary>
     public bool IsFinished(string quest) => _finished.Contains(quest);
 
+    /// <summary>Пройдена ли часть книги, за которую дают этот приём. Гость её проходит, а приёма не получает.</summary>
+    public bool HasReached(string skill) => _skills.Contains(skill) || Travels.HasWitnessed(skill);
+
     /// <summary>Чем кончился квест; незаконченный исхода не имеет.</summary>
     public QuestOutcome OutcomeOf(Quest quest) =>
         !IsFinished(quest.Id) ? QuestOutcome.None
-        : quest.Dark is { } dark && _skills.Contains(dark) ? QuestOutcome.Dark
-        : quest.OtherDark is { } other && _skills.Contains(other) ? QuestOutcome.OtherDark
+        : quest.Dark is { } dark && HasReached(dark) ? QuestOutcome.Dark
+        : quest.OtherDark is { } other && HasReached(other) ? QuestOutcome.OtherDark
         : QuestOutcome.Light;
 
     /// <summary>Данные для файла сохранения.</summary>
@@ -98,6 +110,7 @@ public sealed class RouteProgress(string hero)
         HeroShown = [.. _heroShown],
         Finished = [.. _finished],
         Variables = new Dictionary<string, object>(Variables),
+        Travels = Travels.ToSave(),
     };
 
     /// <summary>
@@ -112,11 +125,12 @@ public sealed class RouteProgress(string hero)
             throw new InvalidDataException("В сохранении рут, которого в этой версии игры нет");
         }
 
-        var places = game.QuestsOf(save.Hero).Select(q => q.Id).Append(Prologue).ToHashSet();
+        var places = game.Quests.Select(q => q.Id).Append(Prologue).ToHashSet();
         var progress = new RouteProgress(save.Hero)
         {
             Current = places.Contains(save.Current) ? save.Current : "",
             Variables = save.Variables,
+            Travels = Travels.From(save.Travels, save.Hero, game),
         };
         progress._skills.AddRange(save.Skills.Where(game.Skills.ContainsKey));
         progress._finished.UnionWith(save.Finished.Where(places.Contains));

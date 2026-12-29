@@ -221,6 +221,15 @@ public partial class BattleScreen : Control
         [BattleEventKind.CatchFailed] = "tick",
     };
 
+    // Где на экране то, о чём говорит урок
+    private static readonly Dictionary<string, Rect2> Marks = new()
+    {
+        ["will"] = new(40, 74, 580, 34),
+        ["resource"] = new(40, 102, 360, 40),
+        ["conviction"] = new(1550, 102, 330, 40),
+        ["intent"] = new(1290, 224, 600, 46),
+    };
+
     // Какая реплика противника отвечает на событие
     private static readonly Dictionary<(BattleEventKind, Side), string> EnemyLines = new()
     {
@@ -259,8 +268,12 @@ public partial class BattleScreen : Control
     private readonly Dictionary<string, int> _linesSaid = [];
     private readonly HashSet<string> _hintsShown = [];
     private readonly List<Button> _buttons = [];
+    private readonly List<ActionKind> _kinds = [];
 
     private readonly List<Quest> _books;
+    private readonly IReadOnlyList<LessonStep> _lesson;
+    private int _lessonStep;
+    private ReferenceRect _pointer = null!;
     private readonly List<Button> _tabs = [];
     private int _book;
     private int _pops;
@@ -289,6 +302,13 @@ public partial class BattleScreen : Control
         (_data, _duel, _isMemory) = (data, duel, isMemory);
         _isTutorial = duel.Enemy.Profile.GuardHint.Length > 0;
         _books = [.. data.QuestsOf(duel.Player.Profile.Id)];
+        if (_books.Count == 0)
+        {
+            // У читателя своих книг нет, но приёмы должны где-то лежать
+            _books.Add(new Quest("", "", data.Text("lesson.book"), "", duel.Player.Profile.Skills, null, null, null, ""));
+        }
+
+        _lesson = data.Lessons.GetValueOrDefault(duel.Enemy.Profile.Id) ?? [];
         _book = Math.Max(0, _books.FindLastIndex(Knows));
     }
 
@@ -344,6 +364,14 @@ public partial class BattleScreen : Control
         _about = Kit.Text("", 24, Kit.Faded, null, HorizontalAlignment.Center)
             .At(390, 990, 1480, 72).In(this);
         _actions = new Control().At(0, 0, 0, 0).In(this);
+        _pointer = new ReferenceRect
+        {
+            BorderColor = Kit.Gold,
+            BorderWidth = 4,
+            EditorOnly = false,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        }.In(this);
         _modal = new Control { Visible = false }.At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(this);
         if (_isMemory)
         {
@@ -521,6 +549,59 @@ public partial class BattleScreen : Control
     {
         ShowTurnHint();
         DrawActions();
+        Teach();
+    }
+
+    /// <summary>Урок ведёт за руку: пока он идёт, доступно только то, о чём говорит учитель.</summary>
+    private void Teach()
+    {
+        _pointer.Visible = false;
+        // Если названное сейчас нельзя сделать, ждать его бесполезно
+        while (_lessonStep < _lesson.Count && _lesson[_lessonStep].Action is { } wanted
+            && _buttons.Zip(_kinds).All(b => b.Second != wanted || b.First.Disabled))
+        {
+            _lessonStep++;
+        }
+
+        if (_lessonStep >= _lesson.Count)
+        {
+            return;
+        }
+
+        var step = _lesson[_lessonStep];
+        (_speaker.Text, _speech.Text) = (_duel.Enemy.Profile.Name, step.Text);
+        _hint.Text = "";
+        if (step.Action is { } action)
+        {
+            foreach (var (button, kind) in _buttons.Zip(_kinds))
+            {
+                button.Disabled |= kind != action;
+                if (kind == action)
+                {
+                    PointAt(new Rect2(button.Position, button.Size));
+                }
+            }
+
+            return;
+        }
+
+        ClearActions();
+        _buttons.Add(Kit.Button(_data.Text("lesson.next"), () =>
+        {
+            _lessonStep++;
+            ShowActions();
+        }, 32).At(760, 870, 400, 90).In(_actions));
+        if (step.Look is { } look)
+        {
+            PointAt(Marks[look]);
+        }
+    }
+
+    private void PointAt(Rect2 place)
+    {
+        var frame = place.Grow(7);
+        _pointer.At(frame.Position.X, frame.Position.Y, frame.Size.X, frame.Size.Y);
+        _pointer.Visible = true;
     }
 
     /// <summary>Слева простые действия, справа приёмы выбранной книги.</summary>
@@ -593,12 +674,15 @@ public partial class BattleScreen : Control
     /// <summary>Кого можно позвать в этом бою: они не из книг игрока, поэтому стоят отдельно, под репликой.</summary>
     private void DrawHelpers()
     {
+        // Втроём в один ряд они заслонили бы противника
+        const int inRow = 2;
         const float width = 304;
         foreach (var (index, id) in _duel.Enemy.Profile.Helpers.Index())
         {
             var helper = _data.Skills[id];
             AddButton($"{_buttons.Count + 1}. {helper.Name}\n{helper.Short}", helper.Description,
-                new PlayerAction(ActionKind.Skill, id), 22).At(650 + index * (width + 12), 614, width, 84);
+                new PlayerAction(ActionKind.Skill, id), 22)
+                .At(650 + index % inRow * (width + 12), 614 + index / inRow * 92, width, 84);
         }
     }
 
@@ -628,6 +712,7 @@ public partial class BattleScreen : Control
         button.MouseEntered += () => _about.Text = about;
         button.MouseExited += () => _about.Text = "";
         _buttons.Add(button);
+        _kinds.Add(action.Kind);
         return button;
     }
 
@@ -670,15 +755,17 @@ public partial class BattleScreen : Control
     /// <summary>Приём с выбором: какой из вариантов применить, отправить или отдать.</summary>
     private void ChoosePick(PlayerAction action, Skill skill)
     {
-        const int columns = 3;
-        const float width = 242;
         const float height = 76;
-        var key = skill.GivesSkill ? "battle.pick.give" : skill.SendTurns > 0 ? "battle.pick.send" : "battle.pick.way";
+        var key = skill.GivesSkill ? "battle.pick.give" : skill.SendTurns > 0 ? "battle.pick.send"
+            : skill.Id == GameData.CallAlly ? "battle.pick.ally" : "battle.pick.way";
         var picks = _duel.PicksFor(skill);
+        // Пока вариантов мало, они идут крупно друг под другом и вместе с «Назад» помещаются в окно
+        var (columns, width, size) = picks.Count <= 3 ? (1, 700f, 26) : (3, 242f, 19);
         OpenModal(skill.Name, _data.Text(key));
         foreach (var (index, pick) in picks.Index())
         {
-            Option($"{index + 1}. {_data.Skills[pick].Name}\n{_data.Skills[pick].Short}",
+            // Союзника узнают по имени, а не по названию приёма
+            Option($"{index + 1}. {_data.Skills[pick].Speaker ?? _data.Skills[pick].Name}\n{_data.Skills[pick].Short}",
                 () => Act(action with { Pick = pick }), index);
         }
 
@@ -689,8 +776,8 @@ public partial class BattleScreen : Control
         }, picks.Count);
 
         void Option(string text, Action pressed, int index) =>
-            _buttons.Add(Kit.Button(text, pressed, 19)
-                .At(590 + index % columns * (width + 8), 440 + index / columns * (height + 4), width, height).In(_modal));
+            _buttons.Add(Kit.Button(text, pressed, size)
+                .At(960 - (columns * (width + 8) - 8) / 2 + index % columns * (width + 8), 440 + index / columns * (height + 4), width, height).In(_modal));
     }
 
     private bool Owned(string skill) => _duel.Player.Profile.Skills.Contains(skill);
@@ -701,6 +788,7 @@ public partial class BattleScreen : Control
     {
         _book = index;
         DrawActions();
+        Teach();
     }
 
     /// <summary>Открывает следующую книгу, в которой есть приёмы.</summary>
@@ -850,6 +938,7 @@ public partial class BattleScreen : Control
     {
         Kit.Clear(_actions);
         _buttons.Clear();
+        _kinds.Clear();
         _tabs.Clear();
         _about.Text = "";
     }
@@ -857,6 +946,12 @@ public partial class BattleScreen : Control
     private async void Act(PlayerAction action)
     {
         ClearActions();
+        _pointer.Visible = false;
+        if (_lessonStep < _lesson.Count && _lesson[_lessonStep].Action == action.Kind)
+        {
+            _lessonStep++;
+        }
+
         _modal.Visible = false;
         ShowIntent("", []);
         foreach (var happened in _duel.Press(action))

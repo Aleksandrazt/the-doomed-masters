@@ -57,6 +57,12 @@ PEOPLE = {
                       accent=(160, 130, 90), hairline="high", sideburns=True),
     "bulgakov": dict(skin=(208, 188, 172), hair=(120, 96, 64), coat=(36, 38, 46),
                      accent=(190, 190, 190), glasses=True, collar=True, cravat=True),
+    # Граница Слоя: та, кого рассказывали, и тот, кто читает
+    "yaga": dict(skin=(160, 138, 112), hair=(172, 170, 166), coat=(70, 58, 74),
+                 accent=(176, 84, 48), hairline="shawl", woman=True, nose=1.9,
+                 eyes=(214, 176, 72)),
+    "reader": dict(skin=(92, 88, 112), hair=(48, 46, 66), coat=(40, 40, 60), accent=GOLD,
+                   hairline="bob", mask="empty"),
     "ivan": dict(skin=(204, 186, 168), hair=(58, 46, 44), coat=(44, 50, 66),
                  accent=(120, 130, 160), collar=True, eyes=(120, 130, 150)),
     "devil": dict(skin=(196, 178, 158), hair=(104, 92, 84), coat=(104, 74, 48),
@@ -1849,6 +1855,103 @@ def night_sky(rnd: random.Random) -> Image.Image:
         draw.rectangle((x, y, x + 12, y + 10), fill=(244, 186, 90))
     draw.line([(300, 1080), (640, 960), (900, 1000), (1300, 880)], fill=(120, 170, 180), width=14)
     return glow(image, (1300, 940), 460, (40, 100, 100), 0.6)
+
+
+def real_street(rnd: random.Random) -> Image.Image:
+    """
+    Улица людей: дома, лавка и мостовая. Окна, фонарь и прохожих рисует игра
+    """
+    image = gradient((20, 22, 46), (74, 62, 82))
+    draw = ImageDraw.Draw(image)
+    for x, w, top in ((-20, 330, 380), (300, 420, 330), (1080, 300, 410), (1300, 700, 340)):
+        draw.rectangle((x, top, x + w, 820), fill=(36, 34, 52))
+    for x, w, wall in ((60, 520, (72, 58, 66)), (1360, 520, (62, 58, 76))):
+        draw.rectangle((x, 280, x + w, 806), fill=wall)
+        draw.polygon([(x - 26, 286), (x + w / 2, 190), (x + w + 26, 286)], fill=(44, 34, 44))
+        draw.rectangle((x + 90, 170, x + 134, 260), fill=(52, 40, 48))
+        for column in range(3):
+            for row in range(3):
+                left = x + 70 + column * 160
+                draw.rectangle((left - 9, 327 + row * 140, left + 83, 433 + row * 140), fill=(34, 28, 38))
+    draw.rectangle((640, 510, 1100, 806), fill=(94, 70, 62))
+    draw.polygon([(610, 516), (690, 420), (1050, 420), (1130, 516)], fill=(56, 38, 44))
+    draw.rectangle((846, 556, 1072, 618), fill=(38, 28, 34))
+    draw.rectangle((892, 626, 1016, 806), fill=(40, 28, 32))
+    draw.rectangle((672, 640, 846, 760), fill=(46, 42, 58))
+    draw.rectangle((0, 806, 1920, 836), fill=(98, 90, 100))
+    draw.rectangle((0, 836, 1920, 1080), fill=(52, 48, 62))
+    for _ in range(260):
+        x, y = rnd.randint(0, 1900), rnd.randint(844, 1070)
+        draw.ellipse((x, y, x + 46, y + 16), fill=rnd.choice(((60, 56, 72), (46, 42, 56), (70, 64, 78))))
+    return glow(image, (960, 760), 640, (70, 44, 26), 0.5)
+
+
+def culture_layer(rnd: random.Random) -> Image.Image:
+    """
+    Слой: море исписанных страниц, над ним десять островов со своими огнями, а внизу спящий город
+    """
+    image = gradient((16, 12, 40), (58, 40, 88))
+    draw = ImageDraw.Draw(image)
+    stars(draw, rnd, 420, 150)
+    for row in range(9):
+        y = 610 + row * 44
+        for x in range(-80, 1960, 118):
+            lift = 26 * math.sin(x * 0.006 + row * 0.9)
+            page = dim((150, 132, 116), 0.42 + row * 0.055 + rnd.uniform(-0.06, 0.06))
+            left = x + row % 2 * 58
+            draw.polygon([(left, y + lift), (left + 104, y - 16 + lift), (left + 116, y + 34 + lift),
+                          (left + 10, y + 52 + lift)], fill=page)
+            for line in range(3):
+                draw.line([(left + 16, y + 10 + line * 11 + lift), (left + 96, y - 3 + line * 11 + lift)],
+                          fill=dim(page, 0.6), width=3)
+    lights = []
+    for i in range(10):
+        x = 150 + i * 180
+        y = 430 - 150 * math.sin(math.pi * (i + 0.5) / 10) + rnd.randint(-24, 24)
+        draw.polygon([(x - 78, y), (x + 78, y), (x + 30, y + 58), (x - 6, y + 96), (x - 40, y + 50)], fill=(48, 38, 66))
+        draw.polygon([(x - 34, y), (x - 34, y - 42), (x, y - 74), (x + 34, y - 42), (x + 34, y)], fill=(30, 24, 44))
+        draw.rectangle((x - 11, y - 34, x + 11, y - 8), fill=(255, 224, 150))
+        lights.append((x, y - 20))
+    colors = ((150, 96, 150), (170, 140, 40), (180, 170, 140), (200, 80, 30), (170, 30, 40),
+              (140, 160, 140), (90, 130, 200), (110, 110, 190), (190, 150, 90), (190, 190, 200))
+    for place, color in zip(lights, colors, strict=True):
+        image = glow(image, place, 90, color, 0.8)
+    return glow(image, (960, 640), 760, (80, 50, 20), 0.5)
+
+
+def yaga_hut(rnd: random.Random) -> Image.Image:
+    """
+    Избушка на курьих ногах: тёмный лес, черепа с огнём на заборе и дверь, за которой светло
+    """
+    image = gradient((14, 24, 34), (34, 46, 44))
+    draw = ImageDraw.Draw(image)
+    for depth, tone in ((0, (24, 38, 44)), (1, (18, 28, 32))):
+        for x in range(-40, 1960, 120 - depth * 20):
+            left, width = x + rnd.randint(-30, 30), rnd.randint(24, 46) + depth * 14
+            draw.polygon([(left, 0), (left + width, 0), (left + width + 12, 840), (left - 12, 840)], fill=tone)
+    draw.rectangle((0, 800, 1920, 1080), fill=(34, 42, 34))
+    for x in (850, 1050):
+        draw.line([(x, 640), (x - 30, 740), (x + 10, 836)], fill=(168, 122, 58), width=30)
+        for toe in (-64, 0, 60):
+            draw.line([(x + 10, 832), (x + 10 + toe, 872)], fill=(168, 122, 58), width=16)
+    for row in range(6):
+        draw.rectangle((700, 370 + row * 48, 1210, 412 + row * 48), fill=dim((92, 66, 48), rnd.uniform(0.85, 1.15)))
+    draw.polygon([(640, 384), (955, 170), (1270, 384)], fill=(58, 48, 44))
+    draw.rectangle((890, 440, 1020, 656), fill=(255, 214, 130))
+    draw.rectangle((740, 450, 840, 540), fill=(214, 150, 66))
+    draw.rectangle((1070, 450, 1170, 540), fill=(214, 150, 66))
+    skulls = [80, 270, 460, 1440, 1630, 1820]
+    for x in skulls:
+        draw.rectangle((x - 9, 640, x + 9, 880), fill=(70, 58, 50))
+        draw.ellipse((x - 34, 584, x + 34, 652), fill=(206, 198, 176))
+        for eye in (-14, 14):
+            draw.ellipse((x + eye - 8, 610, x + eye + 8, 628), fill=(240, 120, 40))
+    for _ in range(160):
+        x, y = rnd.randint(0, 1900), rnd.randint(850, 1070)
+        draw.line([(x, y), (x + rnd.randint(-14, 14), y - rnd.randint(14, 34))], fill=(56, 74, 50), width=6)
+    for x in skulls:
+        image = glow(image, (x, 620), 110, (170, 80, 24), 0.7)
+    return glow(image, (955, 560), 330, (190, 120, 40), 0.7)
 
 
 def church(rnd: random.Random) -> Image.Image:
@@ -6257,7 +6360,8 @@ def scene(name: str) -> Image.Image:
         "yard_spider": lambda r: yard(r, "spider"),
         "stairs": stairs, "room": room, "square": square, "house": house, "izba": izba,
         "manor": manor, "cell": cell, "dark_room": dark_room, "dacha": dacha,
-        "street": street, "barn": barn, "night_sky": night_sky, "church": church, "forge": forge,
+        "street": street, "barn": barn, "night_sky": night_sky,
+        "real_street": real_street, "culture_layer": culture_layer, "yaga_hut": yaga_hut, "church": church, "forge": forge,
         "hut": hut, "parlour": parlour, "inn": inn, "road": road, "avenue": avenue,
         "department": department, "night_square": night_square, "studio": studio,
         "hall": hall, "estate": estate, "meadow": meadow, "station": station, "grave": grave,
@@ -6367,7 +6471,7 @@ def scene(name: str) -> Image.Image:
     return Image.blend(result, base.convert("RGB"), 0.25)
 
 
-SCENES = ("yard", "yard_lazarus", "yard_spider", "stairs", "room", "square",
+SCENES = ("real_street", "culture_layer", "yaga_hut", "yard", "yard_lazarus", "yard_spider", "stairs", "room", "square",
           "house", "izba", "manor", "cell", "dark_room", "dacha", "street", "barn", "night_sky",
           "church", "forge", "hut", "parlour", "inn", "road", "avenue", "department",
           "night_square", "studio", "hall", "estate", "meadow", "station", "grave", "field",

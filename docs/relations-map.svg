@@ -9,14 +9,11 @@
 <path d="M586 862Q542 844 493 840" stroke="#D8B45F" stroke-dasharray="8 6"/>
 <path d="M1222 421Q1205 500 1221 574" stroke="#D8B45F" stroke-dasharray="8 6"/>
 <path d="M200 675Q249 749 293 779" stroke="#D8B45F" stroke-dasharray="8 6"/>
-<path d="M488 160Q542 156 578 141" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M950 216Q611 422 282 574" stroke="#E0736B" marker-end="url(#arrow)"/>
+<path d="M912 796Q605 702 289 648" stroke="#D8B45F" stroke-dasharray="8 6"/>
 <path d="M1025 784Q1001 500 1025 221" stroke="#E0736B" marker-end="url(#arrow)"/>
 <path d="M208 579Q414 339 639 143" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M1162 325Q1111 291 1065 221" stroke="#E0736B" marker-end="url(#arrow)"/>
 <path d="M485 880Q529 898 578 902" stroke="#E0736B" marker-end="url(#arrow)"/>
 <path d="M1200 675Q1151 749 1107 779" stroke="#E0736B" marker-end="url(#arrow)"/>
-<path d="M238 325Q289 291 335 221" stroke="#E0736B" marker-end="url(#arrow)"/>
 </g>
 <rect x="585" y="44" width="230" height="92" rx="8" fill="#292238" stroke="#777984"/>
 <text x="700" y="66" font-size="15" fill="#D3C3BC">Достоевский</text>

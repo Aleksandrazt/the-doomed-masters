@@ -99,6 +99,14 @@ public sealed partial class Duel
 
     private bool Perform(Side side, Skill skill)
     {
+        _skillDisputes = skill.DisputesWith.Contains(Of(Other(side)).Profile.Id);
+        var hitWeakness = Carry(side, skill);
+        _skillDisputes = false;
+        return hitWeakness;
+    }
+
+    private bool Carry(Side side, Skill skill)
+    {
         var actor = Of(side);
         var (landed, hitWeakness, damage) = (skill.Damage == 0, false, 0);
         if (skill.BreaksGuard)
@@ -110,10 +118,11 @@ public sealed partial class Duel
         for (var i = 0; i < hits && Of(Other(side)).Will > 0 && actor.Will > 0; i++)
         {
             // У каждого чудовища из сна своя тема, поэтому каждое бьёт как первое
-            var theme = skill.Dreams ? DreamThemes[i % DreamSize] : skill.Theme;
+            var theme = skill.Dreams ? DreamThemes[i % DreamSize]
+                : skill.HitThemes.Count > 0 ? skill.HitThemes[i % skill.HitThemes.Count] : skill.Theme;
             // Порыв распахивает того, кто закрылся
             var gust = i == hits - 1 && Of(Other(side)).Guarding ? skill.GuardedLastHit : 0;
-            if (Hit(side, skill.Damage * (100 + gust) / 100, theme, i == 0 || skill.Dreams, sure: skill.NeverMisses) is { } hit)
+            if (Hit(side, skill.Damage * (100 + gust) / 100, theme, i == 0 || skill.Dreams || skill.HitThemes.Count > 0, sure: skill.NeverMisses) is { } hit)
             {
                 landed = true;
                 hitWeakness |= hit.HitsWeakness;
@@ -419,9 +428,14 @@ public sealed partial class Duel
 
     private void Land(Side side, Later later)
     {
+        var skill = _skills[later.SkillId];
+        var endured = Math.Min(skill.LaterReturnsLimit, Of(side).LostOver(skill.LaterTurns));
+        later = later with { Damage = later.Damage + endured };
         if (!later.Backfires || !Of(Other(side)).Guarding)
         {
+            _skillDisputes = skill.DisputesWith.Contains(Of(Other(side)).Profile.Id);
             Hit(side, later.Damage, later.Theme, steady: true);
+            _skillDisputes = false;
             return;
         }
 
@@ -554,7 +568,7 @@ public sealed partial class Duel
 
         var hit = DamageRule.Resolve(
             damage, theme, actor.Profile, target.Profile,
-            target.Guarding || target.Effects.CircleTurns > 0);
+            target.Guarding || target.Effects.CircleTurns > 0, _skillDisputes);
         hit = hit with { Damage = hit.Damage * (100 - (target.Effects.Armor?.Percent ?? 0)) / 100 };
         hit = hit with { Damage = Soften(Other(side), hit.Damage) };
         // По бумагам удар всегда один и тот же, и стекло о нём не знает

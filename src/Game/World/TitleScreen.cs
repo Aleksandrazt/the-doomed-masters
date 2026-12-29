@@ -21,9 +21,13 @@ public partial class TitleScreen : Control
     private Control _jumps = null!;
     private Control _buttons = null!;
     private ReferenceRect _frame = null!;
+    private readonly Gallery _gallery;
     private Author _chosen;
 
-    public TitleScreen(GameData data) => (_data, _chosen) = (data, LastPlayed(data));
+    /// <param name="data">Данные игры.</param>
+    /// <param name="gallery">Какие финалы уже видели.</param>
+    public TitleScreen(GameData data, Gallery gallery) =>
+        (_data, _gallery, _chosen) = (data, gallery, LastPlayed(data));
 
     [Signal]
     public delegate void StartedEventHandler(string author);
@@ -36,6 +40,12 @@ public partial class TitleScreen : Control
 
     [Signal]
     public delegate void JumpedEventHandler(int index);
+
+    [Signal]
+    public delegate void IntroChosenEventHandler();
+
+    [Signal]
+    public delegate void MeetingRehearsedEventHandler(string author, int kind);
 
     public override void _Ready()
     {
@@ -101,6 +111,12 @@ public partial class TitleScreen : Control
         };
         strip.At(0, 268, CardWidth - 6, 42).In(card);
         name.In(card);
+        foreach (var (place, ending) in _gallery.Of(author.Id).Index())
+        {
+            new ColorRect { Color = RouteEndScreen.ColorOf(ending), MouseFilter = MouseFilterEnum.Ignore }
+                .At(8 + place * 24, 8, 18, 18).In(card);
+        }
+
         card.MouseEntered += () => Describe(author);
         card.MouseExited += () => Describe(_chosen);
         card.GuiInput += input =>
@@ -116,8 +132,11 @@ public partial class TitleScreen : Control
     {
         _name.Text = author.Name;
         _idea.Text = author.Idea;
+        var seen = _gallery.Of(author.Id)
+            .Select(e => _data.Text($"ending.{e.ToString().ToLowerInvariant()}").ToLowerInvariant()).ToArray();
+        var endings = seen.Length == 0 ? "" : " " + string.Format(_data.Text("title.endings"), string.Join(", ", seen));
         _about.Text = author.Open
-            ? author.Description
+            ? author.Description + endings
             : $"{author.Description} {_data.Text("title.locked")}.";
     }
 
@@ -144,6 +163,7 @@ public partial class TitleScreen : Control
     {
         Small("title.jumps", 40, 280, ShowJumps);
         Small("title.load", 340, 220, () => EmitSignal(SignalName.MenuChosen, (int)MenuPage.Load));
+        Small("title.intro", 1230, 170, () => EmitSignal(SignalName.IntroChosen));
         Small("title.settings", 1420, 220,
             () => EmitSignal(SignalName.MenuChosen, (int)MenuPage.Settings));
         Small("title.quit", 1660, 220, () => GetTree().Quit());
@@ -213,6 +233,27 @@ public partial class TitleScreen : Control
             HorizontalAlignment.Center).At(0, 910, Kit.Screen.X, 40).In(_jumps);
         Kit.Button(_data.Text("title.back"), () => _jumps.Visible = false, 28)
             .At(810, 966, 300, 62).In(_jumps);
+        Kit.Button(_data.Text("title.meetings"), ShowMeetings, 26)
+            .At(1540, 966, 340, 62).In(_jumps);
+    }
+
+    /// <summary>Встречи и финалы, чтобы проверять их без долгого прохождения.</summary>
+    private void ShowMeetings()
+    {
+        Kit.Clear(_jumps);
+        Shade().In(_jumps);
+        Kit.Text($"{_data.Text("title.meetings")}: {_chosen.Name}", 40, Kit.Gold, Kit.Bold,
+            HorizontalAlignment.Center).At(0, 150, Kit.Screen.X, 60).In(_jumps);
+        foreach (var kind in Enum.GetValues<Rehearsal>())
+        {
+            Kit.Button(_data.Text($"title.meetings.{kind.ToString().ToLowerInvariant()}"),
+                () => EmitSignal(SignalName.MeetingRehearsed, _chosen.Id, (int)kind), 28)
+                .At(560, 270 + (int)kind * 100, 800, 80).In(_jumps);
+        }
+
+        Kit.Text(_data.Text("title.jumps.note"), 26, Kit.Faded, Kit.Italic,
+            HorizontalAlignment.Center).At(0, 910, Kit.Screen.X, 40).In(_jumps);
+        Kit.Button(_data.Text("title.back"), ShowJumps, 28).At(810, 966, 300, 62).In(_jumps);
     }
 
     private static Control Shade()
