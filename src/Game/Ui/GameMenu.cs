@@ -12,6 +12,11 @@ public partial class GameMenu : Control
 {
     private const float Left = 560;
     private const float Wide = 800;
+    private const float SlotsTop = 230;
+    private const float SlotStep = 130;
+    private const float SlotsMargin = 90;
+    private const float SlotsGap = 24;
+    private const int SlotsInColumn = 5;
 
     private readonly GameData _data;
     private readonly MenuPage _start;
@@ -164,27 +169,44 @@ public partial class GameMenu : Control
     private void BuildSlots(string title, bool isSaving)
     {
         Title(title);
-        var slots = Enumerable.Range(1, SaveStore.Slots).Select(i => $"slot{i}");
-        var y = 230f;
-        foreach (var slot in isSaving ? slots : AutoSaves.Keys.Concat(slots))
+        string[] slots = [.. Enumerable.Range(1, SaveStore.Slots).Select(i => $"slot{i}")];
+        if (isSaving)
+        {
+            Column(slots, Left, Wide);
+            Kit.Text(_data.Text("save.note"), 24, Kit.Faded, Kit.Italic, HorizontalAlignment.Center)
+                .At(Left, SlotsTop + slots.Length * SlotStep, Wide, 80).In(_body);
+        }
+        else
+        {
+            // Автосохранений больше, чем входит в один столбец, поэтому свои ячейки стоят отдельно слева
+            string[][] columns = [slots, .. AutoSaves.Keys.Chunk(SlotsInColumn)];
+            var width = (Kit.Screen.X - 2 * SlotsMargin - (columns.Length - 1) * SlotsGap) / columns.Length;
+            foreach (var (index, column) in columns.Index())
+            {
+                Column(column, SlotsMargin + index * (width + SlotsGap), width);
+            }
+        }
+
+        AddBack();
+
+        void Column(string[] column, float x, float width)
+        {
+            foreach (var (row, slot) in column.Index())
+            {
+                Slot(slot).At(x, SlotsTop + row * SlotStep, width, SlotStep - 18).In(_body);
+            }
+        }
+
+        Button Slot(string slot)
         {
             var (about, isUsable) = Describe(slot);
             var button = Kit.Button(
                     $"{SlotName(slot)}\n{about}",
                     () => EmitSignal(isSaving ? SignalName.SaveChosen : SignalName.LoadChosen, slot),
-                    28)
-                .At(Left, y, Wide, 112).In(_body);
+                    24);
             button.Disabled = !isSaving && !isUsable;
-            y += 130;
+            return button;
         }
-
-        if (isSaving)
-        {
-            Kit.Text(_data.Text("save.note"), 24, Kit.Faded, Kit.Italic, HorizontalAlignment.Center)
-                .At(Left, y, Wide, 80).In(_body);
-        }
-
-        AddBack();
     }
 
     /// <summary>Автосохранения всех рутов: файл и имя писателя.</summary>
@@ -205,9 +227,11 @@ public partial class GameMenu : Control
             }
 
             var place = _data.Quests.FirstOrDefault(q => q.Id == save.Current)?.Name
-                ?? _data.Text("save.yard", save.Hero);
+                ?? (_data.Authors.FirstOrDefault(a => a.Id == save.Travels.Place) is { } host
+                    ? string.Format(_data.Text("save.guest"), host.Name)
+                    : _data.Text("save.yard", save.Hero));
             var author = _data.Authors.FirstOrDefault(a => a.Id == save.Hero)?.Name;
-            return ($"{author}. {place}, {save.SavedAt:dd.MM.yyyy HH:mm}", true);
+            return ($"{author}. {place}\n{save.SavedAt:dd.MM.yyyy HH:mm}", true);
         }
         catch (Exception error) when (error is IOException or InvalidDataException)
         {

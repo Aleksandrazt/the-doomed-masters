@@ -7,7 +7,8 @@ using Godot;
 
 namespace DoomedMasters.Game.World;
 
-/// <summary>Мир писателя: четыре двери ведут в его книги, пятая — к другим писателям.</summary>
+/// <summary>Мир писателя: четыре двери ведут в его книги, пятая — к другим писателям.
+/// Сюда же приходят в гости, тогда говорит ещё и хозяин.</summary>
 public partial class YardScreen : Control
 {
     private static readonly Color Quiet = new(0.62f, 0.6f, 0.7f);
@@ -130,6 +131,12 @@ public partial class YardScreen : Control
     public delegate void FarDoorChosenEventHandler();
 
     [Signal]
+    public delegate void AllianceOfferedEventHandler();
+
+    [Signal]
+    public delegate void ChallengedEventHandler();
+
+    [Signal]
     public delegate void MemoryChosenEventHandler(string quest);
 
     [Signal]
@@ -137,8 +144,8 @@ public partial class YardScreen : Control
 
     /// <summary>Показывает на фоне следы пройденных книг, светлые и тёмные.</summary>
     public static void Decorate(Backdrop backdrop, GameData data, RouteProgress progress) =>
-        Marks[progress.Hero](backdrop, progress, data.QuestsOf(progress.Hero)
-            .Where(q => ShowsAll.Contains(progress.Hero) || progress.IsFinished(q.Id))
+        Marks[progress.Travels.Place](backdrop, progress, data.QuestsOf(progress.Travels.Place)
+            .Where(q => ShowsAll.Contains(progress.Travels.Place) || progress.IsFinished(q.Id))
             .Select(q => MarkOf(q, progress)));
 
     private static BookMark MarkOf(Quest quest, RouteProgress progress) =>
@@ -160,7 +167,12 @@ public partial class YardScreen : Control
         }
     }
 
-    private IEnumerable<Quest> Quests => _data.QuestsOf(_progress.Hero);
+    /// <summary>Чей это мир.</summary>
+    private string World => _progress.Travels.Place;
+
+    private Fate HostFate => _progress.Travels.FateOf(World);
+
+    private IEnumerable<Quest> Quests => _data.QuestsOf(World);
 
     public override void _Ready()
     {
@@ -177,25 +189,35 @@ public partial class YardScreen : Control
             var door = Kit.Button(_data.Text($"yard.{quest.Id}") + Mark(quest), () => Knock(quest), 24)
                 .At(place.X, place.Y, 250, 116).In(this);
             door.Modulate = _progress.IsFinished(quest.Id) ? Quiet : Colors.White;
+            door.Disabled = HostFate == Fate.Destroyed;
             _doors[quest.Id] = door;
         }
 
-        var far = FarDoors[_progress.Hero];
-        Kit.Button(_data.Text("yard.far", _progress.Hero), KnockFar, 24)
+        var far = FarDoors[World];
+        Kit.Button(
+                _data.Text(_progress.Travels.IsGuest ? "guest.far" : "yard.far", World),
+                _progress.Travels.IsGuest ? () => EmitSignal(SignalName.FarDoorChosen) : KnockFar, 24)
             .At(far.X, far.Y, 220, 58).In(this);
         Kit.Button(_data.Text("yard.menu"), () => EmitSignal(SignalName.MenuChosen), 24)
             .At(40, 30, 180, 54).In(this);
-        if (Dwellers.TryGetValue(_progress.Hero, out var settle))
+        if (HostFate != Fate.Destroyed && Dwellers.TryGetValue(World, out var settle))
         {
             settle(this);
         }
 
-        Greet();
+        if (_progress.Travels.IsGuest)
+        {
+            GreetGuest();
+        }
+        else
+        {
+            Say(GreetKey());
+        }
     }
 
     public override void _Process(double delta)
     {
-        if (!DoorsDrift.Contains(_progress.Hero))
+        if (!DoorsDrift.Contains(World))
         {
             return;
         }
@@ -223,7 +245,7 @@ public partial class YardScreen : Control
         var isTaken = GreetKey() == "yard.done.light";
         var warmth = new ColorRect { Color = new Color(Kit.Gold, 0), MouseFilter = MouseFilterEnum.Ignore }
             .At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(this);
-        Kit.Button(_data.Text("yard.sofa", _progress.Hero), () =>
+        Kit.Button(_data.Text("yard.sofa", World), () =>
         {
             lain = Math.Min(cosiest, lain + 1);
             Say(isTaken ? "yard.sofa.busy" : $"yard.sofa.{lain}");
@@ -239,12 +261,49 @@ public partial class YardScreen : Control
             return $"\n{_data.Text("yard.mark.done")}";
         }
 
-        var phase = quest.Phases.Count(_progress.Skills.Contains) + 1;
+        var phase = quest.Phases.Count(_progress.HasReached) + 1;
         return _progress.CheckpointOf(quest.Id) is null ? "" : "\n"
             + string.Format(_data.Text("yard.mark.phase"), phase, quest.Phases.Count + 1);
     }
 
-    private void Greet() => Say(GreetKey());
+    /// <summary>Гостю объясняют, как обстоят дела с хозяином. В захваченном мире говорить уже не с кем.</summary>
+    private void GreetGuest()
+    {
+        if (HostFate == Fate.Destroyed)
+        {
+            Say($"yard.ruin.{_progress.Hero}");
+            return;
+        }
+
+        var host = _data.Author(World).Name;
+        var canUnite = Crossroads.CanUnite(_data, _progress, World);
+        Kit.Button($"{_data.Text("guest.host")}: {host}", () => FaceHost(host, canUnite), 24)
+            .At(1540, 30, 340, 54).In(this);
+        Kit.Clear(_choices);
+        _words.Text = string.Format(
+            _data.Text(HostFate switch
+            {
+                Fate.Ally => "guest.ally",
+                Fate.Broken => "guest.broken",
+                _ when canUnite => "guest.ready",
+                _ when _progress.Travels.WasBeatenBy(World) => "guest.beaten",
+                _ => "guest.hello",
+            }),
+            host, Crossroads.LightBooks(_data, _progress, World), Quests.Count());
+    }
+
+    private void FaceHost(string host, bool canUnite)
+    {
+        var fight = ("guest.fight", (Action)(() => EmitSignal(SignalName.Challenged)));
+        if (HostFate == Fate.Ally)
+        {
+            Say("guest.ally", host);
+            return;
+        }
+
+        Say(HostFate == Fate.Broken ? "guest.broken" : canUnite ? "guest.ready" : "guest.about", host);
+        Offer(canUnite ? [("guest.talk", () => EmitSignal(SignalName.AllianceOffered)), fight] : [fight]);
+    }
 
     /// <summary>Когда пройдено всё, мир встречает по-разному: светлые исходы, тёмные или вперемешку.</summary>
     private string GreetKey()
@@ -256,7 +315,7 @@ public partial class YardScreen : Control
 
         var outcomes = Quests.Select(_progress.OutcomeOf).Distinct().ToArray();
         var special = $"yard.done.{outcomes[0].ToString().ToLowerInvariant()}";
-        return outcomes.Length == 1 && _data.Texts.ContainsKey($"{special}.{_progress.Hero}") ? special : "yard.done";
+        return outcomes.Length == 1 && _data.Texts.ContainsKey($"{special}.{World}") ? special : "yard.done";
     }
 
     private void KnockFar()
@@ -267,15 +326,16 @@ public partial class YardScreen : Control
 
     private void Knock(Quest quest)
     {
+        var tone = _progress.Travels.IsGuest ? "guest" : "yard";
         var enter = ("yard.enter", (Action)(() => EmitSignal(SignalName.Entered, quest.Id)));
         if (_progress.IsFinished(quest.Id))
         {
             Say(
                 _progress.OutcomeOf(quest) switch
                 {
-                    QuestOutcome.Light => "yard.light",
-                    QuestOutcome.OtherDark => "yard.other_dark",
-                    _ => "yard.dark",
+                    QuestOutcome.Light => $"{tone}.light",
+                    QuestOutcome.OtherDark => $"{tone}.other_dark",
+                    _ => $"{tone}.dark",
                 },
                 quest.Name);
             if (quest.Enemy is not null)
@@ -285,12 +345,12 @@ public partial class YardScreen : Control
         }
         else if (_progress.CheckpointOf(quest.Id) is not null)
         {
-            Say("yard.started", quest.Name);
+            Say($"{tone}.started", quest.Name);
             Offer(("yard.resume", enter.Item2));
         }
         else
         {
-            Say("yard.new", quest.Name);
+            Say($"{tone}.new", quest.Name);
             Offer(enter);
         }
     }
@@ -298,7 +358,7 @@ public partial class YardScreen : Control
     private void Say(string key, string name = "")
     {
         Kit.Clear(_choices);
-        _words.Text = string.Format(_data.Text(key, _progress.Hero), name);
+        _words.Text = string.Format(_data.Text(key, World), name);
     }
 
     private void Offer(params (string Key, Action Pressed)[] options)
@@ -307,7 +367,7 @@ public partial class YardScreen : Control
         var left = (Kit.Screen.X - options.Length * (width + 20) + 20) / 2;
         foreach (var (index, option) in options.Index())
         {
-            Kit.Button(_data.Text(option.Key, _progress.Hero), option.Pressed, 28)
+            Kit.Button(_data.Text(option.Key, World), option.Pressed, 28)
                 .At(left + index * (width + 20), 964, width, 66).In(_choices);
         }
     }

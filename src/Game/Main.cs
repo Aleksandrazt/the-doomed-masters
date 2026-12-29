@@ -18,7 +18,13 @@ public partial class Main : Control
 {
     private const string Prologue = RouteProgress.Prologue;
     private const string SceneFlag = "--scene";
+    private const string MapScene = "night_sky";
+    private const string IntroStart = "in_start";
     private const int MemoryResource = 3;
+
+    // Кто смотрит вступление: писателя он ещё не выбрал
+    private const string Reader = "reader";
+    private const string ReaderSkill = "kind_word";
 
     private GameData _data = null!;
     private Backdrop _backdrop = null!;
@@ -66,12 +72,19 @@ public partial class Main : Control
             return;
         }
 
-        ShowTitle();
         var args = OS.GetCmdlineUserArgs();
         var scene = Array.IndexOf(args, SceneFlag);
         if (scene >= 0)
         {
             Rehearse(_data.Jumps.Single(j => j.Knot == args[scene + 1]));
+        }
+        else if (Settings.IntroSeen)
+        {
+            ShowTitle();
+        }
+        else
+        {
+            PlayIntro();
         }
     }
 
@@ -100,20 +113,52 @@ public partial class Main : Control
         }
     }
 
+    /// <summary>Рассказывает, что такое Слой, и учит драться. Прогресса здесь ещё нет.</summary>
+    private void PlayIntro()
+    {
+        // Если в текстах ошибка, вернуться можно только к выбору писателя
+        (_isTitle, _isRehearsal) = (true, true);
+        _progress = new RouteProgress(Reader);
+        _progress.Unlock(ReaderSkill);
+        if (OpenNovel() is not var (novel, _))
+        {
+            return;
+        }
+
+        novel.BattleRequested += request => StartStoryBattle(novel, BattleRequest.Parse(request));
+        novel.EndingReached += ShowTitle;
+        novel.Play(IntroStart, false);
+    }
+
+    /// <summary>Само вступление больше не начнётся, даже если его не досмотрели.</summary>
+    private void RememberIntro()
+    {
+        if (!Settings.IntroSeen)
+        {
+            Settings.IntroSeen = true;
+            TryWrite(Settings.Save);
+        }
+    }
+
     private void ShowTitle()
     {
+        RememberIntro();
         _novel = null;
         _isTitle = true;
         _backdrop.ShowScene(_data.Authors.First(a => a.Open).Route!.Yard);
         _backdrop.Dim(0.45f);
-        var title = Open(new TitleScreen(_data));
+        var title = Open(new TitleScreen(_data, ReadGallery()));
         title.Started += StartNew;
+        title.IntroChosen += PlayIntro;
         title.Continued += Load;
         title.MenuChosen += page => OpenMenu((MenuPage)page);
         title.Jumped += index => Rehearse(_data.Jumps[index]);
+        title.MeetingRehearsed += (author, kind) => Rehearse(author, (Rehearsal)kind);
     }
 
     private AuthorRoute Route => _data.Author(_progress.Hero).Route!;
+
+    private Travels Travels => _progress.Travels;
 
     private void StartNew(string author)
     {
@@ -137,7 +182,16 @@ public partial class Main : Control
         PlayStory(quest, jump.Knot);
     }
 
-    private void PlayStory(string quest, string knot)
+    private void Rehearse(string author, Rehearsal kind)
+    {
+        _isRehearsal = true;
+        _progress = Rehearsals.Prepare(_data, author, kind);
+        ShowMap();
+    }
+
+    /// <summary>Открывает экран новеллы; null, если в текстах ошибка и о ней уже сказано.</summary>
+    /// <param name="talk">Разговор, который нельзя отложить: он состоялся, когда дошёл до карты.</param>
+    private (NovelScreen Novel, StoryRunner Story)? OpenNovel(CrossroadsTalk? talk = null)
     {
         StoryRunner story;
         try
@@ -150,23 +204,72 @@ public partial class Main : Control
             _novel = null;
             Open(new ProblemScreen(
                 error.Message, "Вернуться", _isTitle ? ShowTitle : ShowYard));
-            return;
+            return null;
         }
 
         _isTitle = false;
         story.Restore(_progress.Variables);
+        story.Set("guest", _progress.Hero);
+        story.Set("beaten", Travels.WasBeatenBy(Travels.Place));
+        story.Set("allies", Crossroads.Allies(_data, _progress).Count());
+        foreach (var author in _data.Authors.Where(a => a.Open))
+        {
+            story.Set($"fate_{author.Id}", Travels.FateOf(author.Id) switch
+            {
+                Fate.Ally => "ally",
+                Fate.Destroyed => "destroyed",
+                _ => "",
+            });
+        }
 
-        var novel = Open(new NovelScreen(_data, story, _backdrop, _progress.Hero));
+        story.Set("lost", _data.Authors.Count(a => Travels.FateOf(a.Id) == Fate.Destroyed));
+
+        var novel = Open(new NovelScreen(_data, story, _backdrop, _progress.Hero, Travels.Place));
         _novel = novel;
+        novel.LeftForYard += LeaveToYard;
+        novel.MapReached += () =>
+        {
+            if (talk is not null)
+            {
+                Travels.Answer(talk.Id);
+            }
+
+            ShowMap();
+        };
+        return (novel, story);
+    }
+
+    private void PlayStory(string quest, string knot)
+    {
+        if (OpenNovel() is not var (novel, story))
+        {
+            return;
+        }
+
+        if (Travels.IsGuest)
+        {
+            story.Guest = new GuestVoice(
+                _data.Author(_progress.Hero).Name, _data.Guests[_progress.Hero], quest, QuestOf(quest).Light,
+                _progress.CheckpointOf(quest) is null);
+        }
+
         story.CheckpointReached += (reached, variables) =>
         {
             _progress.Reach(quest, reached, variables, novel.IsHeroShown);
             AutoSave();
         };
-        novel.SkillFound += skill => _progress.Unlock(skill);
-        novel.LeftForYard += LeaveToYard;
-        // Дальняя дверь не книга: её нельзя пройти, из неё просто возвращаются
-        novel.YardReached += quest == Route.FarDoor ? LeaveToYard : () => FinishQuest(quest);
+        novel.SkillFound += skill =>
+        {
+            if (Travels.IsGuest)
+            {
+                Travels.Witness(skill);
+            }
+            else
+            {
+                _progress.Unlock(skill);
+            }
+        };
+        novel.YardReached += () => FinishQuest(quest);
         novel.EndingReached += () => FinishQuest(quest);
         novel.BattleRequested += request => StartStoryBattle(novel, BattleRequest.Parse(request));
         // Сцену из старого сохранения могли убрать, тогда книга начинается сначала
@@ -191,24 +294,135 @@ public partial class Main : Control
     {
         _novel = null;
         _isTitle = false;
-        _backdrop.ShowScene(Route.Yard);
+        _backdrop.ShowScene(_data.Author(Travels.Place).Route!.Yard);
         YardScreen.Decorate(_backdrop, _data, _progress);
-        _backdrop.Dim(1);
+        // Мир, где победила чужая идея, гаснет
+        _backdrop.Dim(Travels.FateOf(Travels.Place) == Fate.Destroyed ? 0.45f : 1);
         var yard = Open(new YardScreen(_data, _progress, _backdrop));
         yard.MenuChosen += () => OpenMenu(MenuPage.Pause);
         yard.Entered += Enter;
         yard.FarDoorChosen += OpenFarDoor;
+        yard.AllianceOffered += () => PlayMeeting($"wr_talk_{Travels.Place}");
+        yard.Challenged += () => PlayMeeting($"wr_fight_{Travels.Place}");
         yard.MemoryChosen += quest => StartMemory(QuestOf(quest));
     }
 
+    /// <summary>Дорога к другим показывается один раз, потом дверь сразу ведёт на карту.</summary>
     private void OpenFarDoor()
     {
+        if (Travels.IsGuest || _data.Authors.Any(a => Travels.HasMet(a.Id)))
+        {
+            ShowMap();
+            return;
+        }
+
         PlayStory(Route.FarDoor, Route.FarDoor);
         // Если сцена идёт в том же месте, следы пройденных книг должны остаться
         if (_backdrop.SceneName == Route.Yard)
         {
             YardScreen.Decorate(_backdrop, _data, _progress);
         }
+    }
+
+    /// <summary>Показывает карту, если союзники не требуют разговора и рут ещё не кончается.</summary>
+    private void ShowMap()
+    {
+        _progress.LeaveToYard();
+        AutoSave();
+        if (Crossroads.NextTalk(_data, _progress) is { } talk)
+        {
+            Travels.GoHome();
+            PlayMeeting(talk.Knot, talk);
+            return;
+        }
+
+        _novel = null;
+        _isTitle = false;
+        _backdrop.ShowScene(MapScene);
+        _backdrop.Dim(0.7f);
+        var map = Open(new MapScreen(_data, _progress));
+        map.MenuChosen += () => OpenMenu(MenuPage.Pause);
+        map.WorldChosen += Visit;
+    }
+
+    private void Visit(string author)
+    {
+        Travels.Visit(author);
+        AutoSave();
+        if (Travels.IsGuest && !Travels.HasMet(author) && Travels.FateOf(author) == Fate.Open)
+        {
+            PlayMeeting($"wr_meet_{author}");
+        }
+        else
+        {
+            ShowYard();
+        }
+    }
+
+    /// <summary>Сцена с другим писателем. Отметок в ней нет: если уйти, она начнётся сначала.</summary>
+    private void PlayMeeting(string knot, CrossroadsTalk? talk = null)
+    {
+        if (OpenNovel(talk) is not var (novel, _))
+        {
+            return;
+        }
+
+        novel.FateDecided += (fate, author) =>
+        {
+            Action<string> settle = fate switch
+            {
+                "ally" => Travels.Unite,
+                "destroy" => Travels.Destroy,
+                _ => Travels.Part,
+            };
+            settle(author);
+            // До карты ещё идёт сцена: если выйти из неё, решённое не должно пропасть
+            AutoSave();
+        };
+        novel.DuelRequested += author => StartDuel(novel, author);
+        novel.YardReached += () =>
+        {
+            Travels.Meet(Travels.Place);
+            LeaveToYard();
+        };
+        novel.HomeReached += () =>
+        {
+            Travels.GoHome();
+            LeaveToYard();
+        };
+        novel.EndingReached += () => FinishRoute(talk!.Ending!.Value);
+        novel.Play(knot, false);
+    }
+
+    private void StartDuel(NovelScreen novel, string author) =>
+        StartBattle(_data.RivalOf(author, _progress), 0, false, result =>
+        {
+            if (result == "lost")
+            {
+                Travels.LoseTo(author);
+            }
+
+            novel.Visible = true;
+            _backdrop.Dim(1);
+            novel.Resume(result);
+        });
+
+    private void FinishRoute(Ending ending)
+    {
+        Travels.Finish(ending);
+        AutoSave();
+        if (!_isRehearsal && TryWrite(() => SaveStore.AddEnding(_progress.Hero, ending)) is { } trouble)
+        {
+            Notify(trouble);
+        }
+
+        var gallery = ReadGallery().With(_progress.Hero, ending);
+
+        _novel = null;
+        _backdrop.Dim(0.3f);
+        var end = Open(new RouteEndScreen(_data, _progress, gallery));
+        end.NextChosen += ShowTitle;
+        end.StayChosen += ShowYard;
     }
 
     private Quest QuestOf(string id) => _data.Quests.Single(q => q.Id == id);
@@ -250,9 +464,16 @@ public partial class Main : Control
 
         _backdrop.Dim(0.55f);
         var hero = _data.Fighters[_progress.Hero] with { Skills = [.. _progress.Skills] };
-        var duel = new Duel(
-            hero, enemy.Facing(_progress.Skills.Count), _data.Skills, new Random(), startResource);
-        var battle = new BattleScreen(_data, duel, isMemory).In(_screens);
+        var allies = Crossroads.Allies(_data, _progress).ToArray();
+        var data = _data.WithAllies(_progress.Hero, allies);
+        var foe = enemy.Facing(_progress.Skills.Count);
+        if (allies.Length > 0)
+        {
+            foe = foe with { Helpers = [.. foe.Helpers, GameData.CallAlly] };
+        }
+
+        var duel = new Duel(hero, foe, data.Skills, new Random(), startResource);
+        var battle = new BattleScreen(data, duel, isMemory).In(_screens);
         battle.Finished += result =>
         {
             battle.QueueFree();
@@ -265,8 +486,8 @@ public partial class Main : Control
         GetTree().Paused = true;
         IReadOnlyList<string> history = _novel?.History ?? [];
         var menu = new GameMenu(_data, page, history, canSave: !_isRehearsal,
-            canLeaveToYard: _novel is not null && _progress.Current != Prologue,
-            hero: _progress.Hero).In(_menus);
+            canLeaveToYard: _novel is not null && _progress.Current != Prologue && _progress.Hero != Reader,
+            hero: Travels.Place).In(_menus);
         _menu = menu;
         menu.Closed += CloseMenu;
         menu.TitleChosen += () =>
@@ -317,6 +538,7 @@ public partial class Main : Control
         }
 
         CloseMenu();
+        RememberIntro();
         _isRehearsal = false;
         _progress = progress;
         if (_progress.CheckpointOf(_progress.Current) is { } knot)
@@ -338,16 +560,32 @@ public partial class Main : Control
     }
 
     /// <summary>Сохраняет прогресс. Возвращает null или объяснение, почему не вышло.</summary>
-    private string? TrySave(string slot)
+    private string? TrySave(string slot) =>
+        TryWrite(() => SaveStore.Write(slot, _progress.ToSave(DateTime.Now)));
+
+    private string? TryWrite(Action write)
     {
         try
         {
-            SaveStore.Write(slot, _progress.ToSave(DateTime.Now));
+            write();
             return null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return string.Format(_data.Text("save.failed"), error.Message);
+        }
+    }
+
+    /// <summary>Испорченный список финалов не мешает играть: считаем, что он пуст.</summary>
+    private static Gallery ReadGallery()
+    {
+        try
+        {
+            return SaveStore.ReadGallery();
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException)
+        {
+            return new Gallery();
         }
     }
 

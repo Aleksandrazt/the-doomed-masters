@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using DoomedMasters.Core.State;
+using DoomedMasters.Core.Story;
 using Godot;
 
 namespace DoomedMasters.Game.Ui;
@@ -72,6 +73,10 @@ public partial class Backdrop : Control
         Shader = new Shader { Code = WeatherCode },
     };
 
+    private Vector2 _focus = Kit.Screen / 2;
+    private float _zoom = 1;
+    private Tween? _camera;
+    private Tween? _dimming;
     private TextureRect _current = null!;
     private Control _pictures = null!;
     private Control _marks = null!;
@@ -95,6 +100,8 @@ public partial class Backdrop : Control
     public void ShowScene(string name)
     {
         Kit.Clear(_marks);
+        _camera?.Kill();
+        (_focus, _zoom) = (Kit.Screen / 2, 1);
         if (name == SceneName)
         {
             return;
@@ -111,6 +118,27 @@ public partial class Backdrop : Control
         var fade = CreateTween();
         fade.TweenProperty(_current, "modulate", Colors.White, 0.9);
         fade.TweenCallback(Callable.From(old.QueueFree));
+    }
+
+    /// <summary>Медленно наезжает на место или отъезжает от него.</summary>
+    public void MoveCamera(CameraRequest move)
+    {
+        _camera?.Kill();
+        _camera = CreateTween().SetParallel();
+        _camera.TweenMethod(Callable.From<Vector2>(focus => _focus = focus), _focus, new Vector2(move.X, move.Y), move.Seconds)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _camera.TweenMethod(Callable.From<float>(zoom => _zoom = zoom), _zoom, move.Zoom, move.Seconds)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+    }
+
+    /// <summary>Показывает улицу людей: чьих миров больше нет, того на ней не хватает.</summary>
+    /// <param name="lost">Уничтоженные писатели.</param>
+    /// <param name="leaving">Чей след исчезает прямо сейчас; пусто, если ничей.</param>
+    public void ShowStreet(IReadOnlyCollection<string> lost, string leaving)
+    {
+        ShowScene("real_street");
+        // Без размера движок не рисует то, чей угол ушёл за край экрана
+        new RealStreet(lost, leaving).At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(_marks);
     }
 
     /// <summary>Зажигает и гасит окна поверх двора.</summary>
@@ -240,19 +268,27 @@ public partial class Backdrop : Control
         mark.At(place.X * DriftScale, place.Y * DriftScale, 0, 0).In(_marks);
 
     /// <summary>Где на экране сейчас место, нарисованное на плывущем фоне.</summary>
-    public Vector2 OnScreen(Vector2 place) => place * DriftScale + _pictures.Position;
+    public Vector2 OnScreen(Vector2 place) => place * DriftScale * _zoom + _pictures.Position;
 
     /// <summary>Затемняет картинку, чтобы на ней лучше читались бойцы.</summary>
-    public void Dim(float brightness) =>
-        CreateTween().TweenProperty(
-            _pictures, "modulate", new Color(brightness, brightness, brightness), 0.5);
+    public void Dim(float brightness, double seconds = 0.5)
+    {
+        // Прежнее, ещё не законченное затемнение спорило бы с новым
+        _dimming?.Kill();
+        _dimming = CreateTween();
+        _dimming.TweenProperty(
+            _pictures, "modulate", new Color(brightness, brightness, brightness), seconds);
+    }
 
     public override void _Process(double delta)
     {
         var time = Time.GetTicksMsec() / 1000f;
         var spare = Kit.Screen * (DriftScale - 1);
-        _pictures.Position = -spare / 2 + new Vector2(
+        _pictures.Scale = new Vector2(_zoom, _zoom);
+        var place = Kit.Screen / 2 - _focus * DriftScale * _zoom + new Vector2(
             Mathf.Sin(time * 0.11f) * spare.X / 2, Mathf.Sin(time * 0.17f) * spare.Y / 2);
+        // За край картинки заглядывать нельзя
+        _pictures.Position = place.Clamp(Kit.Screen * (1 - DriftScale * _zoom), Vector2.Zero);
     }
 
     private static TextureRect Picture() => new TextureRect

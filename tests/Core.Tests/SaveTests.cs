@@ -176,7 +176,7 @@ public class SaveTests
     }
 
     [Fact]
-    public void Рут_Гоголя_сохраняется_отдельно_от_чужих_книг()
+    public void Гость_сохраняет_место_и_в_чужих_книгах()
     {
         var progress = new RouteProgress("gogol");
         progress.Reach("souls", "so_start", new Dictionary<string, object>());
@@ -185,7 +185,76 @@ public class SaveTests
         var loaded = RouteProgress.From(SaveData.Parse(progress.ToSave(DateTime.Now).ToJson()), TestData.Game);
         Assert.Equal(("gogol", "viy"), (loaded.Hero, loaded.Current));
         Assert.Equal("so_start", loaded.CheckpointOf("souls"));
-        Assert.Null(loaded.CheckpointOf("crime"));
+        Assert.Equal("stairs", loaded.CheckpointOf("crime"));
+    }
+
+    [Fact]
+    public void Старое_сохранение_третьей_версии_читается()
+    {
+        // Этот текст менять нельзя: так выглядят файлы, которые уже есть у игроков
+        const string old = """
+            {
+              "version": 3,
+              "savedAt": "2026-12-30T10:00:00",
+              "hero": "tolstoy",
+              "current": "anna",
+              "skills": ["toy"],
+              "finished": ["prologue"],
+              "checkpoints": { "anna": "an_station" },
+              "heroShown": ["anna"],
+              "variables": { "an_told": 1 }
+            }
+            """;
+        var progress = RouteProgress.From(SaveData.Parse(old), TestData.Game);
+        Assert.Equal(("tolstoy", "an_station"), (progress.Hero, progress.CheckpointOf("anna")));
+        Assert.False(progress.Travels.IsGuest);
+        Assert.Equal(Fate.Open, progress.Travels.FateOf("gogol"));
+        Assert.Equal(SaveData.CurrentVersion, progress.ToSave(DateTime.Now).Version);
+    }
+
+    [Fact]
+    public void Отношения_с_писателями_переживают_сохранение()
+    {
+        var progress = new RouteProgress("tolstoy");
+        var travels = progress.Travels;
+        travels.Visit("gogol");
+        travels.Meet("gogol");
+        travels.LoseTo("gogol");
+        travels.Witness("rooster");
+        progress.Finish("viy");
+        travels.Unite("chekhov");
+        travels.Unite("gorky");
+        travels.Part("gorky");
+        travels.Destroy("pushkin");
+        travels.Answer("wr_demand_chekhov_goncharov");
+        travels.Finish(Ending.Tragedy);
+        var loaded = RouteProgress.From(SaveData.Parse(progress.ToSave(DateTime.Now).ToJson()), TestData.Game);
+        var again = loaded.Travels;
+        Assert.Equal(("gogol", true, true), (again.Place, again.HasMet("gogol"), again.WasBeatenBy("gogol")));
+        Assert.Equal(QuestOutcome.Light, loaded.OutcomeOf(Quest("viy")));
+        Assert.DoesNotContain("rooster", loaded.Skills);
+        Assert.Equal(
+            (Fate.Ally, Fate.Broken, Fate.Destroyed),
+            (again.FateOf("chekhov"), again.FateOf("gorky"), again.FateOf("pushkin")));
+        Assert.True(again.HasAnswered("wr_demand_chekhov_goncharov"));
+        Assert.Equal(Ending.Tragedy, again.Ending);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{ \"place\": \"gogol\", \"fates\": null }")]
+    public void Испорченные_отношения_объясняют_себя(string travels) =>
+        Assert.Throws<InvalidDataException>(
+            () => SaveData.Parse($"{{ \"version\": 4, \"hero\": \"gogol\", \"travels\": {travels} }}"));
+
+    [Fact]
+    public void Виденные_финалы_копятся_и_читаются_обратно()
+    {
+        var gallery = new Gallery().With("gogol", Ending.Triumph).With("gogol", Ending.Compromise)
+            .With("gogol", Ending.Triumph);
+        Assert.Equal([Ending.Compromise, Ending.Triumph], Gallery.Parse(gallery.ToJson()).Of("gogol"));
+        Assert.Empty(gallery.Of("chekhov"));
+        Assert.Throws<InvalidDataException>(() => Gallery.Parse("{"));
     }
 
     [Theory]

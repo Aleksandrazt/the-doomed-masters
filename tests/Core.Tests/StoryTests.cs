@@ -10,7 +10,7 @@ public class StoryTests
     private const int MaxOptionLength = 48;
     private static readonly string[] Commands =
         ["scene", "title", "black", "phase", "recall", "veil", "quiet", "clock", "gloss",
-            "wind", "thought"];
+            "wind", "thought", "cinema", "camera", "letters", "sound", "street", "world"];
 
     public static TheoryData<string, string> Routes()
     {
@@ -37,6 +37,7 @@ public class StoryTests
         // У «Дяди Вани» один исход без боя, а два других делит между собой бой
         var outcomes = decidedInBattle ? 1 : quest.OtherDark is null || id == "uncle_vanya" ? 2 : 3;
         var ultimates = new HashSet<string>();
+        var story = TestData.Story();
         // Светлый исход «Маленьких трагедий» наугад находят редко, поэтому ищем его дольше
         for (var seed = 0; seed < 60 || (seed < 2000 && ultimates.Count < outcomes); seed++)
         {
@@ -44,7 +45,7 @@ public class StoryTests
             // Соседние зёрна Random дают похожие ответы, поэтому дальше берём перемешанные
             var player = seed is >= 60 and < 63 ? new Stubborn(seed - 60)
                 : new Random(seed < 60 ? seed : new Random(seed).Next());
-            var skills = Walk(quest.Start, player, battleResult, "ending");
+            var skills = Walk(quest.Start, player, battleResult, "ending", story.Rewind());
             Assert.Equal(quest.Phases, skills.Take(quest.Phases.Count));
             Assert.Equal(quest.Phases.Count + 1, skills.Count);
             Assert.Contains(skills[^1], quest.Skills.Skip(quest.Phases.Count));
@@ -63,7 +64,7 @@ public class StoryTests
     {
         var route = TestData.Game.Author(author).Route!;
         Assert.Empty(Walk(route.Prologue, new Random(1), "won", "yard"));
-        Assert.Empty(Walk(route.FarDoor, new Random(1), "won", "yard"));
+        Assert.Empty(Walk(route.FarDoor, new Random(1), "won", "map"));
         Assert.Equal(4, TestData.Game.QuestsOf(author).Count());
         Assert.Contains(author, TestData.Game.Fighters);
         Assert.Contains(TestData.Game.Characters, c => c.Id == author);
@@ -996,14 +997,16 @@ public class StoryTests
     }
 
     /// <summary>Игрок, который всегда выбирает один и тот же по счёту ответ.</summary>
-    private sealed class Stubborn(int index) : Random
+    internal sealed class Stubborn(int index) : Random
     {
         public override int Next(int maxValue) => Math.Min(index, maxValue - 1);
     }
 
-    private static List<string> Walk(string start, Random random, string battleResult, string end)
+    /// <summary>Проходит сцену до нужной команды и возвращает выданные приёмы и судьбы.</summary>
+    internal static List<string> Walk(
+        string start, Random random, string battleResult, string end, StoryRunner? prepared = null)
     {
-        var story = TestData.Story();
+        var story = prepared ?? TestData.Story();
         var skills = new List<string>();
         story.Start(start);
         for (var i = 0; i < 1000; i++)
@@ -1044,11 +1047,27 @@ public class StoryTests
                     // После поражения игрок пробует снова и на этот раз щадит
                     battleResult = battleResult == "lost" ? "spared" : battleResult;
                     break;
+                case StoryCommand { Name: "duel" } duel:
+                    Assert.Contains(duel.Argument, TestData.Game.Rivals);
+                    story.Set("battle_result", battleResult);
+                    break;
+                case StoryCommand { Name: "ally" or "destroy" or "part" } fate:
+                    Assert.True(TestData.Game.Author(fate.Argument).Open);
+                    skills.Add($"{fate.Name} {fate.Argument}");
+                    break;
                 case StoryCommand command when command.Name == end:
                     return skills;
                 case StoryCommand command:
                     Assert.Contains(command.Name, Commands);
-                    if (command.Name == "veil")
+                    if (command.Name == "camera")
+                    {
+                        CameraRequest.Parse(command.Argument);
+                    }
+                    else if (command.Name is "world" or "street" && command.Argument.Length > 0)
+                    {
+                        Assert.True(TestData.Game.Author(command.Argument).Open);
+                    }
+                    else if (command.Name == "veil")
                     {
                         VeilRequest.Parse(command.Argument);
                     }

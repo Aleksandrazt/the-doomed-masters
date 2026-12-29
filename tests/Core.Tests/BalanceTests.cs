@@ -4,7 +4,7 @@ using Xunit.Abstractions;
 namespace DoomedMasters.Core.Tests;
 
 /// <summary>Сотни боёв с разной тактикой: думать должно быть выгоднее, чем просто бить.</summary>
-public class BalanceTests(ITestOutputHelper output)
+public partial class BalanceTests(ITestOutputHelper output)
 {
     private const int Fights = 400;
 
@@ -378,17 +378,28 @@ public class BalanceTests(ITestOutputHelper output)
     }
 
     private (int Wins, double Turns) Play(
-        string enemy, string[] skills, int resource, Func<Duel, PlayerAction> tactic, int edge = 0)
+        string enemy, string[] skills, int resource, Func<Duel, PlayerAction> tactic, int edge = 0) =>
+        Play(TestData.Game.Fighters[enemy].WithEdge(edge), skills, resource, tactic);
+
+    private (int Wins, double Turns) Play(
+        FighterProfile enemy, string[] skills, int resource, Func<Duel, PlayerAction> tactic, string? hero = null)
     {
-        var (wins, turns) = (0, 0);
-        for (var seed = 0; seed < Fights; seed++)
+        // Бои друг от друга не зависят, а зерно у каждого своё: итог тот же, только быстрее.
+        // Половина ядер остаётся компьютеру
+        var fights = Enumerable.Range(0, Fights).AsParallel()
+            .WithDegreeOfParallelism(Math.Max(1, Environment.ProcessorCount / 2))
+            .Select(FightOnce).ToArray();
+        var (wins, turns) = (fights.Count(f => f.IsWon), fights.Sum(f => f.Turns));
+        output.WriteLine($"{enemy.Id}: побед {wins * 100 / Fights}%, ходов {turns / (double)Fights}");
+        return (wins * 100 / Fights, turns / (double)Fights);
+
+        (bool IsWon, int Turns) FightOnce(int seed)
         {
-            var duel = TestData.Fight(
-                TestData.Game.Fighters[enemy].WithEdge(edge), skills, seed, resource);
-            var actions = 0;
+            var duel = TestData.Fight(enemy, skills, seed, resource, hero);
+            var (actions, turns) = (0, 0);
             while (duel.Phase is BattlePhase.PlayerTurn or BattlePhase.LastWord or BattlePhase.Encore)
             {
-                Assert.True(++actions < MaxActions, $"Бой с «{enemy}» не кончается, зерно {seed}");
+                Assert.True(++actions < MaxActions, $"Бой с «{enemy.Id}» не кончается, зерно {seed}");
                 var action = duel.Phase == BattlePhase.LastWord
                     ? new PlayerAction(ActionKind.Argue)
                     : duel.Phase == BattlePhase.Encore ? new PlayerAction(ActionKind.Again)
@@ -396,11 +407,8 @@ public class BalanceTests(ITestOutputHelper output)
                 turns += duel.Act(action).Count(e => e.Kind == BattleEventKind.TurnStarted);
             }
 
-            wins += duel.Outcome == BattleOutcome.Lost ? 0 : 1;
+            return (duel.Outcome != BattleOutcome.Lost, turns);
         }
-
-        output.WriteLine($"{enemy}: побед {wins * 100 / Fights}%, ходов {turns / (double)Fights}");
-        return (wins * 100 / Fights, turns / (double)Fights);
     }
 
     private static PlayerAction Greedy(Duel duel) => BestSkill(duel) ?? Strike;

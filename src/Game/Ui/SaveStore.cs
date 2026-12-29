@@ -10,6 +10,7 @@ public static class SaveStore
 {
     public const int Slots = 3;
     private const string FolderFlag = "--saves";
+    private const string GalleryFile = "gallery";
 
     /// <summary>Проверочный прогон хранит свои файлы отдельно, чтобы не задеть чужое прохождение.</summary>
     public static string Folder { get; } = FindFolder();
@@ -38,7 +39,7 @@ public static class SaveStore
         var fresh = $"{path}.new";
         // Сначала пишем рядом: если игру закроют посреди записи, старый файл уцелеет
         File.WriteAllText(fresh, save.ToJson());
-        SetAsideBroken(slot);
+        SetAsideBroken(slot, () => Read(slot));
         if (File.Exists(path))
         {
             File.Replace(fresh, path, $"{path}.bak");
@@ -49,12 +50,39 @@ public static class SaveStore
         }
     }
 
+    /// <summary>Читает виденные финалы; пусто, если их ещё нет.</summary>
+    /// <exception cref="InvalidDataException">Файл испорчен.</exception>
+    /// <exception cref="IOException">Система не дала прочитать файл.</exception>
+    public static Gallery ReadGallery()
+    {
+        var path = PathOf(GalleryFile);
+        try
+        {
+            return File.Exists(path) ? Gallery.Parse(File.ReadAllText(path)) : new Gallery();
+        }
+        catch (UnauthorizedAccessException error)
+        {
+            throw new IOException(error.Message, error);
+        }
+    }
+
+    /// <summary>Добавляет финал к виденным. Испорченный список откладывает в сторону и начинает новый.</summary>
+    /// <exception cref="IOException">Система не дала прочитать или записать файл: прежний список цел.</exception>
+    public static void AddEnding(string hero, Ending ending)
+    {
+        Directory.CreateDirectory(Folder);
+        SetAsideBroken(GalleryFile, () => ReadGallery());
+        var path = PathOf(GalleryFile);
+        File.WriteAllText($"{path}.new", ReadGallery().With(hero, ending).ToJson());
+        File.Move($"{path}.new", path, overwrite: true);
+    }
+
     /// <summary>Нечитаемый файл не затираем: вдруг его ещё можно спасти.</summary>
-    private static void SetAsideBroken(string slot)
+    private static void SetAsideBroken(string slot, Action read)
     {
         try
         {
-            Read(slot);
+            read();
         }
         catch (InvalidDataException)
         {

@@ -11,11 +11,18 @@ public static class DamageRule
     private const int Halved = 50;
 
     /// <summary>Считает урон одного удара. Бонусы слабости и личного спора складываются.</summary>
+    /// <param name="damage">Сила удара.</param>
+    /// <param name="theme">Его тема.</param>
+    /// <param name="attacker">Кто бьёт.</param>
+    /// <param name="target">Кого бьют.</param>
+    /// <param name="guarded">Закрылся ли тот, кого бьют.</param>
+    /// <param name="skillDisputes">Спорит ли с ним сам приём, а не только боец.</param>
     public static Hit Resolve(
-        int damage, Theme theme, FighterProfile attacker, FighterProfile target, bool guarded)
+        int damage, Theme theme, FighterProfile attacker, FighterProfile target, bool guarded,
+        bool skillDisputes = false)
     {
         var themed = theme != Theme.None;
-        var dispute = themed && attacker.DisputesWith.Contains(target.Id);
+        var dispute = themed && (skillDisputes || attacker.DisputesWith.Contains(target.Id));
         var weakness = themed && theme == target.Weakness && !guarded;
         var resisted = themed && theme == target.Resistance && !dispute;
 

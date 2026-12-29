@@ -230,5 +230,6 @@
   { "id": "frida", "name": "Фрида" },
   { "id": "pilate", "name": "Человек в плаще" },
   { "id": "pilate", "name": "Пилат" },
-  { "id": "woland", "name": "Воланд" }
+  { "id": "woland", "name": "Воланд" },
+  { "id": "yaga", "name": "Баба-Яга" }
 ]

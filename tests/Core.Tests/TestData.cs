@@ -26,11 +26,12 @@ internal static class TestData
     public static Duel Fight(string enemy, string[] skills, int seed = 1, int resource = 0) =>
         Fight(Game.Fighters[enemy], skills, seed, resource);
 
-    public static Duel Fight(FighterProfile enemy, string[] skills, int seed, int resource) =>
-        new(Game.Fighters[HeroOf(enemy)] with { Skills = skills },
+    public static Duel Fight(FighterProfile enemy, string[] skills, int seed, int resource,
+        string? hero = null) =>
+        new(Game.Fighters[hero ?? HeroOf(enemy)] with { Skills = skills },
             enemy.Facing(skills.Length), Game.Skills, new Random(seed), resource);
 
-    /// <summary>Чьими глазами смотрят на этого противника: в чужие книги писатель пока не ходит.</summary>
+    /// <summary>Чьими глазами смотрят на этого противника, если не сказано иначе: хозяина книги.</summary>
     private static string HeroOf(FighterProfile enemy) => Game.Quests.First(q =>
         q.Enemy == enemy.Id
         || Game.Fighters[enemy.Id].Skills.Any(s => Game.Skills[s].Book == q.Name)).Author;

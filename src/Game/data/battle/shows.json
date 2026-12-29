@@ -3124,5 +3124,257 @@
         "seconds": 1.0
       }
     ]
+  },
+  "call_ally": {
+    "sound": "bell", "pause": 0.4,
+    "layers": [
+      { "kind": "ring", "color": "d0a656", "onSelf": true, "seconds": 1 }
+    ]
+  },
+  "ally_dostoevsky": {
+    "sound": "bell", "pause": 0.8,
+    "layers": [
+      { "kind": "ring", "color": "e8c06a", "onSelf": true, "seconds": 1 },
+      { "kind": "rays", "color": "e8c06a", "onSelf": true, "count": 10, "seconds": 1.2 },
+      { "kind": "shards", "color": "b5483f", "count": 16, "delay": 0.4, "seconds": 0.8 }
+    ]
+  },
+  "ally_gogol": {
+    "sound": "weakness", "pause": 0.8,
+    "layers": [
+      { "kind": "wash", "color": "0d0a18", "seconds": 1.6 },
+      { "kind": "ring", "color": "8c6cc0", "onSelf": true, "seconds": 1 },
+      { "kind": "shards", "color": "8c6cc0", "count": 24, "delay": 0.4, "seconds": 0.9 }
+    ]
+  },
+  "ally_tolstoy": {
+    "sound": "bell", "pause": 0.8,
+    "layers": [
+      { "kind": "wash", "color": "e6dcc8", "seconds": 1 },
+      { "kind": "ring", "color": "e6dcc8", "onSelf": true, "seconds": 1 },
+      { "kind": "slash", "color": "fff3d6", "delay": 0.4, "seconds": 0.8 }
+    ]
+  },
+  "ally_gorky": {
+    "sound": "axe", "pause": 0.7,
+    "layers": [
+      { "kind": "ring", "color": "d0663a", "onSelf": true, "seconds": 1 },
+      { "kind": "slash", "color": "ffb070", "count": 2, "delay": 0.2, "seconds": 0.8 },
+      { "kind": "shards", "color": "d0663a", "count": 26, "delay": 0.4, "seconds": 0.9 }
+    ]
+  },
+  "ally_andreev": {
+    "sound": "weakness", "pause": 0.9,
+    "layers": [
+      { "kind": "wash", "color": "5a0f12", "seconds": 1.8 },
+      { "kind": "ring", "color": "b5483f", "onSelf": true, "seconds": 1 },
+      { "kind": "shards", "color": "b5483f", "count": 20, "delay": 0.5, "seconds": 0.9 }
+    ]
+  },
+  "ally_chekhov": {
+    "sound": "guard", "pause": 0.6,
+    "layers": [
+      { "kind": "ring", "color": "a79fae", "onSelf": true, "seconds": 1 },
+      { "kind": "slash", "color": "d8d0e8", "delay": 0.3, "seconds": 0.7 }
+    ]
+  },
+  "ally_pushkin": {
+    "sound": "choice", "pause": 0.6,
+    "layers": [
+      { "kind": "ring", "color": "e6dcc8", "onSelf": true, "seconds": 1 },
+      { "kind": "slash", "color": "e6dcc8", "delay": 0.2, "seconds": 0.7 },
+      { "kind": "shards", "color": "d0a656", "count": 12, "delay": 0.4, "seconds": 0.8 }
+    ]
+  },
+  "ally_lermontov": {
+    "sound": "axe", "pause": 0.8,
+    "layers": [
+      { "kind": "ring", "color": "6f8fc0", "onSelf": true, "seconds": 1 },
+      { "kind": "rays", "color": "bcd0f0", "count": 12, "seconds": 1.2 },
+      { "kind": "slash", "color": "f0f4ff", "count": 3, "delay": 0.4, "seconds": 0.9 }
+    ]
+  },
+  "ally_goncharov": {
+    "sound": "heal", "pause": 0.7,
+    "layers": [
+      { "kind": "wash", "color": "5a4420", "seconds": 1.6 },
+      { "kind": "rays", "color": "e8c06a", "onSelf": true, "count": 12, "seconds": 1.5 },
+      { "kind": "ring", "color": "e8c06a", "onSelf": true, "seconds": 1 }
+    ]
+  },
+  "ally_bulgakov": {
+    "sound": "tick", "pause": 0.7,
+    "layers": [
+      { "kind": "ring", "color": "bcd0f0", "onSelf": true, "seconds": 1 },
+      { "kind": "slash", "color": "d8d0e8", "count": 2, "delay": 0.2, "seconds": 0.8 },
+      { "kind": "shards", "color": "6f8fc0", "count": 14, "delay": 0.4, "seconds": 0.8 }
+    ]
+  },
+  "duo_gorky_andreev": {
+    "sound": "axe", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "d0663a", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "8a1f24", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "d0663a", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "8a1f24", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "8a1f24", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_dostoevsky_gogol": {
+    "sound": "heal", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "8c6cc0", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "e8c06a", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "rays", "color": "8c6cc0", "onSelf": true, "count": 12, "delay": 0.3, "seconds": 1.2 }
+    ]
+  },
+  "duo_dostoevsky_tolstoy": {
+    "sound": "bell", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "b5483f", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "e6dcc8", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "b5483f", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "e6dcc8", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "e6dcc8", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_gogol_bulgakov": {
+    "sound": "weakness", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "ff9a3c", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "0d0a18", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "ff9a3c", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "0d0a18", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "0d0a18", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_pushkin_lermontov": {
+    "sound": "axe", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "bcd0f0", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "d0a656", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "bcd0f0", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "d0a656", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "d0a656", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_chekhov_goncharov": {
+    "sound": "heal", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "e8c06a", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "a79fae", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "rays", "color": "e8c06a", "onSelf": true, "count": 12, "delay": 0.3, "seconds": 1.2 }
+    ]
+  },
+  "duo_andreev_lermontov": {
+    "sound": "weakness", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "6f8fc0", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "5a0f12", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "rays", "color": "6f8fc0", "onSelf": true, "count": 12, "delay": 0.3, "seconds": 1.2 }
+    ]
+  },
+  "duo_tolstoy_andreev": {
+    "sound": "bell", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "fff3d6", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "5a0f12", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "fff3d6", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "5a0f12", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "5a0f12", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_chekhov_tolstoy": {
+    "sound": "guard", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "a79fae", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "6a7f5a", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "rays", "color": "a79fae", "onSelf": true, "count": 12, "delay": 0.3, "seconds": 1.2 }
+    ]
+  },
+  "duo_gogol_pushkin": {
+    "sound": "choice", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "d0a656", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "8c6cc0", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "d0a656", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "8c6cc0", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "8c6cc0", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_pushkin_bulgakov": {
+    "sound": "tick", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "6f8fc0", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "e6dcc8", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "6f8fc0", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "e6dcc8", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "e6dcc8", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_chekhov_bulgakov": {
+    "sound": "heal", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "d8d0e8", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "6f8fc0", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "rays", "color": "d8d0e8", "onSelf": true, "count": 12, "delay": 0.3, "seconds": 1.2 }
+    ]
+  },
+  "duo_gorky_chekhov": {
+    "sound": "choice", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "ffb070", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "a79fae", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "ffb070", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "a79fae", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "a79fae", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_dostoevsky_andreev": {
+    "sound": "bell", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "e8c06a", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "5a0f12", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "e8c06a", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "5a0f12", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "5a0f12", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_dostoevsky_gorky": {
+    "sound": "axe", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "d0663a", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "e8c06a", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "d0663a", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "e8c06a", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "e8c06a", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_tolstoy_gorky": {
+    "sound": "axe", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "e6dcc8", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "d0663a", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "e6dcc8", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "d0663a", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "d0663a", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "duo_gorky_goncharov": {
+    "sound": "heal", "pause": 0.9,
+    "layers": [
+      { "kind": "ring", "color": "ffb070", "onSelf": true, "seconds": 1 },
+      { "kind": "ring", "color": "5a4420", "onSelf": true, "delay": 0.2, "seconds": 1 },
+      { "kind": "slash", "color": "ffb070", "delay": 0.3, "seconds": 0.8 },
+      { "kind": "slash", "color": "5a4420", "delay": 0.5, "seconds": 0.8 },
+      { "kind": "shards", "color": "5a4420", "count": 24, "delay": 0.6, "seconds": 0.9 }
+    ]
+  },
+  "kind_word": {
+    "sound": "heal", "pause": 0.7,
+    "layers": [
+      { "kind": "ring", "color": "e8c06a", "onSelf": true, "seconds": 0.9 },
+      { "kind": "rays", "color": "ffe8b0", "count": 12, "delay": 0.2, "seconds": 1 }
+    ]
   }
 }

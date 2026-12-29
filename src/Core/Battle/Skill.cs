@@ -14,8 +14,14 @@ public sealed record Skill
     public required Theme Theme { get; init; }
     public required int Cost { get; init; }
 
+    /// <summary>С кем этот приём ведёт личный спор, кто бы его ни применил.</summary>
+    public IReadOnlyList<string> DisputesWith { get; init; } = [];
+
     /// <summary>Урон одного удара; 0 — приём не бьёт.</summary>
     public int Damage { get; init; }
+
+    /// <summary>Темы ударов по порядку, если они разные; пусто — у всех <see cref="Theme"/>.</summary>
+    public IReadOnlyList<Theme> HitThemes { get; init; } = [];
 
     /// <summary>Сколько ударов наносит приём.</summary>
     public int Hits { get; init; } = 1;
@@ -106,6 +112,9 @@ public sealed record Skill
 
     public int LaterDamage { get; init; }
     public int LaterHeal { get; init; }
+
+    /// <summary>Отложенный удар прибавит волю, которую хозяин за это время потерял, но не больше предела.</summary>
+    public int LaterReturnsLimit { get; init; }
 
     /// <summary>Отложенный удар попадёт в хозяина, если противник закрылся.</summary>
     public bool LaterBackfires { get; init; }

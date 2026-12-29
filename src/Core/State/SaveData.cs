@@ -8,7 +8,7 @@ namespace DoomedMasters.Core.State;
 /// <summary>Содержимое файла сохранения. При смене формата повышай версию и добавляй перенос.</summary>
 public sealed record SaveData
 {
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     // В первой версии рут был один, и имени героя в файле нет
     private const string FirstHero = "dostoevsky";
@@ -37,6 +37,9 @@ public sealed record SaveData
     public IReadOnlyDictionary<string, object> Variables { get; init; } =
         new Dictionary<string, object>();
 
+    /// <summary>Отношения с другими писателями. До четвёртой версии к ним было не дойти.</summary>
+    public TravelsData Travels { get; init; } = new();
+
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
     /// <summary>Читает сохранение; испорченное или слишком новое объясняет исключением.</summary>
@@ -55,7 +58,7 @@ public sealed record SaveData
         return save?.Version switch
         {
             CurrentVersion when save.IsComplete => save,
-            2 when save.IsComplete => save with { Version = CurrentVersion },
+            2 or 3 when save.IsComplete => save with { Version = CurrentVersion },
             1 when save.IsComplete => save with { Version = CurrentVersion, Hero = FirstHero },
             > CurrentVersion => throw new InvalidDataException(
                 "Сохранение сделано в более новой версии игры"),
@@ -65,7 +68,8 @@ public sealed record SaveData
 
     /// <summary>Явное null в файле обходит значения по умолчанию.</summary>
     private bool IsComplete => Hero is not null && Current is not null && Skills is not null
-        && Finished is not null && Checkpoints is not null && HeroShown is not null && Variables is not null;
+        && Finished is not null && Checkpoints is not null && HeroShown is not null && Variables is not null
+        && Travels is { IsComplete: true };
 
     /// <summary>Переменные сцен бывают числом, строкой и «да/нет», тип нужно сохранить.</summary>
     private sealed class PlainValue : JsonConverter<object>

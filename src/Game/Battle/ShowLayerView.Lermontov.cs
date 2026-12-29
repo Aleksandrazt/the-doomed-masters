@@ -244,16 +244,17 @@ public partial class ShowLayerView
     /// <summary>Скала поднимается за спиной, и волны бьются внизу.</summary>
     private void DrawCrag()
     {
-        var up = EaseOut(Math.Min(1, _done * 2));
-        var foot = _center.Y + 560;
-        var top = foot - 1000 * up;
+        // Скала растёт от подножия целиком: если двигать одну вершину, контур в начале пересекает сам себя
+        var up = Math.Max(0.01f, EaseOut(Math.Min(1, _done * 2)));
+        DrawSetTransform(_center + new Vector2(0, 560), 0, new Vector2(1, up));
         DrawColoredPolygon(
-            [new(_center.X - 330, foot), new(_center.X - 270, top + 460), new(_center.X - 190, top + 190), new(_center.X - 60, top), new(_center.X + 90, top + 70), new(_center.X + 230, top + 330), new(_center.X + 340, foot)],
+            [new(-330, 0), new(-270, -540), new(-190, -810), new(-60, -1000), new(90, -930), new(230, -670), new(340, 0)],
             new Color(_color, 0.92f * _seen));
         DrawColoredPolygon(
-            [new(_center.X - 60, top), new(_center.X + 90, top + 70), new(_center.X + 230, top + 330), new(_center.X + 340, foot), new(_center.X + 60, foot)],
+            [new(-60, -1000), new(90, -930), new(230, -670), new(340, 0), new(60, 0)],
             new Color(_color.Darkened(0.3f), 0.92f * _seen));
-        DrawPolyline([new(_center.X - 40, top + 130), new(_center.X - 70, top + 280), new(_center.X - 20, top + 400), new(_center.X - 60, top + 560)], new Color(Kit.Ink, 0.7f * _seen), 7, true);
+        DrawPolyline([new(-40, -870), new(-70, -720), new(-20, -600), new(-60, -440)], new Color(Kit.Ink, 0.7f * _seen), 7, true);
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
     /// <summary>Листья идут по ветру от хозяина к противнику.</summary>

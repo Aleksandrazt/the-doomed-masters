@@ -50,6 +50,9 @@ public sealed partial class Duel
     private readonly List<BattleEvent> _events = [];
     private bool _extraActionUsed;
 
+    // Спорит ли с противником приём, который сейчас бьёт
+    private bool _skillDisputes;
+
     // «Последнее слово» может прервать ход игрока в самом начале, тогда эффекты уже отсчитаны
     private bool _turnBegun;
 

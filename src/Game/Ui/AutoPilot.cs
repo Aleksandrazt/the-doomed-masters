@@ -23,7 +23,7 @@ public partial class AutoPilot(string folder, double seconds, int seed) : Node
     private static readonly string[] Avoided =
     [
         "Меню", "Перейти", "Загрузить", "Настройки", "Выйти", "Уйти",
-        "Бой в памяти", "Отмена", "Преступление и наказание", "Братья Карамазовы",
+        "Бой в памяти", "Отмена", "Вступление", "Преступление и наказание", "Братья Карамазовы",
     ];
 
     private readonly Random _random = new(seed);

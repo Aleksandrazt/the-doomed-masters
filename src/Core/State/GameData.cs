@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DoomedMasters.Core.Battle;
+using DoomedMasters.Core.Story;
 
 namespace DoomedMasters.Core.State;
 
@@ -40,8 +41,15 @@ public sealed record GameData(
     IReadOnlyList<Author> Authors,
     IReadOnlyList<Quest> Quests,
     IReadOnlyList<SceneJump> Jumps,
-    IReadOnlyDictionary<string, string> Texts)
+    IReadOnlyDictionary<string, string> Texts,
+    Relations Relations,
+    IReadOnlyDictionary<string, GuestLines> Guests,
+    IReadOnlyDictionary<string, RivalData> Rivals,
+    IReadOnlyDictionary<string, IReadOnlyList<LessonStep>> Lessons)
 {
+    /// <summary>Приём, которым игрок зовёт союзника: кого именно, он выбирает сам.</summary>
+    public const string CallAlly = "call_ally";
+
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -76,11 +84,61 @@ public sealed record GameData(
             Parse<Author[]>("authors.json"),
             Parse<Quest[]>("quests.json"),
             Parse<SceneJump[]>("jumps.json"),
-            Parse<Dictionary<string, string>>("texts.json"));
+            Parse<Dictionary<string, string>>("texts.json"),
+            Parse<Relations>("relations.json"),
+            Parse<Dictionary<string, GuestLines>>("guests.json"),
+            Parse<Dictionary<string, RivalData>>("battle/rivals.json"),
+            Parse<Dictionary<string, IReadOnlyList<LessonStep>>>("battle/lessons.json"));
     }
 
     /// <summary>Книги одного писателя.</summary>
     public IEnumerable<Quest> QuestsOf(string author) => Quests.Where(q => q.Author == author);
+
+    /// <summary>Приём, с которым союзник приходит на помощь.</summary>
+    public static string AllySkill(string ally) => $"ally_{ally}";
+
+    /// <summary>
+    /// Те же данные, где на помощь зовут только этих союзников. С тем, кто связан с героем,
+    /// выходит общий приём, остальные помогают своим обычным.
+    /// </summary>
+    public GameData WithAllies(string hero, IEnumerable<string> allies)
+    {
+        var skills = new Dictionary<string, Skill>(Skills);
+        var choices = new List<string>();
+        foreach (var ally in allies)
+        {
+            if (Relations.DuoOf(hero, ally) is not { } duo)
+            {
+                choices.Add(AllySkill(ally));
+                continue;
+            }
+
+            skills[duo.Skill] = Skills[duo.Skill] with { Speaker = Author(ally).Name, Quote = duo.Words[ally] };
+            choices.Add(duo.Skill);
+        }
+
+        skills[CallAlly] = Skills[CallAlly] with { Choices = choices };
+        return this with { Skills = skills };
+    }
+
+    /// <summary>
+    /// Писатель как противник. Приёмы у него открыты все и в светлой фазе, а книга, которую гость
+    /// закончил плохо, даёт тёмную.
+    /// </summary>
+    public FighterProfile RivalOf(string author, RouteProgress progress)
+    {
+        var skills = QuestsOf(author).SelectMany(q => q.Phases.Append(UltimateOf(q, progress.OutcomeOf(q))));
+        return Rival.Prepare(
+            Fighters[author], Rivals[author], skills.OfType<string>().Select(id => Skills[id]), Skills,
+            Crossroads.CanUnite(this, progress, author));
+    }
+
+    private static string? UltimateOf(Quest quest, QuestOutcome outcome) => outcome switch
+    {
+        QuestOutcome.Dark => quest.Dark,
+        QuestOutcome.OtherDark => quest.OtherDark,
+        _ => quest.Light,
+    };
 
     /// <summary>Писатель по идентификатору.</summary>
     public Author Author(string id) => Authors.Single(a => a.Id == id);
