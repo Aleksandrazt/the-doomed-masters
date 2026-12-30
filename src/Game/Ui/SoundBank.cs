@@ -7,10 +7,15 @@ namespace DoomedMasters.Game.Ui;
 public partial class SoundBank : Node
 {
     private const int Voices = 6;
+    private const float Silence = -40;
+    private const double FadeSeconds = 0.8;
     private static SoundBank? _instance;
 
     private readonly List<AudioStreamPlayer> _voices = [];
     private int _next;
+    private AudioStreamPlayer _surroundings = null!;
+    private Tween? _change;
+    private string _place = "";
 
     public static bool Muted
     {
@@ -40,10 +45,36 @@ public partial class SoundBank : Node
             _voices.Add(new AudioStreamPlayer().In(this));
         }
 
-        var ambience = GameFiles.Sound("ambience");
-        ambience.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
-        ambience.LoopEnd = Mathf.RoundToInt(ambience.GetLength() * ambience.MixRate);
-        new AudioStreamPlayer { Stream = ambience, Autoplay = true }.In(this);
+        _surroundings = new AudioStreamPlayer { Stream = Looped("ambience") }.In(this);
+        _surroundings.Play();
+    }
+
+    /// <summary>Меняет фоновый шум: у каждого мира он свой. Пустое имя — общий шум титула и карты.</summary>
+    public static void Settle(string world)
+    {
+        if (_instance is not { } bank || bank._place == world)
+        {
+            return;
+        }
+
+        bank._place = world;
+        bank._change?.Kill();
+        bank._change = bank.CreateTween();
+        bank._change.TweenProperty(bank._surroundings, "volume_db", Silence, FadeSeconds);
+        bank._change.TweenCallback(Callable.From(() =>
+        {
+            bank._surroundings.Stream = Looped(world.Length == 0 ? "ambience" : $"ambience_{world}");
+            bank._surroundings.Play();
+        }));
+        bank._change.TweenProperty(bank._surroundings, "volume_db", 0f, FadeSeconds);
+    }
+
+    private static AudioStreamWav Looped(string name)
+    {
+        var sound = GameFiles.Sound(name);
+        sound.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        sound.LoopEnd = Mathf.RoundToInt(sound.GetLength() * sound.MixRate);
+        return sound;
     }
 
     public override void _ExitTree() => _instance = null;

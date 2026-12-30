@@ -66,9 +66,24 @@ public sealed record SaveData
         };
     }
 
+    /// <summary>Файл цел, но сделан в более новой версии игры: чинить его не нужно.</summary>
+    public static bool IsNewer(string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<SaveData>(json, Options)?.Version > CurrentVersion;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Явное null в файле обходит значения по умолчанию.</summary>
     private bool IsComplete => Hero is not null && Current is not null && Skills is not null
         && Finished is not null && Checkpoints is not null && HeroShown is not null && Variables is not null
+        && Skills.Concat(Finished).Concat(HeroShown).Concat(Checkpoints.Values).All(name => name is not null)
+        && Variables.Values.All(value => value is not null)
         && Travels is { IsComplete: true };
 
     /// <summary>Переменные сцен бывают числом, строкой и «да/нет», тип нужно сохранить.</summary>

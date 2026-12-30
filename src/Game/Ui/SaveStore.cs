@@ -9,6 +9,9 @@ namespace DoomedMasters.Game.Ui;
 public static class SaveStore
 {
     public const int Slots = 3;
+
+    /// <summary>Сюда игра сама пишет прогресс перед разговором, после которого союзник может уйти.</summary>
+    public const string BeforeTalk = "before_talk";
     private const string FolderFlag = "--saves";
     private const string GalleryFile = "gallery";
 
@@ -31,6 +34,51 @@ public static class SaveStore
         }
     }
 
+    /// <summary>Испорчен ли файл так, что вместо него можно взять запасную копию.</summary>
+    public static bool CanRescue(string slot)
+    {
+        try
+        {
+            Read(slot);
+            return false;
+        }
+        catch (InvalidDataException)
+        {
+            return !SaveData.IsNewer(File.ReadAllText(PathOf(slot))) && IsWhole(BackupOf(slot));
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Ставит запасную копию на место испорченного файла, а его откладывает в сторону.</summary>
+    /// <exception cref="IOException">Система не дала переписать файл.</exception>
+    public static void Rescue(string slot)
+    {
+        try
+        {
+            SetAsideBroken(slot, () => Read(slot));
+            File.Copy(BackupOf(slot), PathOf(slot));
+        }
+        catch (UnauthorizedAccessException error)
+        {
+            throw new IOException(error.Message, error);
+        }
+    }
+
+    private static bool IsWhole(string path)
+    {
+        try
+        {
+            return File.Exists(path) && SaveData.Parse(File.ReadAllText(path)) is not null;
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Записывает сохранение, а прежнее оставляет рядом с пометкой bak.</summary>
     public static void Write(string slot, SaveData save)
     {
@@ -42,7 +90,7 @@ public static class SaveStore
         SetAsideBroken(slot, () => Read(slot));
         if (File.Exists(path))
         {
-            File.Replace(fresh, path, $"{path}.bak");
+            File.Replace(fresh, path, BackupOf(slot));
         }
         else
         {
@@ -91,7 +139,10 @@ public static class SaveStore
         }
     }
 
-    private static string PathOf(string slot) => Path.Combine(Folder, $"{slot}.json");
+    /// <summary>Где лежит файл с таким именем.</summary>
+    public static string PathOf(string slot) => Path.Combine(Folder, $"{slot}.json");
+
+    private static string BackupOf(string slot) => $"{PathOf(slot)}.bak";
 
     private static string FindFolder()
     {

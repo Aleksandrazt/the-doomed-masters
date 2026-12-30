@@ -205,9 +205,9 @@ public class GoncharovEffectTests
             duel.Act(Strike);
         }
 
-        Assert.Equal((FoeWill - 34 - 36, 0), (duel.Enemy.Will, duel.Player.Resource));
+        Assert.Equal((FoeWill - 34 - 36, 1), (duel.Enemy.Will, duel.Player.Resource));
         duel.Act(Strike);
-        Assert.Equal((FoeWill - 34 - 44, 1), (duel.Enemy.Will, duel.Player.Resource));
+        Assert.Equal((FoeWill - 34 - 44, 2), (duel.Enemy.Will, duel.Player.Resource));
     }
 
     [Fact]
@@ -439,10 +439,10 @@ public class GoncharovEffectTests
     }
 
     [Fact]
-    public void Угощение_прибавляет_сил_и_слоёв_но_слоёв_не_больше_двух()
+    public void Угощение_добавляет_халату_слои_но_не_больше_двух()
     {
         var duel = Against(Robe.WithEdge(4));
-        Assert.Equal((124, 124, 2), (duel.Player.Will, duel.Player.MaxWill, duel.Player.Layers));
+        Assert.Equal((116, 116, 2), (duel.Player.Will, duel.Player.MaxWill, duel.Player.Layers));
         Assert.Equal((100, 0), (Against(Robe).Player.Will, Against(Robe).Player.Layers));
     }
 

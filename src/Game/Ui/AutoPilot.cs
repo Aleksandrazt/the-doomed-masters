@@ -104,7 +104,9 @@ public partial class AutoPilot(string folder, double seconds, int seed) : Node
         Save();
         if (Enum.TryParse<Key>(step, out var key))
         {
+            // Кнопка срабатывает, когда клавишу отпускают
             Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = true });
+            Input.ParseInputEvent(new InputEventKey { Keycode = key, Pressed = false });
         }
         else if (buttons.LastOrDefault(b => b.Text.StartsWith(step)) is { } button)
         {

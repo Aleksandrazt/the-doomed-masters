@@ -61,6 +61,9 @@ public enum BattleEventKind
     TalkTried,
     TalkHeard,
 
+    /// <summary>Противник кричит своё и слов не слышит; величина — сколько ещё говорить.</summary>
+    TalkDrowned,
+
     /// <summary>После удара разговор начинается заново.</summary>
     TalkBroken,
     Silenced,
@@ -99,6 +102,9 @@ public enum BattleEventKind
 
     /// <summary>Свеча догорела, и величина — сколько воли она уносит.</summary>
     CandleBurned,
+
+    /// <summary>Бой затянулся, и величина — сколько воли уходит на усталость.</summary>
+    Tired,
 
     /// <summary>Отложенное лечение пропало: его не дождались.</summary>
     LaterLost,
@@ -273,6 +279,9 @@ public sealed record FighterSnapshot(
 {
     /// <summary>На сколько процентов сильнее следующая атака.</summary>
     public int Bonus { get; init; }
+
+    /// <summary>«Подполье»: после раны приём дешевле.</summary>
+    public bool Underground { get; init; }
 
     /// <summary>Насколько бойца клонит в сон.</summary>
     public int Drowsiness { get; init; }

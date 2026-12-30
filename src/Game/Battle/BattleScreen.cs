@@ -58,6 +58,7 @@ public partial class BattleScreen : Control
         [BattleEventKind.Rewound] = ("battle.pop.rewound", Kit.Amethyst),
         [BattleEventKind.Risen] = ("battle.pop.risen", Kit.Amethyst),
         [BattleEventKind.TalkHeard] = ("battle.pop.talk", Kit.Gold),
+        [BattleEventKind.TalkDrowned] = ("battle.pop.talk_drowned", Kit.Faded),
         [BattleEventKind.TalkBroken] = ("battle.pop.talk_broken", Kit.Blood),
         [BattleEventKind.Silenced] = ("battle.pop.silenced", Kit.Amethyst),
         [BattleEventKind.GuardBroken] = ("battle.pop.guard_broken", Kit.Gold),
@@ -75,6 +76,7 @@ public partial class BattleScreen : Control
         [BattleEventKind.Foreseen] = ("battle.pop.foreseen", Kit.Blood),
         [BattleEventKind.Surprised] = ("battle.pop.surprised", Kit.Gold),
         [BattleEventKind.CandleBurned] = ("battle.pop.candle", Kit.Blood),
+        [BattleEventKind.Tired] = ("battle.pop.tired", Kit.Blood),
         [BattleEventKind.LaterLost] = ("battle.pop.later_lost", Kit.Blood),
         [BattleEventKind.WoundClosed] = ("battle.pop.wound_closed", Kit.Faded),
         [BattleEventKind.Wasted] = ("battle.pop.wasted", Kit.Blood),
@@ -155,6 +157,7 @@ public partial class BattleScreen : Control
         [BattleEventKind.Rewound] = "bell",
         [BattleEventKind.Risen] = "bell",
         [BattleEventKind.TalkHeard] = "choice",
+        [BattleEventKind.TalkDrowned] = "guard",
         [BattleEventKind.TalkBroken] = "axe",
         [BattleEventKind.GuardBroken] = "axe",
         [BattleEventKind.AllyStruck] = "strike",
@@ -243,6 +246,7 @@ public partial class BattleScreen : Control
         [(BattleEventKind.Spoke, Side.Enemy)] = "spoke",
         [(BattleEventKind.TurnStarted, Side.Player)] = "tempt",
         [(BattleEventKind.TalkHeard, Side.Enemy)] = "talkHeard",
+        [(BattleEventKind.TalkDrowned, Side.Enemy)] = "talkDrowned",
         [(BattleEventKind.TalkBroken, Side.Enemy)] = "talkBroken",
         [(BattleEventKind.LaterCame, Side.Enemy)] = "later",
         [(BattleEventKind.CofferOpened, Side.Enemy)] = "coffer",
@@ -338,6 +342,10 @@ public partial class BattleScreen : Control
         _intentPlate = Kit.Plate(0.7f, new Color(Kit.Gold, 0.2f)).In(this);
         _intent = Kit.Text("", 28, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
             .At(1290, 226, 600, 40).In(this);
+        // Что делает названный приём, видно по наведению, как и у своих кнопок
+        _intent.MouseFilter = MouseFilterEnum.Stop;
+        _intent.MouseEntered += TellIntent;
+        _intent.MouseExited += () => _about.Text = "";
         _foretold = Kit.Text("", 24, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
             .At(1290, 264, 600, 36).In(this);
         ShowIntent("", []);
@@ -397,12 +405,21 @@ public partial class BattleScreen : Control
             return;
         }
 
+        if (key.Keycode == Key.I)
+        {
+            TellIntent();
+            return;
+        }
+
         var index = (int)(key.Keycode - Key.Key1);
         if (index >= 0 && index < _buttons.Count && !_buttons[index].Disabled)
         {
             _buttons[index].EmitSignal(BaseButton.SignalName.Pressed);
         }
     }
+
+    private void TellIntent() => _about.Text =
+        _data.Skills.TryGetValue(_duel.ShownIntent, out var skill) ? skill.Description : "";
 
     private void Render(Fighter player, Fighter enemy)
     {
@@ -539,6 +556,8 @@ public partial class BattleScreen : Control
     {
         Duel.WaitHabit when _duel.Flight is Flight.Grounded or Flight.Held => _data.Text("battle.wait.flight"),
         Duel.WaitHabit => _data.Text("battle.wait"),
+        Duel.StrikeHabit when _duel.Enemy.Profile.StrikeDamage is > 0 and var force =>
+            string.Format(_data.Text("battle.strike.force"), force),
         Duel.StrikeHabit => _data.Text("battle.strike"),
         Duel.GuardHabit => _data.Text("battle.guard"),
         Duel.LostHabit => _data.Text("battle.lost_turn"),
@@ -633,11 +652,11 @@ public partial class BattleScreen : Control
             if (_duel.Enemy.Profile.LiePercent > 0)
             {
                 var read = _buttons[^1];
-                read.MouseEntered += () => _about.Text = _data.Text("battle.read.about.liar");
+                read.Hover(() => _about.Text = _data.Text("battle.read.about.liar"));
             }
             else if (_duel.Enemy.Profile.MisprintsEvery > 0)
             {
-                _buttons[^1].MouseEntered += () => _about.Text = _data.Text("battle.read.about.misprint");
+                _buttons[^1].Hover(() => _about.Text = _data.Text("battle.read.about.misprint"));
             }
         }
 
@@ -655,7 +674,7 @@ public partial class BattleScreen : Control
 
         if (skills.Length == 0)
         {
-            Kit.Text(_data.Text("battle.skill.none"), 27, Kit.Faded, Kit.Italic,
+            Kit.Text(_data.Text(_books.Any(Knows) ? "battle.skill.none" : "battle.skill.first"), 27, Kit.Faded, Kit.Italic,
                 HorizontalAlignment.Center).At(left, 910, 1480, 40).In(_actions);
         }
 
@@ -688,6 +707,12 @@ public partial class BattleScreen : Control
 
     private void DrawTabs()
     {
+        // Пока нет ни одного приёма, пустые вкладки только сбивают с толку
+        if (!_books.Any(Knows))
+        {
+            return;
+        }
+
         const float width = 362;
         foreach (var (index, book) in _books.Index())
         {
@@ -709,8 +734,7 @@ public partial class BattleScreen : Control
     {
         var button = Kit.Button(title, () => Choose(action), size).In(_actions);
         button.Disabled = !_duel.CanAct(_duel.Behind(action));
-        button.MouseEntered += () => _about.Text = about;
-        button.MouseExited += () => _about.Text = "";
+        button.Hover(() => _about.Text = about, () => _about.Text = "");
         _buttons.Add(button);
         _kinds.Add(action.Kind);
         return button;
@@ -884,17 +908,23 @@ public partial class BattleScreen : Control
     }
 
     private void ShowModal(
-        string title, string about, params (string Key, ActionKind Kind)[] options)
+        string title, string words, params (string Key, ActionKind Kind)[] options)
     {
-        OpenModal(_data.Text(title), about);
+        OpenModal(_data.Text(title), words);
         foreach (var (index, option) in options.Index())
         {
-            var text = $"{index + 1}. {_data.Text(option.Key)}\n{_data.Text($"{option.Key}.about")}";
+            var about = option.Kind == ActionKind.Speak ? SpeakAbout() : _data.Text($"{option.Key}.about");
+            var text = $"{index + 1}. {_data.Text(option.Key)}\n{about}";
             var button = Kit.Button(text, () => Act(new PlayerAction(option.Kind)), 26)
                 .At(610, 530 + index * 122, 700, 110).In(_modal);
             _buttons.Add(button);
         }
     }
+
+    /// <summary>Чем кончится разговор: одного можно уговорить, другой только потеряет ход.</summary>
+    private string SpeakAbout() => !_duel.CanTalkOut ? _data.Text("battle.speak.about.never")
+        : _duel.TalkLimit >= _duel.Enemy.Profile.Will ? _data.Text("battle.speak.about.always")
+        : string.Format(_data.Text("battle.speak.about"), _duel.TalkLimit);
 
     /// <summary>Окно поверх боя: заголовок, пояснение и место для кнопок.</summary>
     private void OpenModal(string title, string about)
@@ -1030,7 +1060,7 @@ public partial class BattleScreen : Control
                 or BattleEventKind.TollPaid or BattleEventKind.Swarmed or BattleEventKind.HealingHurt
                 or BattleEventKind.Backfired or BattleEventKind.DeferredCame or BattleEventKind.Recoiled
                 or BattleEventKind.Idled or BattleEventKind.Shared or BattleEventKind.MaxWillCut
-                or BattleEventKind.WillDropped or BattleEventKind.Foreseen or BattleEventKind.CandleBurned
+                or BattleEventKind.WillDropped or BattleEventKind.Foreseen or BattleEventKind.CandleBurned or BattleEventKind.Tired
                 or BattleEventKind.WoundBled or BattleEventKind.Poisoned or BattleEventKind.Dragged
                 or BattleEventKind.LightningStruck or BattleEventKind.BurntOut or BattleEventKind.DebtCame
                 or BattleEventKind.DiagnosisProved:
@@ -1102,12 +1132,14 @@ public partial class BattleScreen : Control
     private void Pop(Side side, string text, Color color, int size)
     {
         var x = side == Side.Player ? 80 : 1340;
-        // Соседние надписи встают лесенкой ниже лица и не закрывают друг друга
-        var y = 560 + (_pops++ % 4 * 62);
+        // Соседние надписи встают лесенкой ниже лица и не закрывают ни его, ни друг друга
+        var y = 600 + (_pops++ % 4 * 62);
         var label = Kit.Text(text, size, color, Kit.Bold, HorizontalAlignment.Center)
             .At(x, y, 500, size * 1.4f).In(this);
+        label.AddThemeColorOverride("font_outline_color", Kit.Ink);
+        label.AddThemeConstantOverride("outline_size", 14);
         var rise = CreateTween().SetParallel();
-        rise.TweenProperty(label, "position:y", y - 130, 1.3)
+        rise.TweenProperty(label, "position:y", y - 70, 1.3)
             .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
         rise.TweenProperty(label, "modulate:a", 0f, 0.5).SetDelay(0.8);
         rise.Chain().TweenCallback(Callable.From(label.QueueFree));

@@ -153,7 +153,7 @@ public class BulgakovEffectTests
         var duel = Against(Foe(), "hands_off", "inscription");
         duel.Player.Hurt(30);
         duel.Act(Use("hands_off"));
-        Assert.Equal((70, 1), (duel.Player.Will, duel.Player.Resource));
+        Assert.Equal((70, 2), (duel.Player.Will, duel.Player.Resource));
         duel.Act(Strike);
         Assert.Equal((70, FoeWill), (duel.Player.Will, duel.Enemy.Will));
         duel.Act(Strike);
@@ -337,6 +337,19 @@ public class BulgakovEffectTests
         Assert.Equal(BattleEventKind.Misprinted, events[0].Kind);
         Assert.Equal(before, duel.Enemy.Will);
         Assert.Null(duel.Swap);
+    }
+
+    [Fact]
+    public void Опечатка_не_трогает_приёмы_которые_сначала_спрашивают()
+    {
+        var asking = TestData.Game.Skills.Values.Where(s => s.NeedsPick || s.LosesBook).Select(s => s.Id).ToArray();
+        Assert.NotEmpty(asking);
+        for (var seed = 0; seed < 200; seed++)
+        {
+            var duel = TestData.Fight(Misprinting.WithEdge(4), asking, seed, 5, "pushkin");
+            Assert.NotNull(duel.Swap);
+            Assert.All(asking, id => Assert.Equal(Use(id), duel.Behind(Use(id))));
+        }
     }
 
     [Fact]

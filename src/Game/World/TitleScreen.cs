@@ -87,10 +87,7 @@ public partial class TitleScreen : Control
     private void Choose(Author author)
     {
         _chosen = author;
-        var index = _data.Authors.Index().Single(pair => pair.Item == author).Index;
-        _frame.Position = new Vector2(
-            (Kit.Screen.X - _data.Authors.Count * CardWidth) / 2 + index * CardWidth - 2, 316);
-        Describe(author);
+        LookAt(author);
         Kit.Clear(_buttons);
         BuildButtons();
     }
@@ -117,16 +114,34 @@ public partial class TitleScreen : Control
                 .At(8 + place * 24, 8, 18, 18).In(card);
         }
 
-        card.MouseEntered += () => Describe(author);
-        card.MouseExited += () => Describe(_chosen);
-        card.GuiInput += input =>
+        // Прозрачная кнопка поверх картинки: до неё доходят и мышь, и стрелки
+        var press = Kit.Button(author.Name, () => Choose(author), 23)
+            .At(x, 320, CardWidth - 6, 310).In(this);
+        press.SelfModulate = Colors.Transparent;
+        press.Disabled = !author.Open;
+        press.Hover(() => LookAt(author), () => LookAt(_chosen));
+        press.Pressed += () =>
         {
-            if (author.Open && input is InputEventMouseButton { Pressed: true })
+            // Рамка бывает только у того, кто ходит стрелками: ведём его сразу к началу игры
+            if (press.HasFocus() && _buttons.GetChildren().OfType<Button>().FirstOrDefault(b => !b.Disabled) is { } next)
             {
-                Choose(author);
+                next.FocusMode = FocusModeEnum.Click;
+                next.GrabFocus();
             }
         };
     }
+
+    /// <summary>Рассказывает о писателе. Если он ещё не выбран, кнопки внизу не о нём и потому гаснут.</summary>
+    private void LookAt(Author author)
+    {
+        Describe(author);
+        _frame.Position = FrameOf(author);
+        _buttons.Modulate = author == _chosen ? Colors.White : new Color(1, 1, 1, 0.35f);
+    }
+
+    private Vector2 FrameOf(Author author) => new(
+        ((Kit.Screen.X - _data.Authors.Count * CardWidth) / 2)
+            + (_data.Authors.Index().Single(pair => pair.Item == author).Index * CardWidth) - 2, 316);
 
     private void Describe(Author author)
     {
@@ -143,16 +158,17 @@ public partial class TitleScreen : Control
     private void BuildButtons()
     {
         var (savedAt, isBroken) = CheckAutoSave(_chosen);
+        var canRescue = isBroken && SaveStore.CanRescue(_chosen.Route!.AutoSave);
         var hasSave = savedAt is not null;
         var x = hasSave || isBroken ? 960f : 710f;
         if (hasSave || isBroken)
         {
             var text = _data.Text("title.continue");
             var resume = Kit.Button(
-                    isBroken ? $"{text}: {_data.Text("save.broken")}" : text,
+                    canRescue ? _data.Text("title.rescue") : isBroken ? $"{text}: {_data.Text("save.broken")}" : text,
                     () => EmitSignal(SignalName.Continued, _chosen.Route!.AutoSave), isBroken ? 24 : 34)
                 .At(440, 890, 500, 76).In(_buttons);
-            resume.Disabled = isBroken;
+            resume.Disabled = isBroken && !canRescue;
         }
 
         Kit.Button(string.Format(_data.Text("title.new"), _chosen.Name), Start, 32)
@@ -205,6 +221,19 @@ public partial class TitleScreen : Control
             .At(600, 570, 350, 70).In(_dialog);
         Kit.Button(_data.Text("common.no"), () => _dialog.QueueFree(), 30)
             .At(970, 570, 350, 70).In(_dialog);
+    }
+
+    /// <summary>Закрывает то, что открыто поверх выбора писателя.</summary>
+    public void Back()
+    {
+        if (IsInstanceValid(_dialog))
+        {
+            _dialog.QueueFree();
+        }
+        else
+        {
+            _jumps.Visible = false;
+        }
     }
 
     /// <summary>Список сцен выбранного писателя столбцами по книгам.</summary>

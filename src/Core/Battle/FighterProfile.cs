@@ -246,6 +246,9 @@ public sealed record FighterProfile
 
     public int TreatLayers { get; init; }
 
+    // С одного слова никого не переубедить: иначе бой кончился бы, не начавшись
+    private const int FewestTalks = 3;
+
     /// <summary>Насколько крепче игрок входит в этот бой.</summary>
     public int OpeningGift { get; init; }
 
@@ -338,7 +341,7 @@ public sealed record FighterProfile
             Will = Will - (WillPerEdge * edge),
         },
         EdgeKind.Treats => this with { Layers = Math.Min(TreatLayers, edge), OpeningGift = TreatWill * edge },
-        EdgeKind.FewerTalks => this with { Talks = Math.Max(1, Talks - edge) },
+        EdgeKind.FewerTalks => this with { Talks = Math.Max(FewestTalks, Talks - edge) },
         EdgeKind.HiddenWounds => this with { StartWounds = edge },
         EdgeKind.Misprints => this with { ExtraMisprints = edge },
         EdgeKind.Hints => this with { HintedCheats = edge },

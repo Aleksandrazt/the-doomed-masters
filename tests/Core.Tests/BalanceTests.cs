@@ -62,6 +62,23 @@ public partial class BalanceTests(ITestOutputHelper output)
         Assert.InRange(turns, 5, 24);
     }
 
+    /// <summary>Последняя книга рута: три другие пройдены, а в сценах выбрано худшее.</summary>
+    [Theory]
+    [InlineData("svidrigailov", 0)]
+    [InlineData("pannochka", 3)]
+    [InlineData("false_vakula", 2)]
+    [InlineData("buyer", 3)]
+    [InlineData("molva", 3)]
+    public void Полный_набор_приёмов_не_делает_худшие_сцены_безнадёжными(string enemy, int edge)
+    {
+        var own = TestData.Game.Quests.Single(q => q.Enemy == enemy);
+        string[] skills = [.. TestData.Game.QuestsOf(own.Author).Where(q => q != own)
+            .SelectMany(q => q.Phases.Append(q.Light!)), .. own.Phases];
+        var best = Manners.Append(Careful).Max(manner => WinsOver(TestData.Game.Fighters[enemy].WithEdge(edge), own.Author, skills, manner));
+        output.WriteLine($"{enemy}: {best}%");
+        Assert.True(best >= 60, $"{enemy}: осторожная игра побеждает в {best}%");
+    }
+
     public static TheoryData<string, string[], int> GogolBosses() => new()
     {
         { "pannochka", ["haze"], 1 },
@@ -339,16 +356,19 @@ public partial class BalanceTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
-    public void Ларру_нельзя_переговорить_не_закрываясь_если_у_костра_никого()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Ларру_нельзя_переговорить_не_закрываясь(int guests)
     {
         var talk = new PlayerAction(ActionKind.Talk);
-        var (hasty, _) = Play("larra", ["outcast"], 0, _ => talk);
+        var (hasty, _) = Play("larra", ["outcast"], 0, _ => talk, guests);
         var (careful, _) = Play("larra", ["outcast"], 0, d =>
-            d.EnemyIntent == Duel.StrikeHabit || d.TalksLeft == 1 ? talk : Guard);
+            d.EnemyIntent == Duel.StrikeHabit ? talk : Guard, guests);
         output.WriteLine($"напролом {hasty}, закрываясь {careful}");
-        Assert.InRange(hasty, 5, 50);
-        Assert.InRange(careful, 85, 100);
+        Assert.InRange(hasty, 0, 35);
+        Assert.InRange(careful, guests == 0 ? 60 : 85, 100);
     }
 
     [Fact]

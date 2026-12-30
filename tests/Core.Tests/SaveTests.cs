@@ -84,6 +84,9 @@ public class SaveTests
     [InlineData("{ \"version\": 99 }")]
     [InlineData("null")]
     [InlineData("{ \"version\": 1, \"skills\": null }")]
+    [InlineData("{ \"version\": 1, \"skills\": [\"brother\", null] }")]
+    [InlineData("{ \"version\": 1, \"checkpoints\": { \"idiot\": null } }")]
+    [InlineData("{ \"version\": 1, \"variables\": { \"numbed\": null } }")]
     public void Испорченное_сохранение_объясняет_себя(string json) =>
         Assert.Throws<InvalidDataException>(() => SaveData.Parse(json));
 
@@ -238,6 +241,21 @@ public class SaveTests
             (again.FateOf("chekhov"), again.FateOf("gorky"), again.FateOf("pushkin")));
         Assert.True(again.HasAnswered("wr_demand_chekhov_goncharov"));
         Assert.Equal(Ending.Tragedy, again.Ending);
+    }
+
+    [Fact]
+    public void Книга_с_пропавшей_сценой_начинается_без_прежнего_исхода()
+    {
+        var progress = new RouteProgress("tolstoy");
+        progress.Travels.Visit("dostoevsky");
+        progress.Travels.Witness("resurrection");
+        progress.Reach("idiot", "id_removed", new Dictionary<string, object>());
+        var book = Quest("idiot");
+        progress.StartOver(book);
+        Assert.Null(progress.CheckpointOf("idiot"));
+        progress.Travels.Witness("idiot");
+        progress.Finish("idiot");
+        Assert.Equal((false, true), (progress.HasReached(book.Light!), progress.HasReached(book.Dark!)));
     }
 
     [Theory]

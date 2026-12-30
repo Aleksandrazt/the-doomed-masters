@@ -143,6 +143,7 @@
   { "id": "dandy", "name": "Молодой человек" },
   { "id": "nurse", "name": "Няня" },
   { "id": "baron", "name": "Барон" },
+  { "id": "widow", "name": "Женщина в платке" },
   { "id": "widow", "name": "Вдова" },
   { "id": "mozart", "name": "Моцарт" },
   { "id": "salieri", "name": "Сальери" },
@@ -228,7 +229,7 @@
   { "id": "misprint", "name": "Опечатка" },
   { "id": "behemoth", "name": "Бегемот" },
   { "id": "frida", "name": "Фрида" },
-  { "id": "pilate", "name": "Человек в плаще" },
+  { "id": "pilate", "name": "Человек с собакой" },
   { "id": "pilate", "name": "Пилат" },
   { "id": "woland", "name": "Воланд" },
   { "id": "yaga", "name": "Баба-Яга" }

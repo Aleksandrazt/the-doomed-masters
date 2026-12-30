@@ -539,6 +539,7 @@ public sealed class Fighter(FighterProfile profile, int startResource)
             Secrets, RisesLeft)
         {
             Bonus = Bonus,
+            Underground = Profile.Underground && Wounded && Profile.Skills.Count > 0,
             Drowsiness = Drowsiness,
             Lent = Lent,
             Slips = Slips,

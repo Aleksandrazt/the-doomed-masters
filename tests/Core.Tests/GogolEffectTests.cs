@@ -97,7 +97,7 @@ public class GogolEffectTests
         var events = duel.Act(Use("birch"));
         Assert.Equal(3, events.Count(e => e is { Kind: BattleEventKind.Damaged, Subject: Side.Enemy }));
         Assert.Contains(events, e => e is { Kind: BattleEventKind.Stolen, Amount: 4 });
-        Assert.Equal(0, duel.Player.Resource);
+        Assert.Equal(1, duel.Player.Resource);
     }
 
     [Fact]

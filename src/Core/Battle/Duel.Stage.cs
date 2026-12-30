@@ -9,6 +9,8 @@ public sealed partial class Duel
     // Уступленное вернётся не сразу: хотя бы ход без него придётся обойтись
     private const int ReturnsAfter = 2;
 
+    private static readonly PlayerAction StrikeNow = new(ActionKind.Strike);
+
     private readonly List<(PlayerAction Action, int Turn)> _taken = [];
     private int _turn = 1;
     private int _extraAsks;
@@ -25,9 +27,12 @@ public sealed partial class Duel
     /// <summary>Уступлено ли это действие противнику.</summary>
     public bool IsTaken(PlayerAction action) => Phase == BattlePhase.PlayerTurn
         // Кому нельзя бить, тому защиту оставляют, иначе ему нечего делать
-        && !(action.Kind == ActionKind.Guard && !Player.CanStrike)
-        && _taken.Any(t => t.Action.Kind == action.Kind
-            && (action.SkillId is not { } id || _skills[id].Book == t.Action.Book));
+        && !(action.Kind == ActionKind.Guard && !IsAllowed(StrikeNow))
+        && HasGiven(action);
+
+    /// <summary>Отдано ли действие, даже если пользоваться им пока оставили.</summary>
+    private bool HasGiven(PlayerAction action) => _taken.Any(t => t.Action.Kind == action.Kind
+        && (action.SkillId is not { } id || _skills[id].Book == t.Action.Book));
 
     /// <summary>Сколько урона добавит приёму память о бое: рана, сыгранное, потерянное и вылеченное.</summary>
     public int MemoryDamage(Side side, Skill skill)
@@ -234,7 +239,7 @@ public sealed partial class Duel
         var (strike, guard) = (new PlayerAction(ActionKind.Strike), new PlayerAction(ActionKind.Guard));
         PlayerAction[] free =
         [
-            .. new[] { strike, guard }.Where(a => !IsTaken(a)),
+            .. new[] { strike, guard }.Where(a => !HasGiven(a)),
             .. Player.Profile.Skills.Select(id => _skills[id])
                 .Where(s => !Player.IsGone(s))
                 .Select(s => s.Book).Distinct()
@@ -247,7 +252,7 @@ public sealed partial class Duel
         return free.Length <= LeastActions
             ? reading
             : [.. reading, .. free.Where(a => a.Kind == ActionKind.Skill
-                || (!IsTaken(strike) && !IsTaken(guard)))];
+                || (!HasGiven(strike) && !HasGiven(guard)))];
     }
 
     /// <summary>Кто ударил, тот не уступил и пошатнул её уверенность. Остальные отдают то, о чём просили.</summary>

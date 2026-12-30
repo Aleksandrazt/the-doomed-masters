@@ -42,6 +42,10 @@ public sealed partial class Duel
     public const string WaitHabit = "wait";
     private const int ArgueDamage = 25;
 
+    // Обычный бой кончается гораздо раньше
+    private const int TirelessTurns = 30;
+    private const int TollPerTurn = 2;
+
     // Противник не лечится, пока почти цел
     private const int HealsBelowPercent = 70;
 
@@ -109,6 +113,15 @@ public sealed partial class Duel
     public bool WeaknessKnown { get; private set; }
     public bool ResistanceKnown { get; private set; }
 
+    /// <summary>
+    /// Может ли разговор закончить этот бой. Доля воли округляется вниз, поэтому без этой проверки
+    /// несогласный договорился бы, когда у него осталась 1 воля.
+    /// </summary>
+    public bool CanTalkOut => Enemy.Profile.TalkEndsAt > 0;
+
+    /// <summary>При какой воле противника разговор закончит бой.</summary>
+    public int TalkLimit => (((Enemy.Profile.TalkEndsAt + 1) * Enemy.Profile.Will) - 1) / 100;
+
     /// <summary>Можно ли сейчас выполнить действие.</summary>
     public bool CanAct(PlayerAction action) => !IsTaken(action) && IsAllowed(action);
 
@@ -116,7 +129,7 @@ public sealed partial class Duel
     {
         (BattlePhase.PlayerTurn, ActionKind.Guard) =>
             // Кому можно только бить, но бить нечем, тому остаётся закрыться
-            Player.Effects.StrikeOnlyTurns == 0 || !Player.CanStrike,
+            Player.Effects.StrikeOnlyTurns == 0 || !CanAct(StrikeNow),
         (BattlePhase.PlayerTurn, ActionKind.Strike) =>
             Player.CanStrike && Player.Effects.TruceTurns == 0,
         (BattlePhase.PlayerTurn, ActionKind.Read) =>
@@ -276,7 +289,7 @@ public sealed partial class Duel
         {
             Enemy.DropResource();
             Add(BattleEventKind.Spoke, Side.Enemy);
-            if (Enemy.WillPercent <= Enemy.Profile.TalkEndsAt)
+            if (CanTalkOut && Enemy.WillPercent <= Enemy.Profile.TalkEndsAt)
             {
                 Finish(BattleOutcome.Talked);
                 return;
@@ -428,7 +441,7 @@ public sealed partial class Duel
         Player.TickMuted();
         Player.GrowChest();
         Player.GrowCharge();
-        if (!Endure(Side.Player) || !MeetPending(Side.Player) || !BurnCandle() || !StrikeLightning())
+        if (!Endure(Side.Player) || !MeetPending(Side.Player) || !BurnCandle() || !Tire() || !StrikeLightning())
         {
             return false;
         }

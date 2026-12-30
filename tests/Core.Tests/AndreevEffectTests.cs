@@ -210,7 +210,7 @@ public class AndreevEffectTests
     {
         var duel = Against(Passive(), "in_spite", "gaze");
         duel.Act(Use("in_spite"));
-        Assert.Equal(0, duel.Player.Resource);
+        Assert.Equal(1, duel.Player.Resource);
         for (var i = 0; i < 3; i++)
         {
             duel.Act(Use("gaze"));
