@@ -350,7 +350,7 @@ public partial class BalanceTests(ITestOutputHelper output)
         {
             var (wins, _) = Play("guardian", skills, 2, d =>
                 d.CanAct(storm) ? storm
-                : d.EnemyIntent is not (Duel.StrikeHabit or Duel.GuardHabit) || !d.CanAct(Strike) ? Guard : Strike,
+                : d.EnemyIntent is not (Duel.StrikeHabit or Duel.GuardHabit or Duel.LostHabit) || !d.CanAct(Strike) ? Guard : Strike,
                 missed);
             Assert.True(wins >= 50, $"приёмов {skills.Length}, пропущено {missed}: побед {wins}%");
         }
@@ -440,7 +440,7 @@ public partial class BalanceTests(ITestOutputHelper output)
             return Strike;
         }
 
-        var axeIsComing = duel.EnemyIntent is not (Duel.StrikeHabit or Duel.GuardHabit);
+        var axeIsComing = duel.EnemyIntent is not (Duel.StrikeHabit or Duel.GuardHabit or Duel.LostHabit);
         if (axeIsComing && !duel.Player.Reflecting)
         {
             var trembling = new PlayerAction(ActionKind.Skill, "trembling");
@@ -477,12 +477,12 @@ public partial class BalanceTests(ITestOutputHelper output)
                 && hero.Pending.All(l => l.Heal == 0))
             .MaxBy(s => s.Cost);
         // Возврат ловит только первый удар, против «Легиона» он бесполезен
-        var swarm = danger && duel.IntentIsSure && TestData.Game.Skills[duel.EnemyIntent].Hits > 1;
+        var swarm = danger && duel.IntentIsSure && TestData.Game.Skills.GetValueOrDefault(duel.EnemyIntent)?.Hits > 1;
         var mirror = skills.Where(s => s.ReflectPercent > 0 && !hero.Reflecting && !swarm)
             .MaxBy(Power);
         var control = skills.Where(s => s.Daze != Daze.None).MaxBy(Power);
         // Без запаса противник не сделает того, что задумал
-        var disarm = danger && !swarm && duel.IntentIsSure
+        var disarm = danger && !swarm && duel.IntentIsSure && TestData.Game.Skills.ContainsKey(duel.EnemyIntent)
             ? skills.FirstOrDefault(s => enemy.Resource - (s.EmptiesFoe ? enemy.Resource : s.Steals)
                 < enemy.CostOf(TestData.Game.Skills[duel.EnemyIntent]))
             : null;

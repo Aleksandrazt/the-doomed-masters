@@ -651,6 +651,7 @@ public class TravelsTests
         foreach (var quest in Game.Quests)
         {
             dark.Travels.Witness(quest.OtherDark ?? quest.Dark!);
+            dark.Finish(quest.Id);
         }
 
         var others = Writers.Where(id => id != hero).ToArray();

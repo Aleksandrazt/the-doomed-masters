@@ -1559,7 +1559,7 @@
     "weakness": "rebellion",
     "resistance": "peace",
     "edge": "treats",
-    "treatWill": 4,
+    "treatWill": 3,
     "treatLayers": 2,
     "layersLimit": 4,
     "layerHeal": 3,

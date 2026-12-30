@@ -60,6 +60,9 @@ public sealed partial class Duel
     // «Последнее слово» может прервать ход игрока в самом начале, тогда эффекты уже отсчитаны
     private bool _turnBegun;
 
+    // Противник уже сходил, когда засомневался: теряет он следующий ход, а не тот, что прошёл
+    private bool _foeOwesTurn;
+
     /// <param name="player">Боец игрока.</param>
     /// <param name="enemy">Противник.</param>
     /// <param name="skills">Все приёмы игры по идентификатору.</param>
@@ -306,8 +309,16 @@ public sealed partial class Duel
         Enemy.RestoreConviction();
         Enemy.Guarding = false;
         Enemy.Recover();
-        Plan();
-        Add(BattleEventKind.TurnLost, Side.Enemy);
+        if (_foeOwesTurn)
+        {
+            (EnemyIntent, _claim) = (LostHabit, null);
+        }
+        else
+        {
+            Plan();
+            Add(BattleEventKind.TurnLost, Side.Enemy);
+        }
+
         // Ход противника пропущен, но долг приходит в срок. Если ход игрока уже начался, срок ещё впереди
         if (_turnBegun || PayDebt(Side.Player))
         {
@@ -324,9 +335,17 @@ public sealed partial class Duel
 
         Enemy.Guarding = false;
         Player.ForgetLosses();
+        BeginCounting(Enemy);
         if (!Endure(Side.Enemy) || !MeetPending(Side.Enemy))
         {
             return;
+        }
+
+        // Печь могла съесть запас, на который приём уже рассчитан
+        if (Enemy.Profile.EchoPercent == 0 && _skills.TryGetValue(EnemyIntent, out var planned)
+            && Enemy.Resource < Enemy.CostOf(planned))
+        {
+            EnemyIntent = LastResort;
         }
 
         if (!MeetDiagnosis())
@@ -371,11 +390,12 @@ public sealed partial class Duel
 
         Wrap();
 
+        Enemy.ForgetLosses();
         Waste(Side.Enemy);
         Enemy.Recover();
         Enemy.Grow();
         Plan(guardedLastTurn);
-        if (!OfferLastWord())
+        if (!OfferLastWord(foeHasMoved: true))
         {
             StartPlayerTurn();
         }
@@ -385,7 +405,6 @@ public sealed partial class Duel
     {
         Player.Guarding = false;
         _guardsByAdvice = false;
-        Player.BeginTurn();
         _extraActionUsed = false;
         _moreActions = 0;
         _hasAttacked = false;
@@ -434,19 +453,26 @@ public sealed partial class Duel
         TakeEnemyTurn();
     }
 
+    /// <summary>То, что боец копит от хода к ходу, растёт одинаково у героя и у противника.</summary>
+    private static void BeginCounting(Fighter fighter)
+    {
+        fighter.BeginTurn();
+        fighter.CountLossesAnew();
+        fighter.TickMuted();
+        fighter.GrowChest();
+        fighter.GrowCharge();
+    }
+
     /// <summary>Срабатывает всё отложенное. Возвращает false, если ход прервался.</summary>
     private bool BeginPlayerTurn()
     {
-        Player.CountLossesAnew();
-        Player.TickMuted();
-        Player.GrowChest();
-        Player.GrowCharge();
+        BeginCounting(Player);
         if (!Endure(Side.Player) || !MeetPending(Side.Player) || !BurnCandle() || !Tire() || !StrikeLightning())
         {
             return false;
         }
 
-        _turnBegun = OfferLastWord();
+        _turnBegun = OfferLastWord(foeHasMoved: true);
         return !_turnBegun;
     }
 
@@ -505,7 +531,7 @@ public sealed partial class Duel
         Add(BattleEventKind.ResistanceRevealed, Side.Enemy);
     }
 
-    private bool OfferLastWord()
+    private bool OfferLastWord(bool foeHasMoved = false)
     {
         // Кого переубедить нельзя, у того и убеждённости в данных нет
         if (Enemy.Conviction > 0 || Enemy.Profile.Conviction == 0)
@@ -513,7 +539,7 @@ public sealed partial class Duel
             return false;
         }
 
-        Phase = BattlePhase.LastWord;
+        (Phase, _foeOwesTurn) = (BattlePhase.LastWord, foeHasMoved);
         Add(BattleEventKind.LastWord, Side.Enemy);
         return true;
     }

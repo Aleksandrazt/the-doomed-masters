@@ -27,6 +27,9 @@ public partial class NovelScreen : Control
     private const float OptionGap = 12;
     private const double SkipPause = 0.07;
 
+    // Столько карточка нового приёма держится, если сцены идут сами
+    private const double CardSeconds = 4;
+
     private readonly GameData _data;
     private readonly StoryRunner _story;
     private readonly Backdrop _backdrop;
@@ -227,7 +230,8 @@ public partial class NovelScreen : Control
             return;
         }
 
-        if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F5 })
+        // В готовой игре тексты не меняются, а повтор сцены отменил бы уже решённое
+        if (OS.IsDebugBuild() && input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F5 })
         {
             Reload();
             return;
@@ -613,6 +617,8 @@ public partial class NovelScreen : Control
     private void ShowCard(string skillId)
     {
         SoundBank.Play("weakness");
+        // Иначе в режиме «сами» карточка исчезла бы, не успев появиться
+        _untilAuto = CardSeconds;
         var skill = _data.Skills[skillId];
         Kit.Plate(0.95f, Kit.Gold).At(560, 250, 800, 420).In(_card);
         Line(_data.Text("novel.unlocked"), 28, Kit.Faded, Kit.Italic, 280);

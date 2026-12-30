@@ -1,0 +1,18 @@
+name: Предложение
+description: Картинки, звук, порт или идея для игры
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: О чём
+      options: [Картинки и анимация, Музыка и звуки, Порт на другую систему, Бой, Сюжет и тексты, Другое]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Что предлагаете
+      description: Если готовы сделать сами, напишите об этом. Сюжет помечайте словом «спойлер».
+    validations:
+      required: true

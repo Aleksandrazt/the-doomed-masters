@@ -261,7 +261,8 @@ public sealed class Fighter(FighterProfile profile, int startResource)
     /// <summary>Отдаёт свою волю, но последнюю единицу оставляет: её ещё можно вылечить.</summary>
     internal int SpendWill(int amount)
     {
-        var spent = Math.Min(amount, Will - 1);
+        // У павшего отдавать нечего: отрицательная плата подняла бы его
+        var spent = Math.Max(0, Math.Min(amount, Will - 1));
         Hurt(spent);
         return spent;
     }

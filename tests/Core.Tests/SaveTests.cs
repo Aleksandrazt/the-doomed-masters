@@ -87,6 +87,7 @@ public class SaveTests
     [InlineData("{ \"version\": 1, \"skills\": [\"brother\", null] }")]
     [InlineData("{ \"version\": 1, \"checkpoints\": { \"idiot\": null } }")]
     [InlineData("{ \"version\": 1, \"variables\": { \"numbed\": null } }")]
+    [InlineData("{ \"version\": 1, \"variables\": { \"compassion\": 1e999 } }")]
     public void Испорченное_сохранение_объясняет_себя(string json) =>
         Assert.Throws<InvalidDataException>(() => SaveData.Parse(json));
 
@@ -261,6 +262,8 @@ public class SaveTests
     [Theory]
     [InlineData("null")]
     [InlineData("{ \"place\": \"gogol\", \"fates\": null }")]
+    [InlineData("{ \"witnessed\": [null] }")]
+    [InlineData("{ \"fates\": { \"gogol\": null } }")]
     public void Испорченные_отношения_объясняют_себя(string travels) =>
         Assert.Throws<InvalidDataException>(
             () => SaveData.Parse($"{{ \"version\": 4, \"hero\": \"gogol\", \"travels\": {travels} }}"));

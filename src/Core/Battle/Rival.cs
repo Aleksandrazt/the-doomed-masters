@@ -48,6 +48,8 @@ public static class Rival
             Skills = [.. known.Select(s => s.Id)],
             Habits = habits,
             TalkEndsAt = canTalk ? AlwaysAgrees : 0,
+            // Свеча горит только у героя, а на панели закрыла бы убеждённость противника
+            CandleTurns = 0,
         };
     }
 
@@ -65,7 +67,7 @@ public static class Rival
 
     /// <summary>
     /// Есть ли противнику толк от приёма. Одни нужны, чтобы читать намерения, другие требуют выбора,
-    /// а третьи дают лишнее действие, которого у противника не бывает.
+    /// третьи дают лишнее действие, а четвёртые зовут второго бойца: ни того ни другого у противника не бывает.
     /// </summary>
     internal static bool CanWield(Skill skill) =>
         skill is
@@ -85,6 +87,8 @@ public static class Rival
             LosesBook: false,
             FreeSkillTurns: 0,
             LightningDamage: 0,
+            AllyTurns: 0,
+            PuppetTurns: 0,
         }
         && skill.DiagnosisPercent == 0
         && (skill.MoreActions == 0 || skill.IsAttack || skill.IsHealing || skill.ArmorTurns > 0

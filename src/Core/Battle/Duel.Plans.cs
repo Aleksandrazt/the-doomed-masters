@@ -33,7 +33,9 @@ public sealed partial class Duel
 
     private void Plan(bool guardedLastTurn = false)
     {
-        EnemyIntent = Enemy.Effects.SilentTurns > 1 ? LostHabit
+        var isSpent = Enemy.LosesNextTurn;
+        Enemy.LosesNextTurn = false;
+        EnemyIntent = isSpent || Enemy.Effects.SilentTurns > 1 ? LostHabit
             : Player.Effects.TruceTurns > 1 ? WaitHabit
             : EnemySleepsNext ? LostHabit
             : Enemy.Effects.Habit is { } habit ? IsPossible(habit, false) ? habit : LastResort

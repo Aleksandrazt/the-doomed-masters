@@ -19,5 +19,7 @@ public sealed record TravelsData
 
     /// <summary>Явное null в файле обходит значения по умолчанию.</summary>
     internal bool IsComplete => Place is not null && Met is not null && Fates is not null
-        && BeatenBy is not null && Answered is not null && Witnessed is not null && Ending is not null;
+        && BeatenBy is not null && Answered is not null && Witnessed is not null && Ending is not null
+        && Met.Concat(BeatenBy).Concat(Answered).Concat(Witnessed).Concat(Fates.Values)
+            .All(name => name is not null);
 }

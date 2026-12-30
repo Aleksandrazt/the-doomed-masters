@@ -99,9 +99,17 @@ public sealed record SaveData
                 // Без приведения C# превратил бы целое в дробное
                 JsonTokenType.Number => reader.TryGetInt32(out var whole)
                     ? (object)whole
-                    : reader.GetSingle(),
+                    : ReadFraction(ref reader),
                 _ => throw new JsonException("Неизвестный вид переменной"),
             };
+
+        private static float ReadFraction(ref Utf8JsonReader reader)
+        {
+            // Бесконечность прочлась бы, но записать её обратно нельзя, и прогресс перестал бы сохраняться
+            return reader.TryGetSingle(out var number) && float.IsFinite(number)
+                ? number
+                : throw new JsonException("Число не помещается в переменную сцены");
+        }
 
         public override void Write(
             Utf8JsonWriter writer, object value, JsonSerializerOptions options)

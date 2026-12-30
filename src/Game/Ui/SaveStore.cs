@@ -34,13 +34,13 @@ public static class SaveStore
         }
     }
 
-    /// <summary>Испорчен ли файл так, что вместо него можно взять запасную копию.</summary>
+    /// <summary>Испорчен или пропал ли файл так, что вместо него можно взять запасную копию.</summary>
     public static bool CanRescue(string slot)
     {
         try
         {
-            Read(slot);
-            return false;
+            // Запись могла сорваться между шагами: основного файла нет, а прошлый цел
+            return Read(slot) is null && IsWhole(BackupOf(slot));
         }
         catch (InvalidDataException)
         {
@@ -58,8 +58,11 @@ public static class SaveStore
     {
         try
         {
+            // Сначала копия: если на диске нет места, испорченный файл останется там, где его ищут
+            var fresh = $"{PathOf(slot)}.new";
+            File.Copy(BackupOf(slot), fresh, overwrite: true);
             SetAsideBroken(slot, () => Read(slot));
-            File.Copy(BackupOf(slot), PathOf(slot));
+            File.Move(fresh, PathOf(slot));
         }
         catch (UnauthorizedAccessException error)
         {

@@ -114,13 +114,15 @@ public sealed class Travels(string home)
         travels._witnessed.UnionWith(save.Witnessed.Where(game.Skills.ContainsKey));
         foreach (var (author, name) in save.Fates.Where(f => others.Contains(f.Key)))
         {
-            if (Enum.TryParse<Fate>(name, ignoreCase: true, out var fate))
+            // TryParse принимает и любое число, даже если такой судьбы нет
+            if (Enum.TryParse<Fate>(name, ignoreCase: true, out var fate) && Enum.IsDefined(fate))
             {
                 travels._fates[author] = fate;
             }
         }
 
-        travels.Ending = Enum.TryParse<Ending>(save.Ending, ignoreCase: true, out var ending) ? ending : null;
+        travels.Ending = Enum.TryParse<Ending>(save.Ending, ignoreCase: true, out var ending)
+            && Enum.IsDefined(ending) ? ending : null;
         return travels;
     }
 }

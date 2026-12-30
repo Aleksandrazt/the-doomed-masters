@@ -147,7 +147,12 @@ public partial class GameMenu : Control
             Row("pause.save", () => Open(MenuPage.Save));
         }
 
-        Row("pause.load", () => Open(MenuPage.Load));
+        // Загрузка посреди дуэли отменила бы проигрыш
+        if (!_isDuel)
+        {
+            Row("pause.load", () => Open(MenuPage.Load));
+        }
+
         Row("pause.settings", () => Open(MenuPage.Settings));
         if (_canLeaveToYard)
         {
@@ -297,7 +302,9 @@ public partial class GameMenu : Control
         {
             if (SaveStore.Read(slot) is not { } save)
             {
-                return (_data.Text("save.empty"), false);
+                return SaveStore.CanRescue(slot)
+                    ? (_data.Text("save.rescue"), true)
+                    : (_data.Text("save.empty"), false);
             }
 
             if (_data.Authors.FirstOrDefault(a => a.Id == save.Hero) is not { } author)
