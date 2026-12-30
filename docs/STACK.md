@@ -55,7 +55,7 @@ src/
       battle/          бойцы и приёмы
       story/           тексты сцен .ink
 lib/ink/               движок сцен
-installer/             установщик для Windows
+installer/             установщик и деинсталлятор для Windows
 scripts/               картинки, звуки, проверки, сборка и трейлер
 tests/
   Core.Tests/

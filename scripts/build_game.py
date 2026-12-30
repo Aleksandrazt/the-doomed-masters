@@ -3,7 +3,7 @@
 # dependencies = []
 # ///
 """
-Собирает игру в отдельную программу, архив и установщик
+Собирает игру в отдельную программу, архив и папку с установщиком и деинсталлятором
 
 Запуск: uv run scripts/build_game.py [windows|linux]
 Пути к программам можно задать переменными GODOT и ISCC. Что поставить заранее: docs/RELEASE.md
@@ -110,6 +110,23 @@ def export(target: str, godot: Path) -> Path:
     return folder
 
 
+def pack_installer(iscc: Path, folder: Path) -> Path:
+    """
+    Собирает папку для игрока: установщик, деинсталлятор и записку. Рядом кладёт её архив
+    """
+    name = f"The Doomed Masters {version()}"
+    target = DIST / name
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir()
+    for script in ("setup", "uninstall"):
+        run(iscc, "/Qp", f"/DVersion={version()}", f"/DSource={folder}", f"/DOutput={target}",
+            ROOT / "installer" / f"{script}.iss")
+    note = (ROOT / "installer" / "readme.txt").read_text(encoding="utf-8")
+    # С меткой в начале русский текст открывает и старый Блокнот
+    (target / "Прочти меня.txt").write_text(note, encoding="utf-8-sig", newline="\r\n")
+    return Path(shutil.make_archive(str(DIST / f"{PROGRAM}-{version()}-setup"), "zip", DIST, name))
+
+
 def main() -> None:
     """
     Собирает указанную систему, а без указания Windows
@@ -128,9 +145,7 @@ def main() -> None:
     # В zip теряется право на запуск, а программе для Linux оно нужно
     print(shutil.make_archive(str(name), "zip" if target == "windows" else "gztar", folder))
     if iscc:
-        run(iscc, "/Qp", f"/DVersion={version()}", f"/DSource={folder}", f"/DOutput={DIST}",
-            ROOT / "installer" / "setup.iss")
-        print(DIST / f"{PROGRAM}-{version()}-setup.exe")
+        print(pack_installer(iscc, folder))
 
 
 if __name__ == "__main__":
