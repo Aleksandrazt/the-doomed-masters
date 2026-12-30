@@ -101,8 +101,10 @@ public class TravelsTests
         foreach (var (ally, lost) in Game.Relations.Bonds.SelectMany(b => new[] { (b.First, b.Second), (b.Second, b.First) }))
         {
             var knot = $"wr_demand_{ally}_{lost}";
-            Assert.Empty(Walk(knot, 0, "", "map", StoryOf(guest)));
-            Assert.Equal([$"part {ally}"], Walk(knot, 1, "", "map", StoryOf(guest)));
+            // Один ответ удерживает, другой прогоняет, а какой из них первый, у каждого по-своему
+            var answers = Enumerable.Range(0, 2)
+                .Select(i => string.Join(",", Walk(knot, i, "", "map", StoryOf(guest))));
+            Assert.Equal(new[] { "", $"part {ally}" }.Order(), answers.Order());
         }
 
         foreach (var (first, second) in Game.Relations.Quarrels)
@@ -122,6 +124,10 @@ public class TravelsTests
             if (step is StoryLine line)
             {
                 lines.Add(line.Text);
+            }
+            else if (step is StoryChoices)
+            {
+                story.Choose(0);
             }
         }
 
@@ -204,6 +210,10 @@ public class TravelsTests
                 {
                     worlds.Add(command.Argument);
                 }
+                else if (step is StoryChoices)
+                {
+                    story.Choose(0);
+                }
             }
 
             Assert.Equal([.. Writers.Where(id => id != hero).Order(), ""], worlds.Order().OrderBy(w => w.Length == 0));
@@ -247,6 +257,21 @@ public class TravelsTests
             duel.Act(new PlayerAction(ActionKind.Speak));
             Assert.Equal(BattleOutcome.Talked, duel.Outcome);
         }
+    }
+
+    [Fact]
+    public void Прерванное_знакомство_начинается_снова_после_загрузки()
+    {
+        var progress = new RouteProgress("chekhov");
+        Assert.False(progress.Travels.IsStranger);
+        progress.Travels.Visit("tolstoy");
+        var loaded = RouteProgress.From(SaveData.Parse(progress.ToSave(DateTime.Now).ToJson()), Game).Travels;
+        Assert.True(loaded.IsStranger);
+        loaded.Meet("tolstoy");
+        Assert.False(loaded.IsStranger);
+        loaded.Visit("gorky");
+        loaded.Destroy("gorky");
+        Assert.False(loaded.IsStranger);
     }
 
     [Fact]
@@ -385,8 +410,12 @@ public class TravelsTests
             var (guest, lines) = pair;
             Assert.Equal(Game.Quests.Where(q => q.Author != guest).Select(q => q.Id).Order(), lines.Books.Keys.Order());
             Assert.All(
-                lines.Books.Values.Concat([lines.Fight, lines.Phase, lines.Light, lines.Dark]),
+                new[] { lines.Books.Values, lines.Fight, lines.Phase, lines.Light, lines.Dark }.SelectMany(words => words),
                 text => Assert.InRange(text.Length, 1, MaxLineLength));
+            // Одни и те же слова в каждой из тридцати шести книг быстро надоедают
+            Assert.All(
+                new[] { lines.Fight, lines.Phase, lines.Light, lines.Dark },
+                words => Assert.InRange(words.Distinct().Count(), 3, int.MaxValue));
         });
     }
 
@@ -401,11 +430,38 @@ public class TravelsTests
         Assert.Null(voice.Before(new StoryLine(null, "два")));
         Assert.Equal(lines.Books["viy"], voice.Before(new StoryLine(null, "три"))?.Text);
         Assert.Null(voice.Before(new StoryLine(null, "четыре")));
-        Assert.Equal(lines.Phase, voice.Before(new StoryCommand("phase", ""))?.Text);
-        Assert.Equal(lines.Fight, voice.Before(new StoryCommand("battle", "viy"))?.Text);
+        Assert.Equal(lines.Phase[0], voice.Before(new StoryCommand("phase", ""))?.Text);
+        Assert.Null(voice.Before(new StoryCommand("phase", "")));
+        Assert.Equal(lines.Fight[0], voice.Before(new StoryCommand("battle", "viy"))?.Text);
         Assert.Null(voice.Before(new StoryCommand("battle", "viy")));
         voice.Before(new StoryCommand("unlock", reward));
-        Assert.Equal(end == "lines.Light" ? lines.Light : lines.Dark, voice.Before(new StoryCommand("ending", ""))?.Text);
+        Assert.Equal(end == "lines.Light" ? lines.Light[0] : lines.Dark[0], voice.Before(new StoryCommand("ending", ""))?.Text);
+    }
+
+    [Fact]
+    public void Гость_ждёт_своего_места_если_сцена_просит()
+    {
+        var lines = Game.Guests["tolstoy"];
+        var voice = new GuestVoice("Толстой", lines, "viy", "rooster", isStart: true);
+        Assert.Null(voice.Before(new StoryCommand("guest", "wait")));
+        Assert.All(Enumerable.Repeat(new StoryLine(null, "раз"), 5), line => Assert.Null(voice.Before(line)));
+        // Пока не поздоровался, на передышке тоже молчит
+        Assert.Null(voice.Before(new StoryCommand("phase", "2")));
+        Assert.Equal(lines.Books["viy"], voice.Before(new StoryCommand("guest", ""))?.Text);
+
+        // Книгу могли оставить до этого места и продолжить с отметки
+        var back = new GuestVoice("Толстой", lines, "viy", "rooster", isStart: false);
+        Assert.Equal(lines.Books["viy"], back.Before(new StoryCommand("guest", ""))?.Text);
+    }
+
+    [Fact]
+    public void От_книги_к_книге_гость_говорит_разное()
+    {
+        var lines = Game.Guests["gogol"];
+        string? Fight(int turn) => new GuestVoice("Гоголь", lines, "anna", null, isStart: true, turn)
+            .Before(new StoryCommand("battle", "molva"))?.Text;
+        Assert.NotEqual(Fight(0), Fight(1));
+        Assert.Equal(Fight(0), Fight(lines.Fight.Count));
     }
 
     [Theory]
@@ -423,7 +479,8 @@ public class TravelsTests
             again.Guest = new GuestVoice(Game.Author(guest).Name, lines, quest.Id, quest.Light, isStart: true);
             again.Start(quest.Start);
             var heard = false;
-            for (var i = 0; i < 60 && !heard; i++)
+            again.Set("battle_result", "won");
+            for (var i = 0; i < 600 && !heard; i++)
             {
                 var step = again.Next();
                 heard = step is StoryLine line && line.Text == lines.Books[quest.Id];
@@ -523,7 +580,7 @@ public class TravelsTests
         duel.Act(new PlayerAction(ActionKind.Read));
         var lost = start - duel.Player.Will;
         Assert.True(lost > 0);
-        Assert.Equal(300 - 24 - lost, duel.Enemy.Will);
+        Assert.Equal(300 - Game.Skills["duo_chekhov_tolstoy"].LaterDamage - lost, duel.Enemy.Will);
     }
 
     [Fact]

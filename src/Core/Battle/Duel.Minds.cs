@@ -232,6 +232,27 @@ public sealed partial class Duel
         Add(BattleEventKind.Scattered, Side.Enemy);
     }
 
+    /// <summary>
+    /// Затянувшийся бой выматывает обоих, с каждым ходом сильнее: переждать противника за лечением
+    /// и защитой нельзя. Возвращает false, если бой кончился.
+    /// </summary>
+    private bool Tire()
+    {
+        var toll = (_turn - TirelessTurns) * TollPerTurn;
+        if (toll <= 0 || Enemy.Profile.Untouchable || Enemy.Profile.EnduresFor > 0)
+        {
+            return true;
+        }
+
+        foreach (var side in new[] { Side.Enemy, Side.Player })
+        {
+            Of(side).Hurt(toll);
+            Add(BattleEventKind.Tired, side, toll);
+        }
+
+        return !CheckEnd();
+    }
+
     /// <summary>Рядом горит свеча. Когда она догорит, волю теряют оба. Возвращает false, если бой кончился.</summary>
     private bool BurnCandle()
     {

@@ -10,7 +10,7 @@ public class StoryTests
     private const int MaxOptionLength = 48;
     private static readonly string[] Commands =
         ["scene", "title", "black", "phase", "recall", "veil", "quiet", "clock", "gloss",
-            "wind", "thought", "cinema", "camera", "letters", "sound", "street", "world"];
+            "wind", "thought", "cinema", "camera", "letters", "sound", "street", "world", "guest"];
 
     public static TheoryData<string, string> Routes()
     {
@@ -31,8 +31,9 @@ public class StoryTests
     public void Любой_квест_при_любых_выборах_доходит_до_конца(string id, string battleResult)
     {
         var quest = TestData.Game.Quests.Single(q => q.Id == id);
-        // У «Преступления», «Вия» и «Анны Карениной» исход решает бой, у остальных — выборы в сценах
-        var decidedInBattle = (id == "crime" && battleResult != "talked") || id is "viy" or "anna"
+        // У «Анны Карениной» исход решает бой, у «Вия» тоже, если Хома взглянул, у «Преступления» только удар насмерть, у остальных — выборы в сценах
+        var decidedInBattle = (id == "crime" && battleResult == "killed") || id == "anna"
+            || (id == "viy" && battleResult == "looked")
             || (id == "izergil" && battleResult == "alike");
         // У «Дяди Вани» один исход без боя, а два других делит между собой бой
         var outcomes = decidedInBattle ? 1 : quest.OtherDark is null || id == "uncle_vanya" ? 2 : 3;
@@ -84,12 +85,14 @@ public class StoryTests
     public void Проигрыш_Молве_кончает_книгу_тёмным_исходом(string result, string skill) =>
         Assert.Equal(skill, Walk("an_fight", new Random(1), result, "ending").Single());
 
-    [Fact]
-    public void Досказанное_перед_боем_Молва_уже_не_произнесёт()
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(3, 1)]
+    public void Досказанное_перед_боем_Молва_уже_не_произнесёт(int hidden, int left)
     {
         var story = TestData.Story();
         story.Start("an_station");
-        story.Set("an_hidden", 3);
+        story.Set("an_hidden", hidden);
         StoryStep step;
         do
         {
@@ -101,7 +104,7 @@ public class StoryTests
         }
         while (step is not StoryCommand { Name: "battle" });
 
-        Assert.Equal(0, BattleRequest.Parse(((StoryCommand)step).Argument).Edge);
+        Assert.Equal(left, BattleRequest.Parse(((StoryCommand)step).Argument).Edge);
     }
 
     [Theory]
@@ -148,7 +151,10 @@ public class StoryTests
             heard |= step is StoryLine line && line.Text.Contains("богатый барин");
             if (step is StoryChoices { Options: var options })
             {
-                story.Choose(Math.Min(answer, options.Count - 1));
+                var gift = options.ToList().FindIndex(o =>
+                    o.StartsWith("«Пошлите") || o.StartsWith("«Подписывайте") || o.StartsWith("«Колите"));
+                Assert.InRange(gift, 0, 1);
+                story.Choose(answer == 0 ? gift : 1 - gift);
             }
         }
         while (step is not StoryCommand { Name: "battle" });
@@ -157,6 +163,18 @@ public class StoryTests
         Assert.Equal(gifts, BattleRequest.Parse(((StoryCommand)step).Argument).Edge);
         Assert.Equal(rumour, heard);
     }
+
+    private static readonly string[] ToldToChildren =
+    [
+        "Повернуть холст к свету", "«Серёжа, сядьте. Это и для вас»", "«Скажите это ей, а не мне»",
+        "Рассказать всё, как сказал он", "«Подождём, пока сама захочешь»",
+    ];
+
+    private static readonly string[] HiddenFromChildren =
+    [
+        "Заслонить холст", "«Он говорит, что был занят делами»", "«Она ещё мала. Скажем, когда вырастет»",
+        "Рассказать хорошее, а про осуждение умолчать", "Покачать головой",
+    ];
 
     [Theory]
     [InlineData(0, 100)]
@@ -176,7 +194,9 @@ public class StoryTests
             }
             else if (step is StoryChoices { Options: var options })
             {
-                story.Choose(options[0] == "Рассказать детям" ? answer : 0);
+                // Порядок ответов в сценах разный, поэтому ищем по словам
+                var told = options.ToList().FindIndex((answer == 0 ? ToldToChildren : HiddenFromChildren).Contains);
+                story.Choose(Math.Max(0, told));
             }
         }
         while (step is not StoryCommand { Name: "title", Argument: "Часть третья. Молва" });
@@ -188,7 +208,8 @@ public class StoryTests
 
     [Theory]
     [InlineData(0, "wardrobe")]
-    [InlineData(1, "portrait")]
+    [InlineData(1, "wardrobe")]
+    [InlineData(2, "portrait")]
     public void Акакия_можно_написать_только_если_его_разглядели(int seen, string skill)
     {
         var story = TestData.Story();
@@ -219,7 +240,10 @@ public class StoryTests
     [InlineData("sg_storm", "sg_seen", 0, 0, "icarus")]
     [InlineData("sg_storm", "sg_seen", 1, 0, "open_sky")]
     [InlineData("sg_storm", "sg_seen", 2, 1, "icarus")]
-    [InlineData("iz_choice", "iz_guests", 0, 0, "danko_heart")]
+    [InlineData("iz_choice", "iz_guests", 0, 0, "alone")]
+    [InlineData("iz_choice", "iz_guests", 0, 2, "danko_heart")]
+    [InlineData("iz_choice", "iz_guests", 1, 0, "alone")]
+    [InlineData("iz_choice", "iz_guests", 2, 0, "danko_heart")]
     [InlineData("iz_choice", "iz_guests", 3, 1, "alone")]
     [InlineData("rl_house", "rl_tilt", 0, 0, "on_the_edge")]
     [InlineData("rl_house", "rl_tilt", 1, 0, "i_laugh")]
@@ -388,8 +412,9 @@ public class StoryTests
     [Theory]
     [InlineData(6, true, 1, "no_rhyme")]
     [InlineData(6, true, 0, "plague_hymn")]
-    [InlineData(5, true, 1, "plague_hymn")]
-    [InlineData(8, false, 1, "plague_hymn")]
+    [InlineData(5, true, 1, "no_rhyme")]
+    [InlineData(8, false, 1, "no_rhyme")]
+    [InlineData(4, true, 1, "plague_hymn")]
     public void Вальсингам_договорит_сам_если_его_расслышали_и_не_подсказали(
         int caught, bool last, int answer, string skill) =>
         Assert.Equal(skill, UltimateAfter("lt_priest", answer, ("lt_caught", caught), ("lt_last", last)));
@@ -397,7 +422,7 @@ public class StoryTests
     [Theory]
     [InlineData(3, true, 0, "masha_story")]
     [InlineData(3, true, 1, "behind_glass")]
-    [InlineData(3, false, 0, "behind_glass")]
+    [InlineData(3, false, 0, "masha_story")]
     [InlineData(2, true, 0, "behind_glass")]
     public void Маша_расскажет_если_ей_вернули_вещи_и_спросили(
         int hers, bool jacket, int answer, string skill) =>
@@ -414,9 +439,11 @@ public class StoryTests
 
     [Theory]
     [InlineData(4, 1, 0, "off_chain")]
-    [InlineData(3, 1, 0, "eternal_spring")]
-    [InlineData(5, 1, 1, "eternal_spring")]
-    [InlineData(5, 0, 0, "eternal_spring")]
+    [InlineData(3, 1, 0, "off_chain")]
+    [InlineData(5, 1, 1, "off_chain")]
+    [InlineData(5, 0, 0, "off_chain")]
+    [InlineData(2, 1, 0, "eternal_spring")]
+    [InlineData(4, 1, 1, "eternal_spring")]
     public void Кота_снимет_с_цепи_последний_вопрос_если_на_него_хватило(
         int heard, int left, int answer, string skill) =>
         Assert.Equal(skill, UltimateAfter("ft_chain", answer, ("ft_heard", heard), ("ft_left", left)));
@@ -615,6 +642,36 @@ public class StoryTests
         Assert.Equal(skill, UltimateAfter(knot, 0, (counter, honest)));
     }
 
+    [Fact]
+    public void У_двери_можно_доплатить_за_последнего_и_впустить()
+    {
+        var story = TestData.Story();
+        story.Set("wg_paid", 2);
+        story.Set("wg_vik", true);
+        story.Set("wg_nik", true);
+        story.Start("wg_choice");
+        IReadOnlyList<string>? doors = null;
+        var gained = new List<string>();
+        for (var step = story.Next(); step is not StoryEnd and not StoryCommand { Name: "ending" }; step = story.Next())
+        {
+            if (step is StoryChoices { Options: var options })
+            {
+                doors ??= options;
+                story.Choose(options.ToList().FindIndex(o => o.StartsWith("Отдать", StringComparison.Ordinal)) is var pay and >= 0
+                    ? pay
+                    : 0);
+            }
+            else if (step is StoryCommand { Name: "unlock" } unlock)
+            {
+                gained.Add(unlock.Argument);
+            }
+        }
+
+        Assert.Equal(4, doors?.Count);
+        Assert.Equal(3, story.Get<int>("wg_paid"));
+        Assert.Contains(TestData.Game.Quests.First(q => q.Id == "white_guard").Light, gained);
+    }
+
     [Theory]
     [InlineData("часы", "Лариосик", "Он вышел без пальто.")]
     [InlineData("пальто", "Мышлаевский", "Он вышел без часов.")]
@@ -803,6 +860,91 @@ public class StoryTests
     }
 
     /// <summary>Чем кончится книга с этого места: на первый выбор отвечаем, дальше везде последний вариант.</summary>
+    [Theory]
+    [InlineData("lower", "compassion=4", "0", "lazarus")]
+    [InlineData("lower", "compassion=2", "1", "lazarus")]
+    [InlineData("lower", "compassion=2", "0", "spider")]
+    [InlineData("lower", "compassion=1", "1", "spider")]
+    [InlineData("ob_choice", "ob_shared=2;ob_taken=3", "0,0", "sit_by")]
+    [InlineData("ob_choice", "ob_shared=2;ob_taken=3", "0,1", "oblomov_dream")]
+    [InlineData("so_choice", "so_names=0", "1", "bargain")]
+    [InlineData("so_choice", "so_names=3", "0", "second_volume")]
+    [InlineData("ch_choice", "ch_heard=0", "1", "debt")]
+    [InlineData("ch_choice", "ch_heard=2", "1", "birch")]
+    [InlineData("ch_choice", "ch_heard=2;ch_services=1;ch_forge_taken=true", "1,0", "debt")]
+    [InlineData("ch_choice", "ch_heard=2;ch_services=1;ch_forge_taken=true", "1,1", "birch")]
+    [InlineData("vi_crow", "vi_soup=true", "0", "viy")]
+    [InlineData("vi_crow", "vi_soup=true", "1", "rooster")]
+    [InlineData("he_road", "he_exact=2", "1", "both_hands")]
+    [InlineData("ta_choice", "ta_seen=1", "0,2", "portrait")]
+    [InlineData("wp_choice", "wp_caught=4", "0", "peace")]
+    [InlineData("wp_choice", "wp_caught=5", "1", "peace")]
+    [InlineData("wp_choice", "wp_caught=2", "0,1", "peace")]
+    [InlineData("wp_choice", "wp_caught=1;wp_missed=5", "0,1", "sky")]
+    [InlineData("re_door", "re_gifts=1;re_asked=2", "0", "live_on")]
+    [InlineData("re_door", "re_gifts=2;re_asked=1", "0,2", "live_on")]
+    [InlineData("re_door", "re_gifts=2;re_asked=1", "0,0", "follow")]
+    [InlineData("re_door", "re_gifts=0;re_asked=3", "1", "live_on")]
+    [InlineData("re_door", "re_gifts=1;re_asked=2", "1", "follow")]
+    [InlineData("el_church", "el_box=true;el_butterfly=true;el_demands=2", "1,0", "arise")]
+    [InlineData("el_church", "el_box=true;el_butterfly=true;el_demands=2", "1,1", "no_miracle")]
+    [InlineData("ts_after", "ts_past=2;ts_dared=true;ts_said=true", "0", "sisters")]
+    [InlineData("ts_after", "ts_past=2;ts_dared=true;ts_said=true", "1", "flowers")]
+    [InlineData("th_after", "th_hard=2;th_easy=3", "0", "my_castle")]
+    [InlineData("mm_fight", "mm_fear=3;mm_guilt=0", "1", "deserts")]
+    [InlineData("mm_fight", "mm_fear=2", "1", "set_free")]
+    [InlineData("ft_chain", "ft_heard=4;ft_left=0", "0", "off_chain")]
+    [InlineData("ft_chain", "ft_heard=3;ft_left=0", "0", "eternal_spring")]
+    [InlineData("lo_ladder", "lo_asked=true", "0", "stood_up")]
+    [InlineData("ck_which", "ck_refused=1", "0", "one_more")]
+    [InlineData("ck_which", "ck_refused=1", "1", "sworn_brother")]
+    [InlineData("ck_which", "ck_refused=1;ck_rode=true", "2", "sworn_brother")]
+    [InlineData("id_aglaya", "her_word=0", "0,1,1", "idiot")]
+    [InlineData("id_aglaya", "her_word=1", "0,1,1", "resurrection")]
+    [InlineData("id_aglaya", "her_word=2;id_third=true", "2,2", "resurrection")]
+    [InlineData("or_morning", "or_hours=5;or_waited=1;or_spoke=4", "0,0", "read_aloud")]
+    [InlineData("or_morning", "or_hours=5;or_waited=1;or_spoke=4", "0,1", "all_me")]
+    [InlineData("ob_choice", "ob_shared=1;ob_taken=3", "0,0", "sit_by")]
+    [InlineData("ob_choice", "ob_shared=1;ob_taken=3", "0,1", "oblomov_dream")]
+    [InlineData("de_rises", "honest=4;pressure=2", "1", "go")]
+    [InlineData("de_rises", "honest=3;pressure=2", "1", "my_name")]
+    [InlineData("yd_pages", "yd_honest=2;yd_hook=false", "1,0", "steady_hand")]
+    [InlineData("yd_pages", "yd_honest=3;yd_hook=true", "1,0", "write_me_in")]
+    [InlineData("co_house", "co_small=2", "1", "sent_away")]
+    [InlineData("co_house", "co_small=3", "0", "came_back")]
+    public void Исход_зависит_от_пути_а_ошибку_можно_исправить(
+        string knot, string variables, string answers, string skill)
+    {
+        var story = TestData.Story();
+        story.Start(knot);
+        foreach (var pair in variables.Split(';').Select(v => v.Split('=')))
+        {
+            story.Set(pair[0], bool.TryParse(pair[1], out var flag) ? flag : int.Parse(pair[1]));
+        }
+
+        var left = new Queue<int>(answers.Split(',').Select(int.Parse));
+        while (true)
+        {
+            switch (story.Next())
+            {
+                case StoryChoices:
+                    story.Choose(left.Count > 0 ? left.Dequeue() : 0);
+                    break;
+                case StoryCommand { Name: "battle" }:
+                    story.Set("battle_result", "won");
+                    break;
+                case StoryCommand { Name: "unlock" } phase when TestData.Game.Quests.Any(q => q.Phases.Contains(phase.Argument)):
+                    break;
+                case StoryCommand { Name: "unlock" } unlock:
+                    Assert.Equal(skill, unlock.Argument);
+                    return;
+                case StoryEnd:
+                    Assert.Fail($"Сцена оборвалась: {knot}");
+                    break;
+            }
+        }
+    }
+
     private static string UltimateAfter(string knot, int answer, params (string Name, object Value)[] variables)
     {
         var story = TestData.Story();
@@ -977,6 +1119,17 @@ public class StoryTests
             Assert.True(f.Hint.Length > 0 != f.GuardHint.Length > 0, $"{f.Id}: нужна одна подсказка");
             Assert.Equal(f.PleadsAt > 0, f.Plead.Length > 0);
         });
+
+    [Fact]
+    public void Где_сцена_ждёт_договора_там_бой_и_вправду_можно_кончить_разговором()
+    {
+        var talkative = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "data", "story"), "*.ink")
+            .Select(File.ReadAllText).Where(text => text.Contains("\"talked\""))
+            .SelectMany(text => TestData.Game.Fighters.Values.Where(f => f.EnduresFor == 0 && text.Contains($">>> battle {f.Id} ")))
+            .ToArray();
+        Assert.True(talkative.Length > 6);
+        Assert.All(talkative, f => Assert.True(f.TalkEndsAt > 0 || f.Talks > 0, $"{f.Id}: договориться нельзя"));
+    }
 
     [Fact]
     public void У_каждого_приёма_есть_своё_зрелище()

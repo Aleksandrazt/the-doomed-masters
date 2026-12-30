@@ -168,6 +168,9 @@ public sealed record Skill
     /// <summary>Сколько ходов не может лечиться противник.</summary>
     public int FoeNoHealingTurns { get; init; }
 
+    /// <summary>Пока хозяин готовит этот приём, «Заговорить» он не слышит.</summary>
+    public bool DrownsTalk { get; init; }
+
     /// <summary>Снимает с противника защиту до удара.</summary>
     public bool BreaksGuard { get; init; }
 

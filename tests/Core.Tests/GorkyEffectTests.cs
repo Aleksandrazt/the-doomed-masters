@@ -278,7 +278,7 @@ public class GorkyEffectTests
     {
         Assert.Equal(4, TalksUntilEnd(0));
         Assert.Equal(3, TalksUntilEnd(1));
-        Assert.Equal(1, TalksUntilEnd(3));
+        Assert.Equal(3, TalksUntilEnd(3));
 
         static int TalksUntilEnd(int guests)
         {
@@ -293,6 +293,16 @@ public class GorkyEffectTests
             Assert.Equal(BattleOutcome.Talked, duel.Outcome);
             return said;
         }
+    }
+
+    [Fact]
+    public void Пока_Ларра_готовит_Сына_орла_слов_он_не_слышит()
+    {
+        var duel = TestData.Fight(
+            TestData.Game.Fighters["larra"] with { Habits = new Dictionary<string, int> { ["eagle_son"] = 1 } }, [], 1, 5);
+        var events = duel.Act(Talk);
+        Assert.Contains(events, e => e.Kind == BattleEventKind.TalkDrowned);
+        Assert.Equal(4, duel.TalksLeft);
     }
 
     [Fact]

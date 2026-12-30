@@ -66,7 +66,7 @@ public class LermontovEffectTests
     {
         var duel = Against(Idle, "clinch");
         duel.Act(Use("clinch"));
-        Assert.Equal((88, FoeWill - 24), (duel.Player.Will, duel.Enemy.Will));
+        Assert.Equal((92, FoeWill - 24), (duel.Player.Will, duel.Enemy.Will));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class LermontovEffectTests
             var events = duel.Act(Use("misfire"));
             var clicked = events.Any(e => e.Kind == BattleEventKind.Misfired);
             clicks += clicked ? 1 : 0;
-            Assert.Equal(clicked ? (4, FoeWill) : (3, FoeWill - 32), (duel.Player.Resource, duel.Enemy.Will));
+            Assert.Equal(clicked ? (4, FoeWill) : (3, FoeWill - 35), (duel.Player.Resource, duel.Enemy.Will));
         }
 
         Assert.InRange(clicks, 160, 240);
@@ -170,7 +170,7 @@ public class LermontovEffectTests
                 duel.Act(Use("misfire"));
             }
 
-            Assert.Equal(FoeWill - 96, duel.Enemy.Will);
+            Assert.Equal(FoeWill - 105, duel.Enemy.Will);
         }
     }
 
@@ -209,7 +209,7 @@ public class LermontovEffectTests
         duel.Act(Use("flight"));
         Assert.Equal(100, duel.Player.Will);
         duel.Act(Strike);
-        Assert.Equal((80, FoeWill - 10), (duel.Player.Will, duel.Enemy.Will));
+        Assert.Equal((80, FoeWill - 12), (duel.Player.Will, duel.Enemy.Will));
     }
 
     [Fact]
@@ -421,7 +421,7 @@ public class LermontovEffectTests
         duel.Act(Strike);
         Assert.Equal((100, FoeWill - 8), (duel.Player.Will, duel.Enemy.Will));
         duel.Act(Use("clinch"));
-        Assert.Equal((100 - 12 - 12, FoeWill - 8 - 12), (duel.Player.Will, duel.Enemy.Will));
+        Assert.Equal((100 - 8 - 12, FoeWill - 8 - 12), (duel.Player.Will, duel.Enemy.Will));
     }
 
     [Fact]

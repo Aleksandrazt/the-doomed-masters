@@ -8,6 +8,7 @@
 Запуск: uv run scripts/make_sounds.py
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -72,6 +73,71 @@ def ambience() -> np.ndarray:
     return body
 
 
+def surroundings(sound: np.ndarray, seconds: float) -> np.ndarray:
+    """
+    Сводит концы записи, чтобы она зацикливалась без щелчка
+    """
+    size = int(seconds * RATE)
+    ramp = np.linspace(0, 1, RATE)
+    body = sound[:size].copy()
+    body[:RATE] = body[:RATE] * ramp + sound[size : size + RATE] * (1 - ramp)
+    return body
+
+
+def world(low: float, high: float, swell: float, hum: float, details: Callable[[], np.ndarray],
+          count: int, loudness: float) -> Callable[[], np.ndarray]:
+    """
+    Шум одного мира: ветер или вода в полосе частот, низкий гул и редкие звуки места
+    """
+    def make() -> np.ndarray:
+        """
+        Собирает двенадцать секунд
+        """
+        seconds = 12.0
+        t = time(seconds + 1)
+        # Волна укладывается в запись целое число раз, иначе на стыке был бы слышен скачок
+        wave = 0.55 + 0.45 * np.sin(2 * np.pi * t * round(seconds / swell) / seconds)
+        sound = noise(seconds + 1, low, high) * 0.12 * wave
+        sound += np.sin(2 * np.pi * hum * t) * 0.04
+        for start in rng.uniform(1.2, seconds - 2, count):
+            detail = details() * loudness * rng.uniform(0.5, 1)
+            at = int(start * RATE)
+            detail = detail[: sound.size - at]
+            sound[at : at + detail.size] += detail
+        return surroundings(sound, seconds)
+    return make
+
+
+def cricket() -> np.ndarray:
+    """
+    Стрекот сверчка
+    """
+    t = time(0.5)
+    return np.sin(2 * np.pi * 4100 * t) * (np.sin(2 * np.pi * 22 * t) > 0) * np.exp(-t * 3)
+
+
+def drop() -> np.ndarray:
+    """
+    Капля
+    """
+    return tone(rng.uniform(700, 1500), 0.25, 26)
+
+
+def creak() -> np.ndarray:
+    """
+    Скрип доски
+    """
+    t = time(0.7)
+    return np.sign(np.sin(2 * np.pi * (70 + 60 * t) * t)) * noise(0.7, 300, 1500) * np.exp(-t * 4)
+
+
+def crackle() -> np.ndarray:
+    """
+    Треск костра или печи
+    """
+    return noise(0.05, 1200, 6000, 90)
+
+
 def mix(*parts: np.ndarray) -> np.ndarray:
     """
     Складывает звуки разной длины
@@ -95,6 +161,16 @@ SOUNDS = {
              0.4),
     "bell": (lambda: bell(110, 4), 0.6),
     "wind": (lambda: noise(2.2, 180, 900, 1.6) * np.minimum(1, time(2.2) * 3), 0.4),
+    "ambience_dostoevsky": (world(900, 5000, 6, 55, drop, 14, 0.25), 0.3),
+    "ambience_gogol": (world(250, 900, 6, 49, cricket, 6, 0.08), 0.3),
+    "ambience_tolstoy": (world(150, 500, 12, 65, lambda: bell(220, 2.5), 2, 0.08), 0.24),
+    "ambience_gorky": (world(200, 1600, 4, 41, crackle, 24, 0.3), 0.34),
+    "ambience_andreev": (world(90, 320, 12, 36.7, lambda: bell(98, 3), 2, 0.1), 0.3),
+    "ambience_chekhov": (world(300, 1200, 12, 58, creak, 4, 0.25), 0.22),
+    "ambience_pushkin": (world(350, 2200, 4, 73, drop, 5, 0.12), 0.28),
+    "ambience_lermontov": (world(300, 1400, 3, 44, lambda: noise(1.6, 500, 1200, 2), 3, 0.2), 0.34),
+    "ambience_goncharov": (world(200, 700, 12, 82, crackle, 18, 0.2), 0.22),
+    "ambience_bulgakov": (world(180, 800, 6, 52, lambda: mix(tone(660, 0.12, 30), tone(990, 0.12, 34)), 5, 0.12), 0.26),
 }
 
 

@@ -306,7 +306,7 @@ public class ChekhovEffectTests
         var duel = Against(Foe(), "came_back");
         duel.Player.Hurt(60);
         duel.Act(Use("came_back"));
-        Assert.Equal((75, 2), (duel.Player.Will, duel.Player.Resource));
+        Assert.Equal((75, 3), (duel.Player.Will, duel.Player.Resource));
     }
 
     [Fact]
@@ -343,6 +343,25 @@ public class ChekhovEffectTests
         (TestData.Game.Fighters["natalya"] with { Will = 500, StrikeDamage = 0, Conviction = 0, Habits = new Dictionary<string, int> { [Duel.StrikeHabit] = 1 } })
             .WithEdge(edge),
         skills, 1, 3);
+
+    [Theory]
+    [InlineData("dostoevsky", "brother", "beauty", "idiot")]
+    [InlineData("andreev", "uninvited", "thought", "cell", "my_castle")]
+    public void Гостю_у_Наташи_всегда_есть_что_сделать(string hero, params string[] skills)
+    {
+        PlayerAction[] all = [Strike, Guard, new(ActionKind.Read), .. skills.Select(Use)];
+        for (var seed = 0; seed < 3000; seed++)
+        {
+            var random = new Random(seed);
+            var duel = TestData.Fight(TestData.Game.Fighters["natalya"].WithEdge(2), skills, seed, 0, hero);
+            for (var turn = 0; turn < 60 && duel.Phase == BattlePhase.PlayerTurn; turn++)
+            {
+                var open = all.Where(duel.CanAct).ToArray();
+                Assert.True(open.Length > 0, $"Бой {seed}, ход {turn}: ни одного действия");
+                duel.Act(open[random.Next(open.Length)]);
+            }
+        }
+    }
 
     [Fact]
     public void Наташа_забирает_то_что_уступили_и_отступает_от_удара()

@@ -92,7 +92,7 @@ public class TolstoyEffectTests
     {
         var duel = Against(Foe(), "sky");
         duel.Act(Use("sky"));
-        Assert.Equal((60, 0, 500 - 82), (duel.Player.Will, duel.Player.Resource, duel.Enemy.Will));
+        Assert.Equal((60, 1, 500 - 82), (duel.Player.Will, duel.Player.Resource, duel.Enemy.Will));
     }
 
     [Fact]

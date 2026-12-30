@@ -37,10 +37,11 @@ public sealed class StoryRunner
     }
 
     /// <summary>Возвращает тексты к началу: это быстрее, чем разбирать их заново.</summary>
-    internal StoryRunner Rewind()
+    public StoryRunner Rewind()
     {
         _story.ResetState();
         (_held, _checkpoint, _checkpointVariables) = (null, null, []);
+        (Guest, CheckpointReached) = (null, null);
         return this;
     }
 

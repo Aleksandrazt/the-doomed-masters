@@ -19,6 +19,9 @@ public sealed class Travels(string home)
 
     public bool IsGuest => Place != _home;
 
+    /// <summary>Гость ещё не познакомился с хозяином: пока он этого не сделает, в мир не войти.</summary>
+    public bool IsStranger => IsGuest && !HasMet(Place) && FateOf(Place) == Fate.Open;
+
     /// <summary>Каким финалом кончился рут; null, если он ещё идёт.</summary>
     public Ending? Ending { get; private set; }
 
@@ -65,6 +68,8 @@ public sealed class Travels(string home)
         _witnessed.UnionWith(_fresh);
         _fresh.Clear();
     }
+
+    internal void Forget(string skill) => _witnessed.Remove(skill);
 
     internal void ForgetFresh() => _fresh.Clear();
 

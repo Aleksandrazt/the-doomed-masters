@@ -55,7 +55,8 @@ public class DuelTests
         var duel = TestData.Fight(Dummy(Duel.StrikeHabit), ["right"], 1, 2);
         var skill = TestData.Game.Skills["right"];
         Assert.Equal(2, duel.Player.CostOf(skill));
-        duel.Act(Strike);
+        var hit = duel.Act(Strike);
+        Assert.Contains(hit, e => e.Player.Underground);
         Assert.Equal(1, duel.Player.CostOf(skill));
         duel.Act(Use("right"));
         Assert.Equal(2, duel.Player.CostOf(skill));
@@ -140,6 +141,64 @@ public class DuelTests
         Assert.Equal((BattlePhase.Over, expected), (duel.Phase, duel.Outcome));
         Assert.Throws<InvalidOperationException>(() => duel.Act(Strike));
     }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(40, true)]
+    public void Несогласного_не_уговорить_даже_на_последней_воле(int talkEndsAt, bool agrees)
+    {
+        var hero = TestData.Game.Fighters["dostoevsky"] with { Will = 5000, Skills = [] };
+        var foe = TestData.Game.Fighters["raskolnikov"] with
+        {
+            Will = 1 + (hero.StrikeDamage * 20),
+            TalkEndsAt = talkEndsAt,
+            Conviction = 1,
+            Weakness = Theme.None,
+            Habits = new Dictionary<string, int> { ["right"] = 1 },
+        };
+        var duel = new Duel(hero, foe, TestData.Game.Skills, new Random(1));
+        while (duel.Phase == BattlePhase.PlayerTurn)
+        {
+            duel.Act(duel.Enemy.Will > 1 && duel.CanAct(Strike) ? Strike : Guard);
+        }
+
+        Assert.Equal((BattlePhase.LastWord, 1), (duel.Phase, duel.Enemy.Will));
+        Assert.Equal(agrees, duel.CanTalkOut);
+        duel.Act(new PlayerAction(ActionKind.Speak));
+        Assert.Equal(agrees, duel.Outcome == BattleOutcome.Talked);
+    }
+
+    [Fact]
+    public void Обещанный_порог_разговора_точен()
+    {
+        var foe = Dummy(will: 145) with { TalkEndsAt = 40, Conviction = 0 };
+        var limit = TestData.Fight(foe, [], 1, 0).TalkLimit;
+        Assert.True(limit * 100 / 145 <= 40);
+        Assert.True((limit + 1) * 100 / 145 > 40);
+    }
+
+    [Fact]
+    public void Бой_нельзя_тянуть_бесконечно()
+    {
+        // Ни тот ни другой не может победить: защита гасит всё, а лечение возвращает остальное
+        var foe = Dummy(Duel.GuardHabit, will: 5000) with { Conviction = 0, Skills = [], StrikeDamage = 0 };
+        var duel = TestData.Fight(foe, [], 1, 0);
+        var turns = 0;
+        var tired = new List<int>();
+        while (duel.Phase != BattlePhase.Over && ++turns < 200)
+        {
+            tired.AddRange(duel.Act(Guard).Where(e => e is { Kind: BattleEventKind.Tired, Subject: Side.Player })
+                .Select(e => e.Amount));
+            Assert.True(turns > 20 || tired.Count == 0, "обычный бой усталости не знает");
+        }
+
+        Assert.InRange(turns, 30, 60);
+        Assert.Equal(tired.Order(), tired);
+    }
+
+    [Fact]
+    public void С_Ларрой_говорят_хотя_бы_трижды() =>
+        Assert.Equal(3, TestData.Game.Fighters["larra"].WithEdge(3).Talks);
 
     [Fact]
     public void Поражение_заканчивает_бой()

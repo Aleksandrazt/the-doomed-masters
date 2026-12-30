@@ -15,7 +15,15 @@ public partial class NovelScreen : Control
     private const float PanelLeft = 150;
     private const float PanelWidth = 1620;
     private const float PanelBottom = 1030;
+    private const float PanelHeight = 250;
     private const float OptionHeight = 62;
+    private const int TextSize = 34;
+    private const int OptionSize = 29;
+
+    // В кадре кино под реплику отведена узкая полоса, и крупнее текст туда не войдёт
+    private const float CinemaScale = 1.2f;
+    private const double AutoPause = 1.1;
+    private const double AutoPausePerLetter = 0.035;
     private const float OptionGap = 12;
     private const double SkipPause = 0.07;
 
@@ -43,10 +51,16 @@ public partial class NovelScreen : Control
     private Control _plate = null!;
     private Control _choices = null!;
     private Control _card = null!;
-    private Label _notice = null!;
     private double _typed;
     private bool _waiting;
     private double _untilSkip;
+    private double _untilAuto;
+    private bool _isAuto;
+    private bool _isSeen;
+    private bool _toldNew;
+
+    // Сколько реплик было сказано к последней отметке: после F5 сцена начнётся с неё
+    private int _saidBefore;
     private readonly List<string> _history = [];
 
     /// <param name="data">Данные игры.</param>
@@ -58,6 +72,7 @@ public partial class NovelScreen : Control
     {
         (_data, _story, _backdrop, _hero, _world) = (data, story, backdrop, hero, world);
         _pictures = data.Characters.ToDictionary(c => c.Name, c => c.Id);
+        story.CheckpointReached += (_, _) => _saidBefore = _history.Count;
     }
 
     [Signal]
@@ -88,6 +103,10 @@ public partial class NovelScreen : Control
     [Signal]
     public delegate void SkillFoundEventHandler(string skill);
 
+    /// <summary>Просит показать короткое сообщение вверху экрана.</summary>
+    [Signal]
+    public delegate void NoticedEventHandler(string text, double seconds);
+
     /// <summary>Всё, что уже сказано, по порядку.</summary>
     public IReadOnlyList<string> History => _history;
 
@@ -112,10 +131,13 @@ public partial class NovelScreen : Control
         _plate = Kit.Plate(0.9f).In(this);
         _speaker = Kit.Text("", 34, Kit.Gold, Kit.Bold).In(this);
         _text = Kit.Text("", 34).In(this);
-        PlaceText(250);
+        PlaceText(PanelHeight);
         _text.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
-        _hint = Kit.Text(_data.Text("novel.hint"), 20, Kit.Faded, null, HorizontalAlignment.Center)
-            .At(110, 1038, 1700, 30).In(this);
+        _hint = Kit.Text(_data.Text("novel.hint"), 22, Kit.Paper, null, HorizontalAlignment.Center)
+            .At(110, 1036, 1700, 34).In(this);
+        // Подсказка лежит прямо на картинке, а картинки бывают и светлыми
+        _hint.AddThemeColorOverride("font_outline_color", Kit.Ink);
+        _hint.AddThemeConstantOverride("outline_size", 10);
         _choices = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
         _title = Kit.Text("", 60, Kit.Paper, Kit.Bold, HorizontalAlignment.Center)
             .At(0, 90, Kit.Screen.X, 90).In(this);
@@ -123,8 +145,6 @@ public partial class NovelScreen : Control
         _title.AddThemeColorOverride("font_outline_color", Kit.Ink);
         _title.AddThemeConstantOverride("outline_size", 18);
         _title.Modulate = Colors.Transparent;
-        _notice = Kit.Text("", 26, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
-            .At(260, 20, 1400, 160).In(this);
         _card = new Control().At(0, 0, Kit.Screen.X, Kit.Screen.Y).In(this);
         _card.MouseFilter = MouseFilterEnum.Ignore;
     }
@@ -153,15 +173,18 @@ public partial class NovelScreen : Control
 
     public override void _Process(double delta)
     {
-        if (Input.IsKeyPressed(Key.Ctrl) && !_waiting && IsVisibleInTree()
-            && (_untilSkip -= delta) < 0)
+        if (Input.IsKeyPressed(Key.Ctrl) && !_waiting && IsVisibleInTree())
         {
-            _untilSkip = SkipPause;
-            Continue();
+            Skip(delta);
         }
 
         if (_text.VisibleCharacters < 0)
         {
+            if (_isAuto && !_waiting && IsVisibleInTree() && (_untilAuto -= delta) < 0)
+            {
+                Continue();
+            }
+
             return;
         }
 
@@ -179,6 +202,24 @@ public partial class NovelScreen : Control
         }
     }
 
+    /// <summary>Пролистывает реплики. На той, что игрок ещё не читал, останавливается и говорит об этом.</summary>
+    private void Skip(double delta)
+    {
+        if (Settings.SkipsSeenOnly && !_isSeen)
+        {
+            if (!_toldNew)
+            {
+                _toldNew = true;
+                EmitSignal(SignalName.Noticed, _data.Text("novel.new_line"), 1.5);
+            }
+        }
+        else if ((_untilSkip -= delta) < 0)
+        {
+            _untilSkip = SkipPause;
+            Continue();
+        }
+    }
+
     public override void _UnhandledInput(InputEvent input)
     {
         if (!IsVisibleInTree())
@@ -189,6 +230,13 @@ public partial class NovelScreen : Control
         if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F5 })
         {
             Reload();
+            return;
+        }
+
+        if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.A })
+        {
+            _isAuto = !_isAuto;
+            EmitSignal(SignalName.Noticed, _data.Text(_isAuto ? "novel.auto.on" : "novel.auto.off"), 1.5);
             return;
         }
 
@@ -323,12 +371,16 @@ public partial class NovelScreen : Control
                 EmitSignal(SignalName.SkillFound, command.Argument);
                 if (_hero != _world)
                 {
-                    Notify(string.Format(_data.Text("guest.unlock"), _data.Skills[command.Argument].Name), 3);
+                    EmitSignal(SignalName.Noticed,
+                        string.Format(_data.Text("guest.unlock"), _data.Skills[command.Argument].Name), 3.0);
                     return false;
                 }
 
                 ShowCard(command.Argument);
                 return true;
+            // Место для слов гостя: сам он говорит раньше, а здесь показывать нечего
+            case "guest":
+                return false;
             case "phase":
                 return OfferBreak();
             case "battle":
@@ -416,23 +468,35 @@ public partial class NovelScreen : Control
         }
 
         _history.Add(line.Speaker is null ? line.Text : $"{line.Speaker}: {line.Text}");
-        _own.Speak(picture == _hero);
-        _other.Speak(picture.Length > 0 && picture != _hero);
+        // Когда говорит рассказчик, видно всех одинаково
+        _own.Speak(picture == _hero || picture.Length == 0);
+        _other.Speak(picture != _hero);
         ShowText(line.Speaker, line.Text);
     }
 
     private void ShowText(string? speaker, string text)
     {
-        PlaceText(250);
+        var size = Mathf.RoundToInt(TextSize
+            * (_bars.IsOn ? Mathf.Min(CinemaScale, Settings.TextScale) : Settings.TextScale));
         var align = _bars.IsOn ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         (_speaker.HorizontalAlignment, _text.HorizontalAlignment) = (align, align);
         _speaker.Text = speaker ?? "";
         _text.AddThemeFontOverride("font", speaker is null ? Kit.Italic : Kit.Regular);
         _text.AddThemeColorOverride("font_color", speaker is null && !_bars.IsOn ? Kit.Faded : Kit.Paper);
+        _text.AddThemeFontSizeOverride("font_size", size);
         _text.Text = text;
+        PlaceText(PanelHeight);
+        // Крупный текст занимает больше строк, и панель растёт вместе с ним
+        PlaceText(Mathf.Max(PanelHeight, WordsHeight() + 20));
         _text.VisibleCharacters = 0;
         _typed = 0;
+        _untilAuto = AutoPause + (text.Length * AutoPausePerLetter);
+        (_isSeen, _toldNew) = (SeenLines.Contains(text), false);
+        SeenLines.Add(text);
     }
+
+    /// <summary>Сколько места от верха панели занимают имя и слова.</summary>
+    private float WordsHeight() => 76 + (_text.GetLineCount() * _text.GetLineHeight());
 
     /// <summary>Между фазами предлагает выйти во двор. Вернувшихся не спрашивает снова.</summary>
     private bool OfferBreak()
@@ -464,19 +528,27 @@ public partial class NovelScreen : Control
         // Варианты стоят внутри нижней панели и не закрывают героев
         var columns = options.Count > 1 ? 2 : 1;
         var rows = (options.Count + columns - 1) / columns;
-        var textHeight = 76 + _text.GetLineCount() * _text.GetLineHeight();
-        PlaceText(textHeight + rows * (OptionHeight + OptionGap) + 12);
+        var textHeight = WordsHeight();
         var width = (PanelWidth - 80 - (columns - 1) * OptionGap) / columns;
-        foreach (var (index, option) in options.Index())
+        var size = Mathf.RoundToInt(OptionSize * Settings.TextScale);
+        string[] titles = [.. options.Select((option, index) => $"{index + 1}.  {option}")];
+        var height = Mathf.Max(OptionHeight, titles.Max(title => Kit.Regular.GetMultilineStringSize(
+            title, HorizontalAlignment.Center, width - 30, size).Y) + 26);
+        PlaceText(textHeight + rows * (height + OptionGap) + 12);
+        // В кино текст стоит на нижней полосе, поэтому ответы поднимаем над ней
+        var first = _bars.IsOn
+            ? CinemaBars.Floor - rows * (height + OptionGap) - 10
+            : _plate.Position.Y + textHeight;
+        foreach (var (index, title) in titles.Index())
         {
-            Kit.Button($"{index + 1}.  {option}", () =>
+            Kit.Button(title, () =>
             {
                 Kit.Clear(_choices);
                 chosen(index);
-            }, 29).At(
+            }, size).At(
                 PanelLeft + 40 + index % columns * (width + OptionGap),
-                _plate.Position.Y + textHeight + index / columns * (OptionHeight + OptionGap),
-                width, OptionHeight).In(_choices);
+                first + index / columns * (height + OptionGap),
+                width, height).In(_choices);
         }
     }
 
@@ -512,27 +584,19 @@ public partial class NovelScreen : Control
         }
         catch (Exception error) when (error is IOException or InvalidDataException)
         {
-            Notify($"{_data.Text("novel.reload_failed")}\n{error.Message}", 12);
+            EmitSignal(SignalName.Noticed, $"{_data.Text("novel.reload_failed")}\n{error.Message}", 12.0);
             return;
         }
 
+        // Сцена пойдёт с отметки, и сказанное после неё прозвучит снова
+        _history.RemoveRange(_saidBefore, _history.Count - _saidBefore);
         Kit.Clear(_choices);
         Kit.Clear(_card);
         _bars.Turn(false);
         _letters.Turn(false);
         ShowPanel(true);
-        Notify(_data.Text("novel.reloaded"), 2);
+        EmitSignal(SignalName.Noticed, _data.Text("novel.reloaded"), 2.0);
         Advance();
-    }
-
-    /// <summary>Показывает короткое сообщение вверху экрана.</summary>
-    public void Notify(string text, double seconds)
-    {
-        _notice.Text = text;
-        _notice.Modulate = Colors.White;
-        var fade = CreateTween();
-        fade.TweenInterval(seconds);
-        fade.TweenProperty(_notice, "modulate", Colors.Transparent, 0.6);
     }
 
     private void ShowTitle(string text)

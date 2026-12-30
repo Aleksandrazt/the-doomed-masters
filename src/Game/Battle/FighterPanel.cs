@@ -12,6 +12,7 @@ public partial class FighterPanel : Control
 {
     private const float Wide = 600;
     private const float BarWidth = 552;
+    private const int LongName = 12;
 
     private readonly GameData _data;
     private readonly FighterProfile _profile;
@@ -38,8 +39,10 @@ public partial class FighterPanel : Control
         Bar(new Color("2a2433"), BarWidth);
         _lost = Bar(new Color("5b2a3a"), 0);
         _will = Bar(_isEnemy ? Kit.Blood : Kit.Amethyst, BarWidth);
-        _resource = Kit.Text("", 26).At(24, 80, 340, 36).In(this);
-        _conviction = Kit.Text("", 26, null, null, HorizontalAlignment.Right)
+        // Длинное название ресурса не должно налезать на убеждённость
+        var size = _profile.ResourceName.Length > LongName ? 20 : 26;
+        _resource = Kit.Text("", size).At(24, 80, 340, 36).In(this);
+        _conviction = Kit.Text("", size, null, null, HorizontalAlignment.Right)
             .At(270, 80, 306, 36).In(this);
         _conviction.Visible = (_isEnemy && _profile.Conviction > 0) || _profile.CandleTurns > 0
             || _profile.ExilePercent > 0;
@@ -99,6 +102,7 @@ public partial class FighterPanel : Control
                 : "",
             effects is { UntouchedTurns: > 0, Unnoticed: false } ? Own("battle.state.untouched") : "",
             fighter.Effects.NoHealing ? "" : Turns("battle.state.no_healing_turns", fighter.Effects.NoHealingTurns),
+            fighter.Underground ? Own("battle.state.underground") : "",
             Turns("battle.state.bonus", fighter.Bonus),
             Turns("battle.state.boost", fighter.Effects.BoostHits),
             fighter.Effects.SoloBook is null ? "" : Own("battle.state.solo"),

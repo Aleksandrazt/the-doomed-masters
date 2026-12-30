@@ -100,6 +100,7 @@ public partial class BalanceTests
         {
             var action = duel.Phase == BattlePhase.LastWord ? new PlayerAction(ActionKind.Argue)
                 : duel.Phase == BattlePhase.Encore ? new PlayerAction(ActionKind.Again)
+                : duel.Phase == BattlePhase.FinalChoice ? new PlayerAction(ActionKind.Finish)
                 : manner(duel);
             // Чужая манера не знает всех запретов этого соперника
             duel.Act(new[] { action, Guard, Strike }.First(duel.CanAct));

@@ -96,12 +96,30 @@ public static class Kit
         button.AddThemeStyleboxOverride("pressed", Box(new Color("4a3524"), Gold, 3, 12));
         button.AddThemeStyleboxOverride(
             "disabled", Box(new Color("14111a", 0.8f), new Color(Faded, 0.2f), 2, 12));
+        var focus = Box(Colors.Transparent, Gold, 4, 12);
+        focus.DrawCenter = false;
+        button.AddThemeStyleboxOverride("focus", focus);
         button.Pressed += () =>
         {
             SoundBank.Play("choice");
             pressed();
         };
         return button;
+    }
+
+    /// <summary>Отзывается одинаково, когда на элемент навели мышь и когда до него дошли стрелками.</summary>
+    public static T Hover<T>(this T control, Action enter, Action? leave = null)
+        where T : Control
+    {
+        control.MouseEntered += enter;
+        control.FocusEntered += enter;
+        if (leave is not null)
+        {
+            control.MouseExited += leave;
+            control.FocusExited += leave;
+        }
+
+        return control;
     }
 
     /// <summary>Убирает все дочерние элементы.</summary>

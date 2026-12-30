@@ -12,6 +12,12 @@ public sealed partial class Duel
     private void Talk()
     {
         Add(BattleEventKind.TalkTried, Side.Player);
+        if (_skills.TryGetValue(EnemyIntent, out var shout) && shout.DrownsTalk)
+        {
+            Add(BattleEventKind.TalkDrowned, Side.Enemy, TalksLeft);
+            return;
+        }
+
         TalksLeft--;
         Add(BattleEventKind.TalkHeard, Side.Enemy, TalksLeft);
         if (TalksLeft == 0)

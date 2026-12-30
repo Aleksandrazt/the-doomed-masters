@@ -46,15 +46,15 @@ public partial class YardScreen : Control
         ["uncle_vanya"] = (new(465, 690), new(590, 540)),
         ["three_sisters"] = (new(1205, 690), new(1330, 540)),
         ["cherry_orchard"] = (new(1565, 716), new(1690, 560)),
-        ["little_tragedies"] = (new(80, 712), new(396, 800)),
-        ["captains_daughter"] = (new(465, 690), new(766, 784)),
-        ["eugene_onegin"] = (new(1205, 690), new(1146, 784)),
-        ["fairy_tales"] = (new(1590, 712), new(1432, 800)),
+        ["little_tragedies"] = (new(80, 790), new(396, 800)),
+        ["captains_daughter"] = (new(465, 728), new(766, 784)),
+        ["eugene_onegin"] = (new(1205, 728), new(1146, 784)),
+        ["fairy_tales"] = (new(1590, 790), new(1432, 800)),
         ["mtsyri"] = (new(85, 712), new(230, 596)),
         ["hero_of_our_time"] = (new(475, 690), new(610, 596)),
         ["demon"] = (new(1195, 690), new(1200, 596)),
         ["poems"] = (new(1585, 712), new(1580, 596)),
-        ["oblomov"] = (new(105, 606), new(230, 366)),
+        ["oblomov"] = (new(135, 606), new(260, 366)),
         ["ordinary_story"] = (new(465, 606), new(590, 366)),
         ["precipice"] = (new(1205, 606), new(1330, 366)),
         ["frigate"] = (new(1565, 606), new(1690, 366)),
@@ -234,7 +234,8 @@ public partial class YardScreen : Control
     {
         new PassersTalk(_data, [.. Quests.Select(q => MarkOf(q, _progress))]).In(this);
         var look = Convert.ToInt32(_progress.Variables.GetValueOrDefault("pu_blot", 0));
-        new LivingBlot(look, 400, 1520).At(700, 852, 0, 0).In(this);
+        // Между табличками: на них она закрыла бы надписи
+        new LivingBlot(look, 760, 1160).At(800, 852, 0, 0).In(this);
     }
 
     /// <summary>На диван можно прилечь в любую минуту: это ничего не портит, только свет становится гуще.</summary>
@@ -280,21 +281,28 @@ public partial class YardScreen : Control
         Kit.Button($"{_data.Text("guest.host")}: {host}", () => FaceHost(host, canUnite), 24)
             .At(1540, 30, 340, 54).In(this);
         Kit.Clear(_choices);
-        _words.Text = string.Format(
+        // Одной плохо законченной книги довольно, чтобы союза уже не было
+        var isSpoiled = Quests.Any(q => _progress.OutcomeOf(q) is QuestOutcome.Dark or QuestOutcome.OtherDark);
+        var state = string.Format(
             _data.Text(HostFate switch
             {
                 Fate.Ally => "guest.ally",
                 Fate.Broken => "guest.broken",
                 _ when canUnite => "guest.ready",
-                _ when _progress.Travels.WasBeatenBy(World) => "guest.beaten",
+                _ when isSpoiled => "guest.spoiled",
                 _ => "guest.hello",
             }),
             host, Crossroads.LightBooks(_data, _progress, World), Quests.Count());
+        var isGrudge = HostFate == Fate.Open && _progress.Travels.WasBeatenBy(World);
+        _words.Text = isGrudge ? $"{string.Format(_data.Text("guest.beaten"), host)} {state}" : state;
+        if (canUnite && HostFate == Fate.Open)
+        {
+            Offer(HostOffers(canUnite));
+        }
     }
 
     private void FaceHost(string host, bool canUnite)
     {
-        var fight = ("guest.fight", (Action)(() => EmitSignal(SignalName.Challenged)));
         if (HostFate == Fate.Ally)
         {
             Say("guest.ally", host);
@@ -302,7 +310,13 @@ public partial class YardScreen : Control
         }
 
         Say(HostFate == Fate.Broken ? "guest.broken" : canUnite ? "guest.ready" : "guest.about", host);
-        Offer(canUnite ? [("guest.talk", () => EmitSignal(SignalName.AllianceOffered)), fight] : [fight]);
+        Offer(HostOffers(canUnite));
+    }
+
+    private (string Key, Action Pressed)[] HostOffers(bool canUnite)
+    {
+        var fight = ("guest.fight", (Action)(() => EmitSignal(SignalName.Challenged)));
+        return canUnite ? [("guest.talk", () => EmitSignal(SignalName.AllianceOffered)), fight] : [fight];
     }
 
     /// <summary>Когда пройдено всё, мир встречает по-разному: светлые исходы, тёмные или вперемешку.</summary>

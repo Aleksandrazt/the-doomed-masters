@@ -66,7 +66,9 @@ public partial class MapScreen(GameData data, RouteProgress progress) : Control
         }.At(0, 0, Card.X + 8, Card.Y + 8).In(this);
         Kit.Plate(0.9f).At(360, 838, 1200, 212).In(this);
         _name = Kit.Text("", 36, Kit.Gold, Kit.Bold).At(400, 852, 700, 50).In(this);
-        _about = Kit.Text(data.Text("map.hello"), 28).At(400, 906, 760, 130).In(this);
+        var others = data.Authors.Where(a => a.Open && a.Id != progress.Hero).ToArray();
+        var settled = others.Count(a => progress.Travels.FateOf(a.Id) is Fate.Ally or Fate.Destroyed);
+        _about = Kit.Text(string.Format(data.Text("map.hello"), settled, others.Length), 28).At(400, 906, 760, 130).In(this);
         _choice = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
     }
 
@@ -102,6 +104,7 @@ public partial class MapScreen(GameData data, RouteProgress progress) : Control
         var press = Kit.Button(author.Name, () => Choose(author), 24)
             .At(place.X, place.Y, Card.X, Card.Y).In(this);
         press.SelfModulate = Colors.Transparent;
+        press.FocusEntered += () => Frame(author);
     }
 
     private string StateOf(string author) => author == progress.Hero ? data.Text("map.state.home")
@@ -115,10 +118,15 @@ public partial class MapScreen(GameData data, RouteProgress progress) : Control
                 Crossroads.LightBooks(data, progress, author), data.QuestsOf(author).Count()),
         };
 
-    private void Choose(Author author)
+    private void Frame(Author author)
     {
         _frame.Position = Places[author.Id] - new Vector2(4, 4);
         _frame.Visible = true;
+    }
+
+    private void Choose(Author author)
+    {
+        Frame(author);
         _name.Text = $"{author.Name}. {author.Idea}";
         _about.Text = author.Description;
         Kit.Clear(_choice);

@@ -33,6 +33,11 @@ public partial class Main : Control
     private Label _notice = null!;
     private RouteProgress _progress = new("");
     private NovelScreen? _novel;
+    private StoryShelf _shelf = null!;
+    private Tween? _noticeFade;
+
+    // С кем сейчас дуэль: уйти из неё значит проиграть
+    private string? _duelWith;
     private GameMenu? _menu;
     private bool _isTitle;
 
@@ -45,6 +50,7 @@ public partial class Main : Control
         ProcessMode = ProcessModeEnum.Always;
         new SoundBank().In(this);
         Settings.Load();
+        SeenLines.Load();
         _backdrop = new Backdrop { ProcessMode = ProcessModeEnum.Pausable }.In(this);
         _screens = new Control
         {
@@ -53,7 +59,8 @@ public partial class Main : Control
         }.In(this);
         _menus = new Control { MouseFilter = MouseFilterEnum.Ignore }.In(this);
         _notice = Kit.Text("", 28, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
-            .At(260, 20, 1400, 120).In(this);
+            .At(260, 20, 1400, 160).In(this);
+        new KeyWalk().In(this);
         if (AutoPilot.FromCommandLine() is { } pilot)
         {
             pilot.In(this);
@@ -62,6 +69,7 @@ public partial class Main : Control
         try
         {
             _data = GameData.Load(GameFiles.ReadData);
+            _shelf = new StoryShelf([.. _data.Characters.Select(c => c.Name)]);
         }
         catch (Exception error) when (error is IOException or InvalidDataException)
         {
@@ -103,6 +111,9 @@ public partial class Main : Control
             case Key.Escape when !_isTitle:
                 OpenMenu(MenuPage.Pause);
                 break;
+            case Key.Escape:
+                _screens.GetChildren().OfType<TitleScreen>().FirstOrDefault()?.Back();
+                break;
             case Key.H when _menu is null && _novel is { Visible: true }:
                 OpenMenu(MenuPage.History);
                 break;
@@ -136,7 +147,15 @@ public partial class Main : Control
         if (!Settings.IntroSeen)
         {
             Settings.IntroSeen = true;
-            TryWrite(Settings.Save);
+            SaveSettings();
+        }
+    }
+
+    private void SaveSettings()
+    {
+        if (TryWrite(Settings.Save) is { } trouble)
+        {
+            Notify(trouble);
         }
     }
 
@@ -145,6 +164,7 @@ public partial class Main : Control
         RememberIntro();
         _novel = null;
         _isTitle = true;
+        SoundBank.Settle("");
         _backdrop.ShowScene(_data.Authors.First(a => a.Open).Route!.Yard);
         _backdrop.Dim(0.45f);
         var title = Open(new TitleScreen(_data, ReadGallery()));
@@ -196,8 +216,7 @@ public partial class Main : Control
         StoryRunner story;
         try
         {
-            story = new StoryRunner(
-                GameFiles.ReadData, GameFiles.MainStory, _data.Characters.Select(c => c.Name));
+            story = _shelf.Take();
         }
         catch (Exception error) when (error is IOException or InvalidDataException)
         {
@@ -211,6 +230,7 @@ public partial class Main : Control
         story.Restore(_progress.Variables);
         story.Set("guest", _progress.Hero);
         story.Set("beaten", Travels.WasBeatenBy(Travels.Place));
+        story.Set("broken", Travels.FateOf(Travels.Place) == Fate.Broken);
         story.Set("allies", Crossroads.Allies(_data, _progress).Count());
         foreach (var author in _data.Authors.Where(a => a.Open))
         {
@@ -226,6 +246,8 @@ public partial class Main : Control
 
         var novel = Open(new NovelScreen(_data, story, _backdrop, _progress.Hero, Travels.Place));
         _novel = novel;
+        SoundBank.Settle(_progress.Hero == Reader ? "" : Travels.Place);
+        novel.Noticed += Notify;
         novel.LeftForYard += LeaveToYard;
         novel.MapReached += () =>
         {
@@ -250,7 +272,8 @@ public partial class Main : Control
         {
             story.Guest = new GuestVoice(
                 _data.Author(_progress.Hero).Name, _data.Guests[_progress.Hero], quest, QuestOf(quest).Light,
-                _progress.CheckpointOf(quest) is null);
+                _progress.CheckpointOf(quest) is null,
+                _data.Quests.Count(q => q.Author != _progress.Hero && _progress.IsFinished(q.Id)));
         }
 
         story.CheckpointReached += (reached, variables) =>
@@ -279,6 +302,11 @@ public partial class Main : Control
         }
         else
         {
+            if (_data.Quests.FirstOrDefault(q => q.Id == quest) is { } book)
+            {
+                _progress.StartOver(book);
+            }
+
             novel.Play(StartOf(quest), false);
         }
     }
@@ -294,6 +322,7 @@ public partial class Main : Control
     {
         _novel = null;
         _isTitle = false;
+        SoundBank.Settle(Travels.Place);
         _backdrop.ShowScene(_data.Author(Travels.Place).Route!.Yard);
         YardScreen.Decorate(_backdrop, _data, _progress);
         // Мир, где победила чужая идея, гаснет
@@ -332,6 +361,7 @@ public partial class Main : Control
         if (Crossroads.NextTalk(_data, _progress) is { } talk)
         {
             Travels.GoHome();
+            KeepBeforeTalk(talk);
             PlayMeeting(talk.Knot, talk);
             return;
         }
@@ -345,13 +375,28 @@ public partial class Main : Control
         map.WorldChosen += Visit;
     }
 
+    /// <summary>После ссоры союзника не вернуть, поэтому к началу разговора можно возвратиться.</summary>
+    private void KeepBeforeTalk(CrossroadsTalk talk)
+    {
+        if (!_isRehearsal && talk.Ending is null && TrySave(SaveStore.BeforeTalk) is { } trouble)
+        {
+            Notify(trouble);
+        }
+    }
+
     private void Visit(string author)
     {
         Travels.Visit(author);
         AutoSave();
-        if (Travels.IsGuest && !Travels.HasMet(author) && Travels.FateOf(author) == Fate.Open)
+        EnterWorld();
+    }
+
+    /// <summary>Незнакомый хозяин сначала встречает гостя, и только потом открываются его книги.</summary>
+    private void EnterWorld()
+    {
+        if (Travels.IsStranger)
         {
-            PlayMeeting($"wr_meet_{author}");
+            PlayMeeting($"wr_meet_{Travels.Place}");
         }
         else
         {
@@ -394,9 +439,12 @@ public partial class Main : Control
         novel.Play(knot, false);
     }
 
-    private void StartDuel(NovelScreen novel, string author) =>
+    private void StartDuel(NovelScreen novel, string author)
+    {
+        _duelWith = author;
         StartBattle(_data.RivalOf(author, _progress), 0, false, result =>
         {
+            _duelWith = null;
             if (result == "lost")
             {
                 Travels.LoseTo(author);
@@ -406,6 +454,22 @@ public partial class Main : Control
             _backdrop.Dim(1);
             novel.Resume(result);
         });
+    }
+
+    /// <summary>Кто вышел из дуэли через меню, тот проиграл: противник это запомнит, а игрок окажется дома.</summary>
+    private void ForfeitDuel()
+    {
+        if (_duelWith is not { } author)
+        {
+            return;
+        }
+
+        _duelWith = null;
+        Travels.LoseTo(author);
+        Travels.GoHome();
+        _progress.LeaveToYard();
+        AutoSave();
+    }
 
     private void FinishRoute(Ending ending)
     {
@@ -487,26 +551,37 @@ public partial class Main : Control
         IReadOnlyList<string> history = _novel?.History ?? [];
         var menu = new GameMenu(_data, page, history, canSave: !_isRehearsal,
             canLeaveToYard: _novel is not null && _progress.Current != Prologue && _progress.Hero != Reader,
-            hero: Travels.Place).In(_menus);
+            hero: Travels.Place, isIntro: _progress.Hero == Reader, isDuel: _duelWith is not null).In(_menus);
         _menu = menu;
         menu.Closed += CloseMenu;
         menu.TitleChosen += () =>
         {
             CloseMenu();
+            ForfeitDuel();
             ShowTitle();
         };
         menu.YardChosen += () =>
         {
             CloseMenu();
+            ForfeitDuel();
             LeaveToYard();
         };
         menu.SaveChosen += slot => menu.Refresh(TrySave(slot) ?? _data.Text("save.done"));
         menu.LoadChosen += Load;
+        menu.SettingsChanged += SaveSettings;
     }
 
     /// <summary>Книга остаётся на последней отметке, к ней можно вернуться.</summary>
     private void LeaveToYard()
     {
+        if (Travels.IsStranger)
+        {
+            // Со знакомства уходят обратно на карту: во двор без него не попасть
+            Travels.GoHome();
+            ShowMap();
+            return;
+        }
+
         _progress.LeaveToYard();
         AutoSave();
         ShowYard();
@@ -524,6 +599,11 @@ public partial class Main : Control
         RouteProgress progress;
         try
         {
+            if (SaveStore.CanRescue(slot))
+            {
+                SaveStore.Rescue(slot);
+            }
+
             if (SaveStore.Read(slot) is not { } save)
             {
                 return;
@@ -540,6 +620,7 @@ public partial class Main : Control
         CloseMenu();
         RememberIntro();
         _isRehearsal = false;
+        _duelWith = null;
         _progress = progress;
         if (_progress.CheckpointOf(_progress.Current) is { } knot)
         {
@@ -547,12 +628,14 @@ public partial class Main : Control
         }
         else
         {
-            ShowYard();
+            EnterWorld();
         }
     }
 
     private void AutoSave()
     {
+        // Список прочитанного не стоит сообщения: без него только пролистывание остановится лишний раз
+        TryWrite(SeenLines.Save);
         if (!_isRehearsal && TrySave(Route.AutoSave) is { } trouble)
         {
             Notify(trouble);
@@ -589,13 +672,17 @@ public partial class Main : Control
         }
     }
 
-    private void Notify(string text)
+    private void Notify(string text) => Notify(text, 2);
+
+    private void Notify(string text, double seconds)
     {
         _notice.Text = text;
         _notice.Modulate = Colors.White;
-        var fade = CreateTween();
-        fade.TweenInterval(2);
-        fade.TweenProperty(_notice, "modulate", Colors.Transparent, 0.6);
+        // Прежнее сообщение не должно погасить новое по своему сроку
+        _noticeFade?.Kill();
+        _noticeFade = CreateTween();
+        _noticeFade.TweenInterval(seconds);
+        _noticeFade.TweenProperty(_notice, "modulate", Colors.Transparent, 0.6);
     }
 
     private T Open<T>(T screen)

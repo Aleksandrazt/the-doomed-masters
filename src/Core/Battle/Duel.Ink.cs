@@ -240,7 +240,10 @@ public sealed partial class Duel
         }
 
         var one = first[_random.Next(first.Length)];
-        var others = simple.Concat(Player.Profile.Skills.Select(id => new PlayerAction(ActionKind.Skill, id)))
+        // Приём, который сначала спрашивает, что отдать или выбрать, за чужой кнопкой спросить не сможет
+        var others = simple.Concat(Player.Profile.Skills
+                .Where(id => !_skills[id].NeedsPick && !_skills[id].LosesBook)
+                .Select(id => new PlayerAction(ActionKind.Skill, id)))
             .Where(a => a != one && CanAct(a))
             .ToArray();
         if (others.Length > 0)

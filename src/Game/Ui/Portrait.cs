@@ -5,7 +5,7 @@ namespace DoomedMasters.Game.Ui;
 /// <summary>Портрет персонажа: дышит, вздрагивает от удара и уходит в тень, когда молчит.</summary>
 public partial class Portrait : TextureRect
 {
-    private static readonly Color Silent = new(0.42f, 0.4f, 0.5f);
+    private static readonly Color Silent = new(0.7f, 0.68f, 0.74f);
 
     private Vector2 _home;
     private Tween? _light;

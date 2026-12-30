@@ -8,6 +8,9 @@ public partial class CinemaBars : Control
     private const float Top = 84;
     private const float Bottom = 216;
 
+    /// <summary>Где начинается нижняя полоса.</summary>
+    public const float Floor = 1080 - Bottom;
+
     /// <summary>Насколько середина кадра между полосами выше середины экрана.</summary>
     public const float Lift = (Bottom - Top) / 2;
 

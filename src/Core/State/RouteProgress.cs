@@ -86,6 +86,21 @@ public sealed class RouteProgress(string hero)
         Current = "";
     }
 
+    /// <summary>
+    /// Книгу проходят заново, потому что сцены с отметкой больше нет. Прежний исход забывают:
+    /// иначе с новым их стало бы два.
+    /// </summary>
+    public void StartOver(Quest quest)
+    {
+        _checkpoints.Remove(quest.Id);
+        _heroShown.Remove(quest.Id);
+        foreach (var ultimate in new[] { quest.Light, quest.Dark, quest.OtherDark }.OfType<string>())
+        {
+            _skills.Remove(ultimate);
+            Travels.Forget(ultimate);
+        }
+    }
+
     /// <summary>Пройден ли квест до конца.</summary>
     public bool IsFinished(string quest) => _finished.Contains(quest);
 
