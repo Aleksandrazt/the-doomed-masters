@@ -4,6 +4,7 @@
 export_credentials.cfg
 /build/
 /dist/
+src/Game/override.cfg
 
 # .NET
 bin/

@@ -123,6 +123,52 @@ public class BulgakovEffectTests
     }
 
     [Fact]
+    public void Печь_противника_не_уводит_его_запас_в_минус()
+    {
+        // Запаса хватает на приём впритык, а печь в начале хода съедает единицу
+        var foe = Foe() with
+        {
+            StrikeDamage = 0,
+            StartResource = 5,
+            Habits = new Dictionary<string, int> { ["stove"] = 1, ["inscription"] = 1 },
+        };
+        for (var seed = 0; seed < 40; seed++)
+        {
+            var duel = TestData.Fight(foe, [], seed, 5);
+            duel.Enemy.Hurt(FoeWill / 2);
+            for (var turn = 0; turn < 20 && duel.Phase == BattlePhase.PlayerTurn; turn++)
+            {
+                Assert.All(duel.Act(Guard), e => Assert.InRange(e.Enemy.Resource, 0, Fighter.MaxResource));
+            }
+        }
+    }
+
+    [Fact]
+    public void Впишите_меня_стоит_хода_и_противнику()
+    {
+        var foe = Foe() with { StartResource = 5, Habits = Always("write_me_in") };
+        var duel = TestData.Fight(foe, [], 1, 0);
+        duel.Enemy.Hurt(FoeWill / 2);
+        // Первое намерение задумано, когда он был цел и лечиться ему было незачем
+        duel.Act(Guard);
+        Assert.Contains(duel.Act(Guard), e => e is { Kind: BattleEventKind.Healed, Subject: Side.Enemy });
+        Assert.Equal(Duel.LostHabit, duel.EnemyIntent);
+        Assert.Contains(duel.Act(Guard), e => e is { Kind: BattleEventKind.TurnLost, Subject: Side.Enemy });
+        Assert.NotEqual(Duel.LostHabit, duel.EnemyIntent);
+    }
+
+    [Fact]
+    public void Луч_противника_копит_силу_каждый_ход()
+    {
+        var foe = Foe() with { StartResource = 5, StrikeDamage = 0 };
+        var duel = TestData.Fight(foe, [], 1, 0);
+        duel.Enemy.StartCharge(3);
+        duel.Act(Guard);
+        duel.Act(Guard);
+        Assert.Equal(2, duel.Enemy.Charge);
+    }
+
+    [Fact]
     public void Печь_не_горит_вечно()
     {
         var duel = Against(Foe() with { StrikeDamage = 0 }, "stove");

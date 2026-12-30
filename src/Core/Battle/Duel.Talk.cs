@@ -112,8 +112,14 @@ public sealed partial class Duel
             return;
         }
 
-        target.LosesNextTurn = true;
         Add(BattleEventKind.FellAsleep, side);
+        if (side == Side.Enemy)
+        {
+            (EnemyIntent, _claim) = (LostHabit, null);
+            return;
+        }
+
+        target.LosesNextTurn = true;
     }
 
     /// <summary>Не даёт противнику лечиться или действовать.</summary>

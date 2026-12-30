@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/doss_house.webp-05da2164a922d38a16771be33ace0
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

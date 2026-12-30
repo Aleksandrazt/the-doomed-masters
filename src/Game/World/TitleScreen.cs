@@ -14,6 +14,7 @@ public partial class TitleScreen : Control
     private static readonly Color Locked = new(0.16f, 0.14f, 0.22f);
 
     private readonly GameData _data;
+    private readonly bool _canJump;
     private Label _name = null!;
     private Label _idea = null!;
     private Label _about = null!;
@@ -26,8 +27,9 @@ public partial class TitleScreen : Control
 
     /// <param name="data">Данные игры.</param>
     /// <param name="gallery">Какие финалы уже видели.</param>
-    public TitleScreen(GameData data, Gallery gallery) =>
-        (_data, _gallery, _chosen) = (data, gallery, LastPlayed(data));
+    /// <param name="canJump">Показывать ли переход к сцене: он нужен для проверки, а игроку раскрыл бы сюжет.</param>
+    public TitleScreen(GameData data, Gallery gallery, bool canJump) =>
+        (_data, _gallery, _canJump, _chosen) = (data, gallery, canJump, LastPlayed(data));
 
     [Signal]
     public delegate void StartedEventHandler(string author);
@@ -177,8 +179,12 @@ public partial class TitleScreen : Control
 
     private void BuildCorners()
     {
-        Small("title.jumps", 40, 280, ShowJumps);
-        Small("title.load", 340, 220, () => EmitSignal(SignalName.MenuChosen, (int)MenuPage.Load));
+        if (_canJump)
+        {
+            Small("title.jumps", 280, 280, ShowJumps);
+        }
+
+        Small("title.load", 40, 220, () => EmitSignal(SignalName.MenuChosen, (int)MenuPage.Load));
         Small("title.intro", 1230, 170, () => EmitSignal(SignalName.IntroChosen));
         Small("title.settings", 1420, 220,
             () => EmitSignal(SignalName.MenuChosen, (int)MenuPage.Settings));
@@ -193,7 +199,10 @@ public partial class TitleScreen : Control
     {
         try
         {
-            return (SaveStore.Read(author.Route!.AutoSave)?.SavedAt, false);
+            var slot = author.Route!.AutoSave;
+            var savedAt = SaveStore.Read(slot)?.SavedAt;
+            // Основного файла нет, но цела прошлая запись: прохождение ещё можно вернуть
+            return (savedAt, savedAt is null && SaveStore.CanRescue(slot));
         }
         catch (Exception error) when (error is IOException or InvalidDataException)
         {

@@ -5,3 +5,8 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+  - package-ecosystem: nuget
+    directory: /tests/Core.Tests
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5

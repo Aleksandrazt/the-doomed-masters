@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/forestry.webp-b8ca59c7c2f1f2fe7e544d2a4c72a9b
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -1,0 +1,28 @@
+name: Ошибка
+description: Что-то сломалось или работает не так
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Что случилось
+      description: Что вы делали, что увидели и чего ждали. Снимок экрана очень поможет.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Где
+      placeholder: "Писатель, книга или бой"
+  - type: input
+    id: version
+    attributes:
+      label: Версия игры и система
+      placeholder: "0.1.0, Windows 11"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Журнал
+      description: 'Файл %APPDATA%\Godot\app_userdata\The Doomed Masters\logs\godot.log'

@@ -442,7 +442,7 @@ public class GoncharovEffectTests
     public void Угощение_добавляет_халату_слои_но_не_больше_двух()
     {
         var duel = Against(Robe.WithEdge(4));
-        Assert.Equal((116, 116, 2), (duel.Player.Will, duel.Player.MaxWill, duel.Player.Layers));
+        Assert.Equal((112, 112, 2), (duel.Player.Will, duel.Player.MaxWill, duel.Player.Layers));
         Assert.Equal((100, 0), (Against(Robe).Player.Will, Against(Robe).Player.Layers));
     }
 

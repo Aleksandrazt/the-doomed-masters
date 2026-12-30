@@ -61,7 +61,7 @@ public partial class Main : Control
         _notice = Kit.Text("", 28, Kit.Gold, Kit.Italic, HorizontalAlignment.Center)
             .At(260, 20, 1400, 160).In(this);
         new KeyWalk().In(this);
-        if (AutoPilot.FromCommandLine() is { } pilot)
+        if (OS.IsDebugBuild() && AutoPilot.FromCommandLine() is { } pilot)
         {
             pilot.In(this);
         }
@@ -81,7 +81,7 @@ public partial class Main : Control
         }
 
         var args = OS.GetCmdlineUserArgs();
-        var scene = Array.IndexOf(args, SceneFlag);
+        var scene = OS.IsDebugBuild() ? Array.IndexOf(args, SceneFlag) : -1;
         if (scene >= 0)
         {
             Rehearse(_data.Jumps.Single(j => j.Knot == args[scene + 1]));
@@ -167,7 +167,7 @@ public partial class Main : Control
         SoundBank.Settle("");
         _backdrop.ShowScene(_data.Authors.First(a => a.Open).Route!.Yard);
         _backdrop.Dim(0.45f);
-        var title = Open(new TitleScreen(_data, ReadGallery()));
+        var title = Open(new TitleScreen(_data, ReadGallery(), OS.IsDebugBuild()));
         title.Started += StartNew;
         title.IntroChosen += PlayIntro;
         title.Continued += Load;
@@ -448,6 +448,8 @@ public partial class Main : Control
             if (result == "lost")
             {
                 Travels.LoseTo(author);
+                // Дальше ещё идут реплики: если выйти из них, проигрыш не должен забыться
+                AutoSave();
             }
 
             novel.Visible = true;
@@ -549,7 +551,7 @@ public partial class Main : Control
     {
         GetTree().Paused = true;
         IReadOnlyList<string> history = _novel?.History ?? [];
-        var menu = new GameMenu(_data, page, history, canSave: !_isRehearsal,
+        var menu = new GameMenu(_data, page, history, canSave: !_isRehearsal && _duelWith is null,
             canLeaveToYard: _novel is not null && _progress.Current != Prologue && _progress.Hero != Reader,
             hero: Travels.Place, isIntro: _progress.Hero == Reader, isDuel: _duelWith is not null).In(_menus);
         _menu = menu;

@@ -147,6 +147,12 @@ public sealed class RouteProgress(string hero)
             Variables = save.Variables,
             Travels = Travels.From(save.Travels, save.Hero, game),
         };
+        if (progress.Current == Prologue)
+        {
+            // Пролог бывает только у себя: в чужом мире такой сцены нет
+            progress.Travels.GoHome();
+        }
+
         progress._skills.AddRange(save.Skills.Where(game.Skills.ContainsKey));
         progress._finished.UnionWith(save.Finished.Where(places.Contains));
         progress._heroShown.UnionWith(save.HeroShown.Where(places.Contains));

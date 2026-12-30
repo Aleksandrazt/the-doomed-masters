@@ -10,12 +10,14 @@ namespace DoomedMasters.Game.Ui;
 /// Проверочный прогон: сам щёлкает мышью и сохраняет снимок перед каждым нажатием кнопки.
 /// Запуск: Godot --path src/Game -- --autopilot папка число_секунд зерно
 /// Шаги по порядку: --steps "Новая игра|Escape|Сохранить", то есть начало надписи, имя писателя или клавиша.
+/// Шаг «жди 5» ничего не нажимает пять секунд: так снимают трейлер.
 /// После последнего шага игра закроется, а шаг «играй» вернёт обычный прогон.
 /// </summary>
 public partial class AutoPilot(string folder, double seconds, int seed) : Node
 {
     private const string Flag = "--autopilot";
     private const string StepsFlag = "--steps";
+    private const string WaitStep = "жди ";
     private const double ActEvery = 0.3;
     private const int ReloadOnAction = 12;
 
@@ -74,7 +76,7 @@ public partial class AutoPilot(string folder, double seconds, int seed) : Node
             Follow(step, buttons);
             if (_steps.Count == 0)
             {
-                GetTree().CreateTimer(1).Timeout += () => GetTree().Quit();
+                GetTree().CreateTimer(_untilAction).Timeout += () => GetTree().Quit();
                 _untilAction = double.MaxValue;
             }
 
@@ -102,6 +104,12 @@ public partial class AutoPilot(string folder, double seconds, int seed) : Node
     private void Follow(string step, Button[] buttons)
     {
         Save();
+        if (step.StartsWith(WaitStep))
+        {
+            _untilAction = int.Parse(step[WaitStep.Length..]);
+            return;
+        }
+
         if (Enum.TryParse<Key>(step, out var key))
         {
             // Кнопка срабатывает, когда клавишу отпускают

@@ -129,6 +129,43 @@ public class DuelTests
     }
 
     [Theory]
+    [InlineData(ActionKind.Argue)]
+    [InlineData(ActionKind.Speak)]
+    public void Засомневавшись_после_своего_хода_противник_теряет_следующий(ActionKind word)
+    {
+        var duel = TestData.Fight("raskolnikov", []);
+        while (duel.Phase == BattlePhase.PlayerTurn)
+        {
+            duel.Act(Guard);
+        }
+
+        duel.Act(new PlayerAction(word));
+        Assert.Equal(Duel.LostHabit, duel.EnemyIntent);
+        var will = duel.Player.Will;
+        var events = duel.Act(Strike);
+        Assert.Contains(events, e => e is { Kind: BattleEventKind.TurnLost, Subject: Side.Enemy });
+        Assert.Equal(will, duel.Player.Will);
+        Assert.NotEqual(Duel.LostHabit, duel.EnemyIntent);
+    }
+
+    [Fact]
+    public void Засомневавшись_в_ход_игрока_противник_теряет_ход_сразу()
+    {
+        var duel = TestData.Fight(Dummy(will: 500), [], 1, 0);
+        duel.Enemy.DropConviction();
+        while (duel.Enemy.Conviction > 0)
+        {
+            duel.Enemy.DropConviction();
+        }
+
+        duel.Act(Strike);
+        Assert.Equal(BattlePhase.LastWord, duel.Phase);
+        var events = duel.Act(new PlayerAction(ActionKind.Argue));
+        Assert.Contains(events, e => e is { Kind: BattleEventKind.TurnLost, Subject: Side.Enemy });
+        Assert.NotEqual(Duel.LostHabit, duel.EnemyIntent);
+    }
+
+    [Theory]
     [InlineData(ActionKind.Spare, BattleOutcome.Spared)]
     [InlineData(ActionKind.Finish, BattleOutcome.Killed)]
     public void Свидригайлов_просит_закончить_и_исход_решает_игрок(
