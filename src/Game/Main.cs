@@ -36,6 +36,9 @@ public partial class Main : Control
     private StoryShelf _shelf = null!;
     private Tween? _noticeFade;
 
+    // Картинки главного меню остаются в памяти: иначе при каждом выходе в него игра замирала бы на их загрузку
+    private Texture2D[] _titleArt = [];
+
     // С кем сейчас дуэль: уйти из неё значит проиграть
     private string? _duelWith;
     private GameMenu? _menu;
@@ -70,6 +73,7 @@ public partial class Main : Control
         {
             _data = GameData.Load(GameFiles.ReadData);
             _shelf = new StoryShelf([.. _data.Characters.Select(c => c.Name)]);
+            _titleArt = [GameFiles.Art(TitleScene), .. _data.Authors.Select(a => GameFiles.Art(a.Id))];
         }
         catch (Exception error) when (error is IOException or InvalidDataException)
         {
@@ -165,7 +169,7 @@ public partial class Main : Control
         _novel = null;
         _isTitle = true;
         SoundBank.Settle("");
-        _backdrop.ShowScene(_data.Authors.First(a => a.Open).Route!.Yard);
+        _backdrop.ShowScene(TitleScene);
         _backdrop.Dim(0.45f);
         var title = Open(new TitleScreen(_data, ReadGallery(), OS.IsDebugBuild()));
         title.Started += StartNew;
@@ -175,6 +179,8 @@ public partial class Main : Control
         title.Jumped += index => Rehearse(_data.Jumps[index]);
         title.MeetingRehearsed += (author, kind) => Rehearse(author, (Rehearsal)kind);
     }
+
+    private string TitleScene => _data.Authors.First(a => a.Open).Route!.Yard;
 
     private AuthorRoute Route => _data.Author(_progress.Hero).Route!;
 
